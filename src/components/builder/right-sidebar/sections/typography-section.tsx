@@ -1,105 +1,114 @@
 "use client";
 
 import React from "react";
-import { CanvasElement } from "@/types/builder";
+import type { CanvasElement, PageSettings } from "@/types/builder";
+import type { getInheritedTypography } from "@/lib/compiler/style-utils";
+import { usesInheritedTextStyle } from "@/lib/style-scope";
+import ColorPicker from "../color-picker";
 import CustomSelect from "../custom-select";
 import FontPicker from "../font-picker";
+import VisualChoice from "../visual-choice";
 
 interface TypographySectionProps {
-  selectedElement: CanvasElement;
+  inherited: ReturnType<typeof getInheritedTypography>;
+  themePalette: PageSettings["themePalette"];
   getStyleValue: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">) => string;
   handleStyleChange: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">, value: string) => void;
   renderLabel: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">, label: string) => React.ReactNode;
 }
 
 export default function TypographySection({
-  selectedElement,
+  inherited,
+  themePalette,
   getStyleValue,
   handleStyleChange,
   renderLabel,
 }: TypographySectionProps) {
-  if (
-    !["headline", "subheading", "paragraph", "button", "blockquote", "list"].includes(
-      selectedElement.type
-    )
-  ) {
-    return null;
-  }
+  const font = getStyleValue("fontFamily");
+  const color = getStyleValue("color");
+  const inheritsFont = usesInheritedTextStyle(font);
+  const inheritsColor = usesInheritedTextStyle(color);
+  const fontSource = inherited.fontSource.toLowerCase();
+  const colorSource = inherited.colorSource.toLowerCase();
 
   return (
-    <div className="flex flex-col gap-sm">
-      <span className="text-xs font-bold text-foreground">Typography</span>
+    <div className="space-y-2.5">
+      <div>
+        {renderLabel("fontFamily", "Font")}
+        <FontPicker
+          label="Font"
+          value={inheritsFont ? "" : font}
+          defaultLabel={`${inherited.font} · From ${fontSource}`}
+          defaultValue="inherit"
+          onChange={value => {
+            if (!inheritsFont || value !== "inherit") handleStyleChange("fontFamily", value);
+          }}
+        />
+      </div>
 
-      <div className="grid grid-cols-2 gap-sm">
-        <div className="col-span-2">
-          {renderLabel("fontFamily", "Font Family")}
-          <FontPicker
-            value={getStyleValue("fontFamily") as string}
-            onChange={(val) => handleStyleChange("fontFamily", val)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-xs">
-          {renderLabel("fontSize", "Font Size")}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0">
+          {renderLabel("fontSize", "Size")}
           <CustomSelect
+            label="Text size"
             value={getStyleValue("fontSize") || "text-md"}
-            onChange={(val) => handleStyleChange("fontSize", val)}
+            onChange={value => handleStyleChange("fontSize", value)}
             options={[
-              { value: "text-xs", label: "Extra Small (XS)" },
-              { value: "text-sm", label: "Small (SM)" },
-              { value: "text-md", label: "Medium (MD)" },
-              { value: "text-lg", label: "Large (LG)" },
-              { value: "text-xl", label: "Heading SM (XL)" },
-              { value: "text-2xl", label: "Heading MD (2XL)" },
-              { value: "text-3xl", label: "Heading LG (3XL)" },
+              { value: "text-xs", label: "Tiny" },
+              { value: "text-sm", label: "Small" },
+              { value: "text-md", label: "Medium" },
+              { value: "text-lg", label: "Large" },
+              { value: "text-xl", label: "Larger" },
+              { value: "text-2xl", label: "Extra large" },
+              { value: "text-3xl", label: "Largest" },
             ]}
           />
         </div>
-
-        <div className="flex flex-col gap-xs">
-          {renderLabel("align", "Text Align")}
+        <div className="min-w-0">
+          {renderLabel("fontWeight", "Weight")}
           <CustomSelect
-            value={getStyleValue("align") || "left"}
-            onChange={(val) => handleStyleChange("align", val)}
+            label="Font weight"
+            value={getStyleValue("fontWeight") || "font-medium"}
+            onChange={value => handleStyleChange("fontWeight", value)}
             options={[
-              { value: "left", label: "Left Align" },
-              { value: "center", label: "Center Align" },
-              { value: "right", label: "Right Align" },
+              { value: "font-light", label: "Light" },
+              { value: "font-normal", label: "Normal" },
+              { value: "font-medium", label: "Medium" },
+              { value: "font-semibold", label: "Semi-bold" },
+              { value: "font-bold", label: "Bold" },
+              { value: "font-extrabold", label: "Extra bold" },
             ]}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-sm">
-        <div className="flex flex-col gap-xs">
-          {renderLabel("fontWeight", "Font Weight")}
-          <CustomSelect
-            value={getStyleValue("fontWeight") || "font-normal"}
-            onChange={(val) => handleStyleChange("fontWeight", val)}
-            options={[
-              { value: "font-light", label: "Light (300)" },
-              { value: "font-normal", label: "Normal (400)" },
-              { value: "font-medium", label: "Medium (500)" },
-              { value: "font-semibold", label: "Semibold (600)" },
-              { value: "font-bold", label: "Bold (700)" },
-              { value: "font-extrabold", label: "Extra Bold (800)" },
-            ]}
-          />
-        </div>
+      <div>
+        {renderLabel("align", "Text alignment")}
+        <VisualChoice
+          value={getStyleValue("align") || "left"}
+          onChange={value => handleStyleChange("align", value)}
+        />
+      </div>
 
-        <div className="flex flex-col gap-xs">
-          {renderLabel("letterSpacing", "Letter Spacing")}
-          <CustomSelect
-            value={getStyleValue("letterSpacing") || "tracking-normal"}
-            onChange={(val) => handleStyleChange("letterSpacing", val)}
-            options={[
-              { value: "tracking-tighter", label: "Tighter" },
-              { value: "tracking-tight", label: "Tight" },
-              { value: "tracking-normal", label: "Normal" },
-              { value: "tracking-wide", label: "Wide" },
-              { value: "tracking-wider", label: "Wider" },
-              { value: "tracking-widest", label: "Widest" },
-            ]}
+      <div>
+        {renderLabel("color", "Text color")}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          {inheritsColor ? (
+            <span className="text-xs text-text-muted">From {colorSource}</span>
+          ) : (
+            <button
+              type="button"
+              className="rounded-sm text-xs text-accent-primary hover:underline"
+              onClick={() => handleStyleChange("color", "inherit")}
+            >
+              Use {colorSource} color
+            </button>
+          )}
+          <ColorPicker
+            label="Choose block text color"
+            value={inheritsColor ? inherited.color : color}
+            onChange={value => handleStyleChange("color", value)}
+            themePalette={themePalette}
           />
         </div>
       </div>

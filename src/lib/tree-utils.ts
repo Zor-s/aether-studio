@@ -1,3 +1,4 @@
+import { createElementId } from "./element-id";
 import { CanvasElement } from "@/types/builder";
 
 /**
@@ -42,7 +43,7 @@ export function renameElementTree(elements: CanvasElement[], id: string, name: s
 /**
  * Duplicates an element and all of its descendants, appending them directly after the original.
  */
-export function duplicateElementTree(elements: CanvasElement[], id: string): {
+export function duplicateElementTree(elements: CanvasElement[], id: string, idSeed = createElementId()): {
   nextElements: CanvasElement[];
   clonedRoot: CanvasElement | null;
 } {
@@ -66,11 +67,10 @@ export function duplicateElementTree(elements: CanvasElement[], id: string): {
   if (targetIdx === -1) return { nextElements: elements, clonedRoot: null };
 
   const cloneIdMap = new Map<string, string>();
-  const timestamp = Date.now();
   let cloneCounter = 0;
 
   const cloneElement = (el: CanvasElement, newParentId?: string): CanvasElement => {
-    const newId = `el-${timestamp}-${cloneCounter++}`;
+    const newId = `${idSeed}-${cloneCounter++}`;
     cloneIdMap.set(el.id, newId);
     return {
       ...el,

@@ -1,5 +1,9 @@
+import { getPageScrollbarGutter } from "@/lib/responsive";
+import { formatFontFamily } from "@/lib/style-scope";
+import { getPagePaddingCSS } from "@/lib/spacing";
 import { PageSettings } from "@/types/builder";
 import { mapColor } from "./style-utils";
+import { FONT_SIZE_MAP, PAGE_WIDTH_MAP, SPACE_MAP } from "./style-maps";
 
 function escapeHtmlAttr(str: string): string {
   if (!str) return "";
@@ -20,7 +24,8 @@ export function buildDocumentHtml(
   elementsHtml: string,
   fontImports: string,
   responsiveCSS: string,
-  settings: PageSettings
+  settings: PageSettings,
+  editorPreview: boolean
 ): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -61,6 +66,12 @@ export function buildDocumentHtml(
       box-sizing: border-box;
     }
 
+    html { scrollbar-gutter: ${getPageScrollbarGutter(settings)}; }
+    ${editorPreview ? `html { scrollbar-width: thin; scrollbar-color: #c4c5cc transparent; }
+    html::-webkit-scrollbar { width: 6px; height: 6px; }
+    html::-webkit-scrollbar-thumb { background: #c4c5cc; border-radius: 9999px; }
+    html::-webkit-scrollbar-thumb:hover { background: #999ba5; }` : ""}
+
     html, body {
       max-width: 100%;
       overflow-x: hidden;
@@ -74,6 +85,12 @@ export function buildDocumentHtml(
       --brand-deep-teal: ${settings.themePalette.deepTeal};
       --brand-dark-slate: ${settings.themePalette.darkSlate};
     }
+
+    .text-block-content { white-space: pre-wrap; overflow-wrap: break-word; }
+
+    /* Use the editor's type and gap tokens rather than CDN defaults. */
+    ${Object.entries(FONT_SIZE_MAP).map(([token, value]) => `.${token} { font-size: ${value}; }`).join("\n    ")}
+    ${Object.entries(SPACE_MAP).map(([token, value]) => `.gap-${token.replace("space-", "")} { gap: ${value}; }`).join("\n    ")}
 
     /* Spacing Overrides */
     .m-none { margin: 0; }
@@ -107,66 +124,26 @@ export function buildDocumentHtml(
         settings.themePalette
       )};
       color: ${mapColor(settings.textColor || "#01303f", settings.themePalette)};
-      font-family: '${settings.fontFamily || "Inter"}', sans-serif;
+      font-family: ${formatFontFamily(settings.fontFamily || "Inter")};
       min-height: 100vh;
       width: 100%;
       margin: 0;
       overflow-x: hidden;
-      padding: ${
-        settings.padding === "space-none"
-          ? "0"
-          : settings.padding === "space-xs"
-          ? "0.25rem"
-          : settings.padding === "space-sm"
-          ? "0.5rem"
-          : settings.padding === "space-md"
-          ? "1rem"
-          : settings.padding === "space-lg"
-          ? "2rem 1.5rem"
-          : settings.padding === "space-xl"
-          ? "3rem 2rem"
-          : settings.padding === "space-2xl"
-          ? "4rem 3rem"
-          : "2rem 1.5rem"
-      };
+      padding: ${getPagePaddingCSS(settings.padding)};
       display: flex;
       justify-content: center;
       align-items: flex-start;
     }
     
     .portfolio-wrapper {
+      overflow-wrap: anywhere;
+      min-width: 0;
       width: 100%;
-      max-width: ${
-        settings.widthMode === "boxed-md"
-          ? "768px"
-          : settings.widthMode === "boxed-lg"
-          ? "1024px"
-          : settings.widthMode === "boxed-xl"
-          ? "1280px"
-          : settings.widthMode === "full"
-          ? "100%"
-          : "768px"
-      };
+      max-width: ${PAGE_WIDTH_MAP[settings.widthMode] ?? "768px"};
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      gap: ${
-        settings.gap === "space-none"
-          ? "0"
-          : settings.gap === "space-xs"
-          ? "0.25rem"
-          : settings.gap === "space-sm"
-          ? "0.5rem"
-          : settings.gap === "space-md"
-          ? "1rem"
-          : settings.gap === "space-lg"
-          ? "1.5rem"
-          : settings.gap === "space-xl"
-          ? "2rem"
-          : settings.gap === "space-2xl"
-          ? "3rem"
-          : "1.5rem"
-      };
+      gap: ${SPACE_MAP[settings.gap] ?? "1.5rem"};
     }
     ${responsiveCSS}
   </style>

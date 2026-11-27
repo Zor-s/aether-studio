@@ -1,6 +1,18 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  /* Editor overlays. Canvas contents form their own stacking context. */
+  --layer-selection: 20;
+  --layer-chrome: 30;
+  --layer-drag: 40;
+  --layer-drawer-backdrop: 45;
+  --layer-drawer: 50;
+  --layer-popup: 60;
+  --layer-dialog: 70;
+  --layer-toast: 80;
+
   /* Core brand palette variables */
   --brand-ice-blue: #d4f0fc;
   --brand-sky-blue: #89d6fb;
@@ -8,37 +20,41 @@
   --brand-deep-teal: #02577a;
   --brand-dark-slate: #01303f;
 
-  /* Theme mappings - Light Mode */
-  --background: #f8fafc;
-  --foreground: var(--brand-dark-slate);
-  
+  /* Neutral interface tokens; portfolio brand tokens remain independent. */
+  color-scheme: light;
+  --background: #f5f5f6;
+  --foreground: #202124;
   --panel-bg: #ffffff;
-  --panel-border: rgba(2, 87, 122, 0.15);
-  
-  --accent-soft: var(--brand-ice-blue);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-deep-teal);
+  --panel-border: #dedee3;
+  --accent-soft: #ededf0;
+  --accent-highlight: #d9e9f4;
+  --accent-primary: #0875ae;
+  --accent-foreground: #ffffff;
+  --text-muted: #62646c;
+  --scrollbar: #c4c5cc;
+  --scrollbar-hover: #999ba5;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 .dark {
-  /* Theme mappings - Dark Mode */
-  --background: #00121a;
-  --foreground: #f0f9ff;
-  
-  --panel-bg: var(--brand-dark-slate);
-  --panel-border: rgba(137, 214, 251, 0.2);
-  
-  --accent-soft: rgba(2, 87, 122, 0.2);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-sky-blue);
+  color-scheme: dark;
+  --background: #090909;
+  --foreground: #ededee;
+  --panel-bg: #141414;
+  --panel-border: #303032;
+  --accent-soft: #222224;
+  --accent-highlight: #263a46;
+  --accent-primary: #46b6ed;
+  --accent-foreground: #08151c;
+  --text-muted: #a4a4ad;
+  --scrollbar: #3d3d41;
+  --scrollbar-hover: #626269;
 }
 
-@theme {
+/* Inline mappings keep nested canvas and portal theme scopes accurate. */
+@theme inline {
   /* Dynamic CSS Theme Colors mapped to classes */
   --color-ice-blue: var(--brand-ice-blue);
   --color-sky-blue: var(--brand-sky-blue);
@@ -53,8 +69,12 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-highlight: var(--accent-highlight);
   --color-accent-primary: var(--accent-primary);
+  --color-accent-foreground: var(--accent-foreground);
   --color-text-muted: var(--text-muted);
 
+}
+
+@theme {
   /* Spacing Scale Classes (e.g. p-xs, m-md, gap-lg) */
   --spacing-none: 0px;
   --spacing-xs: 0.25rem; /* 4px */
@@ -65,16 +85,16 @@
   --spacing-2xl: 3rem;   /* 48px */
 
   /* Exact Font Size Scale Classes (e.g. text-xs, text-md, text-3xl) */
-  --font-size-xs: 0.78125rem;   /* 12.5px */
-  --font-size-sm: 0.90625rem;  /* 14.5px */
-  --font-size-md: 1rem;      /* 16px */
-  --font-size-lg: 1.125rem;  /* 18px */
-  --font-size-xl: 1.25rem;   /* 20px */
-  --font-size-2xl: 1.5rem;   /* 24px */
-  --font-size-3xl: 1.875rem; /* 30px */
+  --text-xs: 0.78125rem;   /* 12.5px */
+  --text-sm: 0.90625rem;  /* 14.5px */
+  --text-md: 1rem;      /* 16px */
+  --text-lg: 1.125rem;  /* 18px */
+  --text-xl: 1.25rem;   /* 20px */
+  --text-2xl: 1.5rem;   /* 24px */
+  --text-3xl: 1.875rem; /* 30px */
 
   /* Exact Custom Heights & Widths */
-  --spacing-sidebar-w: 20rem; /* 320px */
+  --spacing-sidebar-w: 18rem; /* 288px */
   --spacing-header-h: 4rem;    /* 64px */
   --spacing-sub-header-h: 3rem;/* 48px */
 
@@ -109,87 +129,160 @@ body {
   min-height: 100vh;
 }
 
-/* Custom scrollbar utility for sidebars and panels */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Enlarge the desktop editor controls without changing the page on its canvas. */
+@media (min-width: 64rem) {
+  .builder-ui {
+    --text-xs: 0.84375rem;
+    --text-xs--line-height: 1.35;
+    --text-sm: 0.9375rem;
+    --text-md: 1.0625rem;
+    --builder-sidebar-title: 1rem;
+  }
+
+  .builder-ui :where(button, a) > svg,
+  .builder-ui :where(button) > [aria-hidden="true"] > svg,
+  .builder-ui > svg,
+  .builder-ui-icon {
+    min-width: 1rem;
+    min-height: 1rem;
+    flex-shrink: 0;
+  }
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+/* Scrollbars follow their nearest theme scope. */
+html,
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(2, 87, 122, 0.25);
-  border-radius: 9999px;
+@supports selector(::-webkit-scrollbar) {
+  :is(html, .custom-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  :is(html, .custom-scrollbar)::-webkit-scrollbar { width: 8px; height: 8px; }
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-button { display: none; }
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-track { background: transparent; }
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: var(--scrollbar) padding-box;
+  }
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-hover); }
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-corner { background: transparent; }
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(2, 87, 122, 0.45);
+@media (forced-colors: active) {
+  :is(html, .custom-scrollbar)::-webkit-scrollbar-thumb { background-color: ButtonText; }
 }
 
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(137, 214, 251, 0.25);
-}
-
-.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(137, 214, 251, 0.45);
-}
-
-/* Grid overlay background for the canvas workspace */
-.canvas-grid {
-  background-size: 20px 20px;
-  background-image: 
-    linear-gradient(to right, rgba(2, 87, 122, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(2, 87, 122, 0.04) 1px, transparent 1px);
-}
-
-.dark .canvas-grid {
-  background-image: 
-    linear-gradient(to right, rgba(137, 214, 251, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(137, 214, 251, 0.03) 1px, transparent 1px);
-}
-
-/* Force light mode variables inside .light class container to isolate workspace canvas from global dark mode */
+/* The authored page keeps its own palette, independent of editor appearance. */
 .light {
-  --background: #f8fafc;
-  --foreground: var(--brand-dark-slate);
+  color-scheme: light;
+  --background: #f5f5f6;
+  --foreground: #202124;
   --panel-bg: #ffffff;
-  --panel-border: rgba(2, 87, 122, 0.15);
-  --accent-soft: var(--brand-ice-blue);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-deep-teal);
+  --panel-border: #dedee3;
+  --accent-soft: #ededf0;
+  --accent-highlight: #d9e9f4;
+  --accent-primary: #0875ae;
+  --accent-foreground: #ffffff;
+  --text-muted: #62646c;
+  --scrollbar: #c4c5cc;
+  --scrollbar-hover: #999ba5;
 }
 
-.light.canvas-grid,
-.light .canvas-grid {
-  background-image: 
-    linear-gradient(to right, rgba(2, 87, 122, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(2, 87, 122, 0.04) 1px, transparent 1px) !important;
+/* Visible keyboard focus on controls, including icon buttons and links. */
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
 }
 
-.light.custom-scrollbar::-webkit-scrollbar-thumb,
-.light .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(2, 87, 122, 0.25) !important;
+::selection { background: var(--accent-highlight); }
+
+[data-inline-text-editor]:focus-visible {
+  outline: none;
 }
 
-.light.custom-scrollbar::-webkit-scrollbar-thumb:hover,
-.light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(2, 87, 122, 0.45) !important;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* Override extremely small hardcoded font sizes to be more readable */
-.text-\[8px\] {
-  font-size: 0.625rem !important; /* 10px */
+/* A selected block keeps its outline. Hover only suggests a target before selection. */
+[data-canvas-label] { display: none; }
+[data-canvas-highlights="true"] :where([data-canvas-selected="true"]) {
+  outline: 2px solid var(--brand-cyan-active, #02a9f7);
+  outline-offset: -2px;
+  z-index: 20;
 }
-.text-\[9px\] {
-  font-size: 0.6875rem !important; /* 11px */
-}
-.text-\[10px\] {
-  font-size: 0.75rem !important; /* 12px */
-}
-.text-\[11px\] {
-  font-size: 0.78125rem !important; /* 12.5px */
+@media (hover: hover) {
+  [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection])) :where([data-canvas-block-id]:hover:not(:has([data-canvas-block-id]:hover))) {
+    outline: 1px dashed var(--brand-cyan-active, #02a9f7);
+    outline-offset: -2px;
+    z-index: 20;
+  }
+  [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection])) :where([data-canvas-block-id]:hover:not(:has([data-canvas-block-id]:hover))) > [data-canvas-label] {
+    display: flex;
+  }
 }
 
+/* One destination slot, with the lifted content painted only in the drag card. */
+[data-canvas-drag-source="true"] > :not([data-canvas-placeholder]) { visibility: hidden; }
+.canvas-drop-slot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--brand-cyan-active, #02a9f7) 45%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--brand-cyan-active, #02a9f7) 5%, transparent);
+}
+[data-canvas-drop-indicator] {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+  background: var(--brand-cyan-active, #02a9f7);
+  border-radius: 3px;
+}
+[data-canvas-drop-indicator]:not([data-canvas-drop-indicator="inside"])[data-drop-axis="vertical"] {
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+[data-canvas-drop-indicator]:not([data-canvas-drop-indicator="inside"])[data-drop-axis="horizontal"] {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+[data-canvas-drop-indicator="before"][data-drop-axis="vertical"] { top: -3px; }
+[data-canvas-drop-indicator="after"][data-drop-axis="vertical"] { bottom: -3px; }
+[data-canvas-drop-indicator="before"][data-drop-axis="horizontal"] { left: -3px; }
+[data-canvas-drop-indicator="after"][data-drop-axis="horizontal"] { right: -3px; }
+.canvas-dragging, .canvas-dragging * { cursor: grabbing !important; user-select: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-drop-settle { animation: canvas-drop-settle 160ms ease-out; }
+}
+@keyframes canvas-drop-settle { from { opacity: .45; } to { opacity: 1; } }
+
+/* A nearby thin target replaces hover highlighting; it never adds a second ring. */
+@media (hover: hover) {
+  [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection]):has([data-canvas-near-hover="true"])) :where([data-canvas-block-id]) {
+    outline: none;
+    outline-offset: -1px;
+  }
+  [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection])) :where([data-canvas-near-hover="true"]) {
+    outline: 1px dashed var(--brand-cyan-active, #02a9f7);
+    outline-offset: -2px;
+  }
+  [data-canvas-highlights="true"]:where(:has([data-canvas-near-hover="true"])) [data-canvas-label] { display: none; }
+  [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection])) [data-canvas-near-hover="true"] > [data-canvas-label] { display: flex; }
+}
+
+
+[data-canvas-highlights="true"]:has([data-canvas-near-hover="true"]) { cursor: grab; }

@@ -1,76 +1,96 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import sidebarStyles from "./sidebar.module.css";
 
 interface DashboardNavbarProps {
   isOpen: boolean;
   onClose: () => void;
+  shouldRestoreFocus: () => boolean;
   children: React.ReactNode;
 }
 
-export default function DashboardNavbar({ isOpen, onClose, children }: DashboardNavbarProps) {
-  // Prevent page scroll when drawer is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
+export default function DashboardNavbar({ isOpen, onClose, shouldRestoreFocus, children }: DashboardNavbarProps) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  // Handle ESC key press
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
+    if (!isOpen) return;
+    const wide = window.matchMedia("(min-width: 64rem)");
+    if (wide.matches) { onClose(); return; }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus({ preventScroll: true });
+
+    const closeOnWide = () => { if (wide.matches) onClose(); };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) onClose();
+    };
+    wide.addEventListener("change", closeOnWide);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      wide.removeEventListener("change", closeOnWide);
+      window.removeEventListener("keydown", closeOnEscape);
+      if (shouldRestoreFocus()) {
+        const trigger = document.querySelector<HTMLButtonElement>('[aria-controls="builder-tools-drawer"]');
+        if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, shouldRestoreFocus]);
 
   return (
     <>
       {/* Dark backdrop overlay */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-black/60 z-45 transition-opacity duration-300 md:hidden ${
+        className={`fixed inset-0 bg-black/55 z-(--layer-drawer-backdrop) transition-opacity duration-250 lg:hidden ${
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       />
 
       {/* Slide-over panel drawer */}
       <div
-        className={`fixed inset-y-0 left-0 w-[280px] sm:w-80 max-w-[85vw] bg-panel border-r border-panel-border z-50 shadow-2xl flex flex-col md:hidden transform transition-transform duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        ref={drawerRef}
+        id="builder-tools-drawer"
+        onKeyDown={event => {
+          if (event.key !== "Tab" || event.defaultPrevented) return;
+          const controls = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>(
+            "a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex='0']",
+          ) ?? []).filter(control => control.getClientRects().length && control.tabIndex >= 0);
+          const edge = event.shiftKey ? controls[0] : controls.at(-1);
+          if (edge && edge === document.activeElement) {
+            event.preventDefault();
+            (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+          }
+        }}
+        data-builder-drawer
+        role="dialog"
+        aria-label="Editing tools"
+        aria-modal={isOpen || undefined}
+        inert={!isOpen}
+        className={`fixed inset-y-0 z-(--layer-drawer) flex w-[min(var(--drawer-width),85vw)] flex-col border-r border-panel-border bg-panel shadow-xl transition-[left] duration-250 ease-in-out [--drawer-width:288px] sm:[--drawer-width:320px] lg:hidden ${
+          isOpen ? "left-0" : "left-[max(calc(-1*var(--drawer-width)),-85vw)]"
         }`}
       >
         {/* Drawer Close button header */}
-        <div className="h-header-h border-b border-panel-border px-md flex items-center justify-between shrink-0 bg-background/50">
-          <div className="flex items-center gap-xs">
-            <div className="w-6 h-6 rounded bg-gradient-to-tr from-deep-teal to-cyan-active flex items-center justify-center">
-              <span className="text-white font-bold text-xs">Æ</span>
-            </div>
-            <span className="text-xs font-extrabold text-foreground uppercase tracking-wider">Aether Workspace</span>
-          </div>
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-panel-border px-4">
+          <h2 className={sidebarStyles.title}>Editing tools</h2>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
-            className="p-xs rounded-lg text-text-muted hover:bg-accent-soft hover:text-foreground transition-all duration-200 focus:outline-none"
-            title="Close Drawer Menu"
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-text-muted transition-colors hover:bg-accent-soft hover:text-foreground"
+            aria-label="Close editing tools"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
         {/* Drawer Content */}
-        <div className="flex-1 overflow-hidden flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {children}
         </div>
       </div>

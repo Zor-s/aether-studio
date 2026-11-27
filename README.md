@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aether Studio
 
-## Getting Started
+Aether Studio is a page builder in development. The current focus is Text blocks. You can edit and style text on the canvas, preview the page at different screen sizes, and download it as HTML. Drafts save in your browser.
 
-First, run the development server:
+## Run locally
 
-```bash
+Use Node.js 20.9 or later and npm. Install dependencies and start the server from the repository root.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [the builder](http://localhost:3000/dashboard) or [Builder Help](http://localhost:3000/docs). The builder entry is [`src/app/dashboard/page.tsx`](src/app/dashboard/page.tsx), and the home page is [`src/app/page.tsx`](src/app/page.tsx).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Check changes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sh
+npm test
+npx tsc --noEmit
+```
 
-## Learn More
+`npm test` runs the tests in [`tests/`](tests/) with Node’s built-in test runner.
 
-To learn more about Next.js, take a look at the following resources:
+## Documentation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Architecture and development guide](docs/architecture.md)
+- [Builder UI guide](docs/ui-documentation.md)
+- [Original roadmap for hosting, cloud backups, and other future work](docs/plan.md)

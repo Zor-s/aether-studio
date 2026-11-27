@@ -1,336 +1,105 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { CanvasElement, PageSettings } from "@/types/builder";
+import { getInheritedTypography, getResolvedStyles } from "@/lib/compiler/style-utils";
+import { updateStyleForDevice, type ElementStyleKey } from "@/lib/style-scope";
+import type { ResponsiveDevice } from "@/lib/responsive";
+import type { CanvasElement, PageSettings } from "@/types/builder";
 import SpacingSection from "./sections/spacing-section";
-import LayoutSection from "./sections/layout-section";
 import TypographySection from "./sections/typography-section";
-import AppearanceSection from "./sections/appearance-section";
-import ContentInspectorTab from "./content-inspector-tab";
+import AppearanceSection, { DEFAULT_BORDER_COLOR } from "./sections/appearance-section";
+import SettingsPanel, { SettingsSection } from "./settings-panel";
+
+const deviceLabels: Record<ResponsiveDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Phone" };
 
 interface StyleInspectorTabProps {
-  activeDevice: "desktop" | "tablet" | "mobile";
+  activeDevice: ResponsiveDevice;
+  canvasDevice: ResponsiveDevice;
   selectedElement: CanvasElement;
   onUpdateElement: (id: string, updates: Partial<CanvasElement>) => void;
   pageSettings: PageSettings;
-  onShowToast?: (message: string, type: "success" | "warning" | "info") => void;
-  canvasElements?: CanvasElement[];
 }
-
-export type InspectorTabId = "content" | "spacing" | "layout" | "typography" | "appearance";
 
 export default function StyleInspectorTab({
   activeDevice,
+  canvasDevice,
   selectedElement,
   onUpdateElement,
   pageSettings,
-  onShowToast,
-  canvasElements = [],
 }: StyleInspectorTabProps) {
-  const [activeSubTab, setActiveSubTab] = useState<InspectorTabId>("content");
+  const { id, styles } = selectedElement;
+  const { themePalette } = pageSettings;
+  const resolvedStyles = getResolvedStyles(selectedElement, activeDevice);
+  const inherited = getInheritedTypography(selectedElement, [], activeDevice, pageSettings);
+  const activeOverrides = activeDevice === "desktop" ? undefined : styles[activeDevice];
+  const getStyleValue = (key: ElementStyleKey) => String(resolvedStyles[key] ?? "");
 
-  const themePalette = pageSettings.themePalette || {
-    iceBlue: "#d4f0fc",
-    skyBlue: "#89d6fb",
-    cyanActive: "#02a9f7",
-    deepTeal: "#02577a",
-    darkSlate: "#01303f",
+  const handleStyleChange = (key: ElementStyleKey, value: string) => {
+    let nextStyles = updateStyleForDevice(styles, activeDevice, key, value);
+    const enablesBorder = key === "borderStyle" && value !== "none";
+    if ((enablesBorder || key === "borderColor") && resolvedStyles.borderWidth === undefined) {
+      nextStyles = updateStyleForDevice(nextStyles, activeDevice, "borderWidth", "1");
+    }
+    if (enablesBorder && !resolvedStyles.borderColor) {
+      nextStyles = updateStyleForDevice(nextStyles, activeDevice, "borderColor", DEFAULT_BORDER_COLOR);
+    }
+    onUpdateElement(id, { styles: nextStyles });
   };
 
-  const hasLayout = ["section", "container", "grid-2"].includes(selectedElement.type);
-  const hasTypography = ["headline", "subheading", "paragraph", "button", "blockquote", "list"].includes(selectedElement.type);
+  const renderLabel = (key: ElementStyleKey, label: string) => {
+    const widerDevice = activeDevice === "mobile" && styles.tablet?.[key] !== undefined ? "tablet" : "desktop";
+    const widerLabel = deviceLabels[widerDevice];
+    const overridden = activeOverrides?.[key] !== undefined;
+    const value = getStyleValue(key);
+    const followsWider = activeDevice !== "desktop" && value && value !== "inherit";
 
-  // Auto-switch to available tab if element doesn't support the active tab
-  useEffect(() => {
-    if (activeSubTab === "layout" && !hasLayout) {
-      setActiveSubTab("content");
-    } else if (activeSubTab === "typography" && !hasTypography) {
-      setActiveSubTab("content");
-    }
-  }, [selectedElement.id, selectedElement.type, hasLayout, hasTypography, activeSubTab]);
-
-  const getStyleValue = (
-    key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">
-  ): string => {
-    const s = selectedElement.styles || {};
-    if (activeDevice === "mobile" && s.mobile?.[key] !== undefined) {
-      return String(s.mobile[key]);
-    }
-    if (activeDevice === "tablet" && s.tablet?.[key] !== undefined) {
-      return String(s.tablet[key]);
-    }
-    return s[key] !== undefined ? String(s[key]) : "";
-  };
-
-  const isOverridden = (
-    key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">
-  ) => {
-    const s = selectedElement.styles || {};
-    if (activeDevice === "mobile") {
-      return s.mobile?.[key] !== undefined;
-    }
-    if (activeDevice === "tablet") {
-      return s.tablet?.[key] !== undefined;
-    }
-    return false;
-  };
-
-  const handleClearOverride = (
-    key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">
-  ) => {
-    const updatedStyles = { ...(selectedElement.styles || {}) };
-
-    if (activeDevice === "mobile" && updatedStyles.mobile) {
-      const newMobile = { ...updatedStyles.mobile };
-      delete newMobile[key as keyof typeof newMobile];
-
-      if (Object.keys(newMobile).length === 0) {
-        delete updatedStyles.mobile;
-      } else {
-        updatedStyles.mobile = newMobile;
-      }
-    } else if (activeDevice === "tablet" && updatedStyles.tablet) {
-      const newTablet = { ...updatedStyles.tablet };
-      delete newTablet[key as keyof typeof newTablet];
-
-      if (Object.keys(newTablet).length === 0) {
-        delete updatedStyles.tablet;
-      } else {
-        updatedStyles.tablet = newTablet;
-      }
-    }
-
-    onUpdateElement(selectedElement.id, {
-      styles: updatedStyles,
-    });
-    if (onShowToast) {
-      onShowToast(`Reset ${activeDevice} override for style property: ${key}`, "info");
-    }
-  };
-
-  const handleStyleChange = (
-    key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">,
-    value: string
-  ) => {
-    let updatedStyles = { ...(selectedElement.styles || {}) };
-
-    if (activeDevice === "mobile") {
-      updatedStyles.mobile = {
-        ...(updatedStyles.mobile || {}),
-        [key]: value,
-      };
-    } else if (activeDevice === "tablet") {
-      updatedStyles.tablet = {
-        ...(updatedStyles.tablet || {}),
-        [key]: value,
-      };
-    } else {
-      updatedStyles = {
-        ...updatedStyles,
-        [key]: value,
-      };
-    }
-
-    onUpdateElement(selectedElement.id, {
-      styles: updatedStyles,
-    });
-  };
-
-  const renderLabel = (
-    key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">,
-    label: string
-  ) => {
-    const overridden = isOverridden(key);
     return (
-      <div className="flex items-center justify-between mb-[4px] w-full">
-        <label
-          className={`text-[10px] font-semibold transition-colors duration-200 ${
-            overridden ? "text-cyan-active font-bold" : "text-text-muted"
-          }`}
-        >
-          {label}
-        </label>
-        {overridden && (
+      <div className="mb-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+        <span className="text-xs font-semibold text-foreground">{label}</span>
+        {overridden ? (
           <button
             type="button"
-            onClick={() => handleClearOverride(key)}
-            className="text-[9px] text-cyan-active hover:text-red-500 cursor-pointer flex items-center gap-[2px] transition-colors focus:outline-none"
-            title={`Clear ${activeDevice} override (reset to desktop)`}
+            className="rounded-sm text-xs text-accent-primary hover:underline"
+            title={`Use the ${widerLabel} setting`}
+            aria-label={`Reset ${label.toLowerCase()} to ${widerLabel}`}
+            onClick={() => {
+              if (activeDevice === "desktop") return;
+              const next = { ...styles };
+              const overrides = { ...activeOverrides };
+              delete overrides[key];
+              if (Object.keys(overrides).length) next[activeDevice] = overrides;
+              else delete next[activeDevice];
+              onUpdateElement(id, { styles: next });
+            }}
           >
-            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.5}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
             Reset
           </button>
-        )}
+        ) : followsWider ? (
+          <span className="text-xs text-text-muted">From {widerLabel}</span>
+        ) : null}
       </div>
     );
   };
 
-  const tabsConfig = [
-    {
-      id: "content" as const,
-      label: "Content",
-      icon: (
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-          />
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: "spacing" as const,
-      label: "Spacing",
-      icon: (
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
-          />
-        </svg>
-      ),
-      show: true,
-    },
-    {
-      id: "layout" as const,
-      label: "Layout",
-      icon: (
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-          />
-        </svg>
-      ),
-      show: hasLayout,
-    },
-    {
-      id: "typography" as const,
-      label: "Type",
-      icon: (
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M7 21h10M12 3v18M9 7L12 3l3 4"
-          />
-        </svg>
-      ),
-      show: hasTypography,
-    },
-    {
-      id: "appearance" as const,
-      label: "Style",
-      icon: (
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"
-          />
-        </svg>
-      ),
-      show: true,
-    },
-  ].filter((t) => t.show);
-
   return (
-    <div className="flex flex-col gap-md">
-      {activeDevice !== "desktop" && (
-        <div className="p-xs px-sm rounded-lg bg-cyan-active/10 border border-cyan-active/20 text-[10px] text-cyan-active font-semibold flex items-center gap-xs mb-xs animate-fadeIn">
-          <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-          Editing {activeDevice} overrides. Styles apply strictly to {activeDevice}.
-        </div>
-      )}
-
-      {/* Merged Single-Row Icon Tab Navigation Bar */}
-      <div className="flex border-b border-panel-border/40 bg-background/30 p-xs gap-[4px] rounded-lg border border-panel-border/40">
-        {tabsConfig.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveSubTab(tab.id)}
-            className={`flex-1 flex flex-col items-center justify-center py-xs px-[4px] rounded-md text-[10px] font-semibold transition-all duration-200 cursor-pointer ${
-              activeSubTab === tab.id
-                ? "bg-cyan-active text-white font-bold shadow-sm"
-                : "text-text-muted hover:text-foreground hover:bg-background/40"
-            }`}
-          >
-            <div className="mb-[2px]">{tab.icon}</div>
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Options Panel Container */}
-      <div className="animate-slideDown">
-        {activeSubTab === "content" && (
-          <ContentInspectorTab
-            selectedElement={selectedElement}
-            onUpdateElement={onUpdateElement}
-            canvasElements={canvasElements}
-          />
-        )}
-
-        {activeSubTab === "spacing" && (
-          <SpacingSection
-            getStyleValue={getStyleValue}
-            handleStyleChange={handleStyleChange}
-            renderLabel={renderLabel}
-          />
-        )}
-
-        {activeSubTab === "layout" && hasLayout && (
-          <LayoutSection
-            selectedElement={selectedElement}
-            getStyleValue={getStyleValue}
-            handleStyleChange={handleStyleChange}
-            renderLabel={renderLabel}
-          />
-        )}
-
-        {activeSubTab === "typography" && hasTypography && (
-          <TypographySection
-            selectedElement={selectedElement}
-            getStyleValue={getStyleValue}
-            handleStyleChange={handleStyleChange}
-            renderLabel={renderLabel}
-          />
-        )}
-
-        {activeSubTab === "appearance" && (
-          <AppearanceSection
-            selectedElement={selectedElement}
-            getStyleValue={getStyleValue}
-            handleStyleChange={handleStyleChange}
-            renderLabel={renderLabel}
-            themePalette={themePalette}
-          />
+    <>
+      <div aria-live="polite">
+        {canvasDevice !== activeDevice && (
+          <p className="mx-3 mb-1.5 px-3 text-xs text-text-muted">
+            Editing {deviceLabels[activeDevice]} styles. Canvas shows {deviceLabels[canvasDevice]}.
+          </p>
         )}
       </div>
-    </div>
+      <SettingsPanel>
+        <SettingsSection title="Typography">
+          <TypographySection {...{ inherited, themePalette, getStyleValue, handleStyleChange, renderLabel }} />
+        </SettingsSection>
+        <SettingsSection title="Spacing" collapsible>
+          <SpacingSection {...{ getStyleValue, handleStyleChange, renderLabel }} />
+        </SettingsSection>
+        <SettingsSection title="Border" collapsible>
+          <AppearanceSection {...{ themePalette, getStyleValue, handleStyleChange, renderLabel }} />
+        </SettingsSection>
+      </SettingsPanel>
+    </>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
+import AnchoredPopup from "../anchored-popup";
 import { GOOGLE_FONTS_LIST } from "@/types/builder";
 
 interface FontPickerProps {
+  label: string;
   /** Currently selected font family, or empty string for the default. */
   value: string;
   onChange: (fontFamily: string) => void;
@@ -20,48 +22,41 @@ interface FontPickerProps {
  * - Searchable font list
  * - Smart directional positioning (opens upward when near the bottom of the
  *   viewport)
- * - Click-outside backdrop to close
+ * - Outside click and Escape dismissal
  *
  * Used by both `StyleInspectorTab` and `PageSettingsTab`.
  */
 export default function FontPicker({
+  label,
   value,
   onChange,
   defaultLabel = "Default System Font",
   defaultValue = "",
 }: FontPickerProps) {
   const [fontSearch, setFontSearch] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      // Font dropdown max-h is max-h-56 (224px); threshold at 240px
-      setOpenUpward(spaceBelow < 240 && spaceAbove > spaceBelow);
-    }
-  }, [isOpen]);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const isOpen = anchor !== null;
 
   const filteredFonts = GOOGLE_FONTS_LIST.filter((font) =>
     font.toLowerCase().includes(fontSearch.toLowerCase())
   );
 
   const handleSelect = (fontName: string) => {
+    anchor?.focus({ preventScroll: true });
     onChange(fontName);
-    setIsOpen(false);
+    setAnchor(null);
     setFontSearch("");
   };
 
   return (
-    <div ref={containerRef} className="col-span-2 flex flex-col gap-xs relative">
+    <div className="col-span-2 flex flex-col gap-xs relative">
       {/* Trigger Button */}
       <button
+        aria-label={`${label}: ${value || defaultLabel}`}
+        aria-expanded={isOpen}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-cyan-active focus:ring-1 focus:ring-cyan-active/30 cursor-pointer transition-all duration-200"
+        onClick={(event) => setAnchor(isOpen ? null : event.currentTarget)}
+        className="w-full flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 cursor-pointer transition-all duration-200"
       >
         <span
           style={{ fontFamily: value || "inherit" }}
@@ -79,35 +74,22 @@ export default function FontPicker({
         </svg>
       </button>
 
-      {/* Click-outside Backdrop */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 cursor-default"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsOpen(false);
-          }}
-        />
-      )}
-
-      {/* Dropdown Panel */}
-      {isOpen && (
-        <div
-          className={`absolute ${openUpward ? "bottom-[38px]" : "top-[38px]"} left-0 right-0 bg-panel border border-panel-border rounded-xl shadow-xl z-50 flex flex-col overflow-hidden animate-fadeIn max-h-56`}
-        >
+      {anchor && (
+        <AnchoredPopup anchor={anchor} maxHeight={224} onClose={() => setAnchor(null)}>
           {/* Search */}
-          <div className="p-xs bg-background/30 border-b border-panel-border shrink-0">
+          <div className="sticky top-0 p-xs bg-panel border-b border-panel-border">
             <input
               type="text"
-              placeholder="Search Google Fonts..."
+              aria-label="Search fonts"
+              placeholder="Search fonts"
               value={fontSearch}
               onChange={(e) => setFontSearch(e.target.value)}
-              className="w-full h-8 px-sm rounded-md border border-panel-border bg-background text-[11px] text-foreground focus:outline-none"
+              className="w-full h-8 px-sm rounded-md border border-panel-border bg-background text-xs text-foreground focus:outline-none"
             />
           </div>
 
           {/* Font List */}
-          <div className="overflow-y-auto custom-scrollbar p-xs flex flex-col gap-[2px] bg-panel">
+          <div className="p-xs flex flex-col gap-[2px] bg-panel">
             {/* Default option */}
             <button
               type="button"
@@ -133,8 +115,8 @@ export default function FontPicker({
                   style={{ fontFamily: fontName }}
                   className={`w-full text-left px-sm py-[6px] rounded-lg text-xs transition-colors cursor-pointer ${
                     isActive
-                      ? "text-cyan-active bg-cyan-active/10 font-bold"
-                      : "text-foreground hover:bg-accent-soft hover:text-cyan-active"
+                      ? "text-accent-primary bg-accent-primary/10 font-bold"
+                      : "text-foreground hover:bg-accent-soft hover:text-accent-primary"
                   }`}
                 >
                   {fontName}
@@ -142,7 +124,7 @@ export default function FontPicker({
               );
             })}
           </div>
-        </div>
+        </AnchoredPopup>
       )}
     </div>
   );

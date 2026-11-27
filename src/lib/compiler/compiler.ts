@@ -1,7 +1,11 @@
+import { isColumnLayout } from "@/lib/columns";
+import { collectPageFonts, formatFontFamily } from "@/lib/style-scope";
 import { CanvasElement, PageSettings } from "@/types/builder";
+import { fillsBlockWidth, getBlockMarginStyles, getBlockPaddingCSS, getQuotePaddingVariables, readExplicitSpacing, spacingDeclarations } from "@/lib/spacing";
 import {
   mapColor,
   getStyleClasses,
+  getStyleProps,
   isOrderedListType,
   parseNestedListItems,
   getNestedMarkerType,
@@ -9,13 +13,12 @@ import {
   ListNode,
   formatHref,
 } from "./style-utils";
-import { SPACE_MAP } from "./style-maps";
-import { generateResponsiveCSS } from "./css-generator";
+import { FONT_SIZE_MAP, FONT_WEIGHT_MAP, LETTER_SPACING_MAP } from "./style-maps";
+import { generateResponsiveCSS, getButtonAppearanceCSS } from "./css-generator";
 import { buildDocumentHtml } from "./document-template";
 
 import {
   getButtonIconHtml,
-  getLoadingSpinnerHtml,
 } from "./button-icons";
 
 function escapeHtml(str: string): string {
@@ -69,58 +72,22 @@ function compileTreeNodesToHtml(
 
 function getElementInlineStyles(el: CanvasElement, palette: PageSettings["themePalette"]): string {
   const styles: string[] = [];
+  const { padding, margin } = el.styles;
+
+  if (el.type !== "button" && readExplicitSpacing(margin)) {
+    styles.push(spacingDeclarations(getBlockMarginStyles(el.type, el.styles, fillsBlockWidth(el.type, el.styles))).slice(0, -1));
+  }
+  if (el.type !== "blockquote" && padding && readExplicitSpacing(padding)) {
+    styles.push(`padding: ${getBlockPaddingCSS(padding, el.type === "list" ? "1.25rem" : "")}`);
+    if (el.type === "button") styles.push("height: auto");
+  }
 
   if (el.type === "button") {
-    const variant = el.styles.buttonVariant || "solid";
-    const mappedColor = el.styles.color ? mapColor(el.styles.color, palette) : "var(--brand-cyan-active)";
-
-    if (variant === "outline") {
-      styles.push("background-color: transparent");
-      styles.push(`color: ${mappedColor}`);
-      styles.push("border-style: solid");
-      styles.push(`border-width: ${el.styles.borderWidth || "1.5"}px`);
-      styles.push(`border-color: ${el.styles.borderColor ? mapColor(el.styles.borderColor, palette) : mappedColor}`);
-    } else if (variant === "ghost") {
-      styles.push("background-color: transparent");
-      styles.push(`color: ${mappedColor}`);
-      styles.push("border: none");
-    } else if (variant === "soft") {
-      styles.push("background-color: var(--accent-soft, rgba(2, 169, 247, 0.15))");
-      styles.push(`color: ${mappedColor}`);
-    } else if (variant === "glass") {
-      styles.push("background-color: rgba(255, 255, 255, 0.15)");
-      styles.push(`color: ${mappedColor}`);
-      styles.push("backdrop-filter: blur(8px)");
-      styles.push("-webkit-backdrop-filter: blur(8px)");
-      styles.push("border-style: solid");
-      styles.push("border-width: 1px");
-      styles.push("border-color: rgba(255, 255, 255, 0.25)");
-    } else {
-      if (el.styles.color) {
-        styles.push(`background-color: ${mappedColor}`);
-        const val = el.styles.color.toLowerCase().trim();
-        const isLightBg = ["#d4f0fc", "#89d6fb", "var(--brand-ice-blue)", "var(--brand-sky-blue)"].includes(val);
-        const txtColor = isLightBg ? "var(--brand-dark-slate)" : "#ffffff";
-        styles.push(`color: ${txtColor}`);
-      }
-    }
+    styles.push(getButtonAppearanceCSS(el.styles, palette));
   } else {
-    if (el.styles.color) {
-      const mapped = mapColor(el.styles.color, palette);
-      if (["section", "container", "grid-2"].includes(el.type)) {
-        styles.push(`background-color: ${mapped}`);
-        const val = el.styles.color.toLowerCase().trim();
-        const isLightBg = ["#d4f0fc", "#89d6fb", "var(--brand-ice-blue)", "var(--brand-sky-blue)"].includes(val);
-        const txtColor = isLightBg ? "var(--brand-dark-slate)" : "#ffffff";
-        styles.push(`color: ${txtColor}`);
-      } else {
-        styles.push(`color: ${mapped}`);
-      }
-    }
-
-    if (el.styles.backgroundColor) {
-      styles.push(`background-color: ${mapColor(el.styles.backgroundColor, palette)}`);
-    }
+    const { color, backgroundColor } = getStyleProps(el, "desktop", palette);
+    if (backgroundColor) styles.push(`background-color: ${backgroundColor}`);
+    if (color) styles.push(`color: ${color}`);
 
     if (el.styles.borderStyle && el.styles.borderStyle !== "none") {
       styles.push(`border-style: ${el.styles.borderStyle}`);
@@ -133,9 +100,11 @@ function getElementInlineStyles(el: CanvasElement, palette: PageSettings["themeP
     }
   }
 
-  if (el.styles.fontFamily) {
-    styles.push(`font-family: '${el.styles.fontFamily}', sans-serif`);
-  }
+  if (el.styles.fontSize) styles.push(`font-size: ${FONT_SIZE_MAP[el.styles.fontSize] || el.styles.fontSize}`);
+  if (el.styles.fontWeight) styles.push(`font-weight: ${FONT_WEIGHT_MAP[el.styles.fontWeight] || el.styles.fontWeight}`);
+  if (el.styles.letterSpacing) styles.push(`letter-spacing: ${LETTER_SPACING_MAP[el.styles.letterSpacing] || el.styles.letterSpacing}`);
+
+  if (el.styles.fontFamily !== undefined) styles.push(`font-family: ${formatFontFamily(el.styles.fontFamily)}`);
 
   if (el.styles.minHeight) {
     if (el.styles.minHeight === "h-300") styles.push("min-height: 300px");
@@ -155,15 +124,17 @@ function getElementInlineStyles(el: CanvasElement, palette: PageSettings["themeP
 function compileElement(
   el: CanvasElement,
   allElements: CanvasElement[],
-  palette: PageSettings["themePalette"]
+  palette: PageSettings["themePalette"],
+  pageGap: PageSettings["gap"],
+  parentType?: string,
 ): string {
-  const styleClasses = getStyleClasses(el, "desktop");
+  const styleClasses = getStyleClasses(el, "desktop", { isColumn: isColumnLayout(el.type, parentType), pageGap });
   const inlineStyles = getElementInlineStyles(el, palette);
   const styleAttr = inlineStyles ? `style="${inlineStyles}"` : "";
 
   const children = allElements.filter((child) => child.parentId === el.id);
   const childrenHtml = children
-    .map((child) => compileElement(child, allElements, palette))
+    .map((child) => compileElement(child, allElements, palette, pageGap, el.type))
     .join("\n");
 
   switch (el.type) {
@@ -186,7 +157,7 @@ function compileElement(
       return `<h2 id="${el.id}" class="font-extrabold tracking-tight leading-tight ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</h2>`;
 
     case "paragraph":
-      return `<p id="${el.id}" class="leading-relaxed ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</p>`;
+      return `<p id="${el.id}" class="text-block-content leading-relaxed opacity-80 ${el.styles.fontWeight ? "" : "font-medium"} ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</p>`;
 
     case "button": {
       const variant = el.styles.buttonVariant || "solid";
@@ -237,7 +208,10 @@ function compileElement(
       const rightIconHtml = iconPos === "right" && iconHtml ? ` ${iconHtml}` : '';
       const shadowClass = ["ghost", "outline", "soft"].includes(variant) ? "" : "shadow-md";
 
-      return `<div id="${el.id}-wrapper" class="flex w-full ${align}">
+      const marginAttr = readExplicitSpacing(el.styles.margin)
+        ? ` style="${spacingDeclarations(getBlockMarginStyles(el.type, el.styles, true))}"`
+        : "";
+      return `<div id="${el.id}-wrapper" class="flex w-full ${align}"${marginAttr}>
         <a id="${el.id}" href="${escapeHtml(formatHref(el.link))}" target="${target}"${relAttr} class="select-none ${shadowClass} flex items-center justify-center transition-all duration-200 ${sizeClass} ${widthClass} ${hoverClass} ${styleClasses}" ${styleAttr}>
           ${shineSheenHtml}${leftIconHtml}<span>${escapeHtml(el.content)}</span>${rightIconHtml}
         </a>
@@ -245,36 +219,36 @@ function compileElement(
     }
 
     case "subheading":
-      return `<h3 id="${el.id}" class="font-semibold tracking-tight ${styleClasses}" ${styleAttr}>${el.content}</h3>`;
+      return `<h3 id="${el.id}" class="font-semibold tracking-tight ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</h3>`;
 
     case "blockquote": {
       const quoteLineColorVal = el.styles.quoteLineColor || palette.cyanActive;
       const resolvedQuoteLineColor = mapColor(quoteLineColorVal, palette);
       const variant = el.styles.quoteVariant || "classic";
-      const basePadding = el.styles.padding
-        ? SPACE_MAP[el.styles.padding] || el.styles.padding
-        : "0.5rem";
+      const quoteVariables = `${spacingDeclarations(getQuotePaddingVariables(el.styles.padding))} --quote-color: ${resolvedQuoteLineColor}`;
+      const padding = "var(--quote-padding-top) var(--quote-padding-right) var(--quote-padding-bottom) var(--quote-padding-left)";
 
       switch (variant) {
         case "callout": {
-          const combinedStyles = [inlineStyles, `padding: ${basePadding}`]
+          const combinedStyles = [quoteVariables, inlineStyles, `padding: ${padding}`]
             .filter(Boolean)
             .join("; ");
-          const watermark = `<span class="absolute text-6xl font-serif text-cyan-active opacity-15 select-none pointer-events-none" style="left: ${basePadding}; top: calc(${basePadding} - 0.25rem);">“</span>`;
+          const watermark = `<span class="absolute text-6xl font-serif text-cyan-active opacity-15 select-none pointer-events-none" style="left: var(--quote-padding-left); top: calc(var(--quote-padding-top) - 0.5rem);">“</span>`;
           const alignClass = el.styles.align ? "" : "text-center";
 
           return `<blockquote id="${el.id}" class="relative overflow-hidden ${alignClass} ${styleClasses}" style="${combinedStyles}">
             ${watermark}
-            <p class="relative z-10 italic font-medium m-0 w-full">${el.content}</p>
+            <p class="relative z-10 italic font-medium m-0 w-full">${escapeHtml(el.content)}</p>
           </blockquote>`;
         }
 
         case "elegant": {
-          const paddingLeft = `calc(${basePadding} + 1.75rem)`;
-          const paddingRight = `calc(${basePadding} + 1.75rem)`;
-          const paddingTop = `calc(${basePadding} + 0.25rem)`;
-          const paddingBottom = `calc(${basePadding} + 0.25rem)`;
+          const paddingLeft = `calc(var(--quote-padding-left) + 1.75rem)`;
+          const paddingRight = `calc(var(--quote-padding-right) + 1.75rem)`;
+          const paddingTop = `calc(var(--quote-padding-top) + 0.25rem)`;
+          const paddingBottom = `calc(var(--quote-padding-bottom) + 0.25rem)`;
           const combinedStyles = [
+            quoteVariables,
             inlineStyles,
             `padding-left: ${paddingLeft}`,
             `padding-right: ${paddingRight}`,
@@ -284,49 +258,49 @@ function compileElement(
             .filter(Boolean)
             .join("; ");
 
-          const topQuote = `<span class="absolute text-5xl font-serif font-black leading-none select-none opacity-60" style="left: ${basePadding}; top: ${basePadding}; color: ${resolvedQuoteLineColor};">“</span>`;
-          const bottomQuote = `<span class="absolute text-5xl font-serif font-black leading-none select-none opacity-60" style="right: ${basePadding}; bottom: calc(${basePadding} - 0.5rem); color: ${resolvedQuoteLineColor};">”</span>`;
+          const topQuote = `<span class="absolute text-5xl font-serif font-black leading-none select-none opacity-60" style="left: var(--quote-padding-left); top: var(--quote-padding-top); color: var(--quote-color);">“</span>`;
+          const bottomQuote = `<span class="absolute text-5xl font-serif font-black leading-none select-none opacity-60" style="right: var(--quote-padding-right); bottom: calc(var(--quote-padding-bottom) - 0.5rem); color: var(--quote-color);">”</span>`;
 
           return `<blockquote id="${el.id}" class="relative w-full italic ${styleClasses}" style="${combinedStyles}">
             ${topQuote}
-            <p class="m-0 leading-relaxed font-medium w-full">${el.content}</p>
+            <p class="m-0 leading-relaxed font-medium w-full">${escapeHtml(el.content)}</p>
             ${bottomQuote}
           </blockquote>`;
         }
 
         case "banner": {
           const combinedStyles = [
+            quoteVariables,
+            `border-top: 2px solid var(--quote-color)`,
+            `border-bottom: 2px solid var(--quote-color)`,
             inlineStyles,
-            `border-top: 2px solid ${resolvedQuoteLineColor}`,
-            `border-bottom: 2px solid ${resolvedQuoteLineColor}`,
-            `padding: ${basePadding}`,
+            `padding: ${padding}`,
           ]
             .filter(Boolean)
             .join("; ");
           const alignClass = el.styles.align ? "" : "text-center";
 
           return `<blockquote id="${el.id}" class="tracking-wide italic font-medium ${alignClass} ${styleClasses}" style="${combinedStyles}">
-            “ ${el.content} ”
+            “ ${escapeHtml(el.content)} ”
           </blockquote>`;
         }
 
         case "classic":
         default: {
-          const paddingLeft = `calc(${basePadding} + 1rem)`;
+          const paddingLeft = `calc(var(--quote-padding-left) + 1rem)`;
           const combinedStyles = [
+            quoteVariables,
             inlineStyles,
+            `padding: ${padding}`,
             `padding-left: ${paddingLeft}`,
-            `padding-top: ${basePadding}`,
-            `padding-bottom: ${basePadding}`,
-            `padding-right: ${basePadding}`,
           ]
             .filter(Boolean)
             .join("; ");
-          const accentLine = `<span class="absolute rounded-full" style="left: ${basePadding}; top: ${basePadding}; bottom: ${basePadding}; width: 4px; background-color: ${resolvedQuoteLineColor};"></span>`;
+          const accentLine = `<span class="absolute rounded-full" style="left: var(--quote-padding-left); top: var(--quote-padding-top); bottom: var(--quote-padding-bottom); width: 4px; background-color: var(--quote-color);"></span>`;
 
           return `<blockquote id="${el.id}" class="relative italic ${styleClasses}" style="${combinedStyles}">
             ${accentLine}
-            ${el.content}
+            ${escapeHtml(el.content)}
           </blockquote>`;
         }
       }
@@ -372,8 +346,10 @@ function compileElement(
       return `${markerStyleRule}<${tag} id="${el.id}"${startAttr} class="flex flex-col pl-5 ${styleClasses}" ${styleAttr}>\n${itemsHtml}\n</${tag}>`;
     }
 
-    case "divider":
-      return `<hr id="${el.id}" class="w-full my-4 border-t ${styleClasses}" ${styleAttr} />`;
+    case "divider": {
+      const dividerStyles = [getElementInlineStyles(el, palette), "border-right-width: 0", "border-bottom-width: 0", "border-left-width: 0"].filter(Boolean).join("; ");
+      return `<hr id="${el.id}" class="w-full border-t ${styleClasses}" style="${dividerStyles}" />`;
+    }
 
     case "image": {
       const src = el.src || "";
@@ -393,9 +369,9 @@ function compileElement(
 
       const WIDTH_CLASSES: Record<string, string> = {
         full: "w-full",
-        "3/4": "w-full md:w-3/4",
-        "1/2": "w-full md:w-1/2",
-        "1/3": "w-full md:w-1/3",
+        "3/4": "w-3/4",
+        "1/2": "w-1/2",
+        "1/3": "w-1/3",
         auto: "w-auto max-w-full",
       };
       const widthClass = WIDTH_CLASSES[widthMode] || "w-full";
@@ -443,19 +419,19 @@ function compileElement(
         hoverClass = "hover:opacity-80 transition-opacity duration-300";
       }
 
-      const imgTag = `<img src="${escapeHtml(src)}" alt="${alt}" loading="${loading}" class="w-full h-full block ${fitClass} ${hoverClass}" />`;
+      const imgTag = `<img id="${el.id}-img" src="${escapeHtml(src)}" alt="${alt}" loading="${loading}" class="w-full h-full block ${fitClass} ${hoverClass}" />`;
       
       const imgContent = el.link
         ? `<a href="${escapeHtml(formatHref(el.link))}" target="${el.linkTarget === "_blank" ? "_blank" : "_self"}"${el.linkTarget === "_blank" ? ' rel="noopener noreferrer"' : ""} class="block w-full">${imgTag}</a>`
         : imgTag;
 
       const figcaptionHtml = caption
-        ? `<figcaption class="text-xs text-slate-500 mt-2 text-center font-medium italic leading-normal">${caption}</figcaption>`
+        ? `<figcaption class="text-xs text-slate-500 mt-1 px-1 text-center font-medium italic leading-normal">${caption}</figcaption>`
         : "";
 
       return `<figure id="${el.id}" class="w-full flex ${containerAlign} ${styleClasses}" ${styleAttr}>
-        <div class="flex flex-col ${widthClass} items-${align === "right" ? "end" : align === "center" ? "center" : "start"}">
-          <div class="relative overflow-hidden w-full ${aspectClass} ${borderRadius} ${shadowClass}">
+        <div id="${el.id}-image" class="flex flex-col ${widthClass} items-${align === "right" ? "end" : align === "center" ? "center" : "start"}">
+          <div id="${el.id}-media" class="relative overflow-hidden w-full ${aspectClass} ${borderRadius} ${shadowClass}">
             ${imgContent}
           </div>
           ${figcaptionHtml}
@@ -468,19 +444,12 @@ function compileElement(
   }
 }
 
-export function compileLayout(elements: CanvasElement[], settings: PageSettings): string {
-  const uniqueFonts = Array.from(
-    new Set(
-      [
-        settings.fontFamily,
-        ...elements.flatMap((el) => [
-          el.styles.fontFamily,
-          el.styles.mobile?.fontFamily,
-          el.styles.tablet?.fontFamily,
-        ]),
-      ].filter((font): font is string => !!font)
-    )
-  );
+export function compileLayout(
+  elements: CanvasElement[],
+  settings: PageSettings,
+  { editorPreview = false }: { editorPreview?: boolean } = {}
+): string {
+  const uniqueFonts = collectPageFonts(elements, settings);
 
   const fontImports =
     uniqueFonts.length > 0
@@ -498,10 +467,10 @@ export function compileLayout(elements: CanvasElement[], settings: PageSettings)
     (el) => !el.parentId || !elements.some((p) => p.id === el.parentId)
   );
   const elementsHtml = rootElements
-    .map((el) => compileElement(el, elements, settings.themePalette))
+    .map((el) => compileElement(el, elements, settings.themePalette, settings.gap))
     .join("\n");
 
   const responsiveCSS = generateResponsiveCSS(elements, settings.themePalette);
 
-  return buildDocumentHtml(elementsHtml, fontImports, responsiveCSS, settings);
+  return buildDocumentHtml(elementsHtml, fontImports, responsiveCSS, settings, editorPreview);
 }

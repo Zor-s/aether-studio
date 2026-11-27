@@ -1,31 +1,41 @@
 "use client";
 
 import React from "react";
+import { getBlockLabel } from "@/lib/builder-labels";
 import { CanvasElement, PageSettings } from "@/types/builder";
+import BlockIcon from "@/components/icons/block-icon";
+import DirectionArrow from "@/components/icons/direction-arrow";
+import PageFrameIcon from "@/components/icons/page-frame-icon";
 import PageSettingsTab from "./right-sidebar/page-settings-tab";
 import StyleInspectorTab from "./right-sidebar/style-inspector-tab";
+import ContentInspectorTab from "./right-sidebar/content-inspector-tab";
+import type { ResponsiveDevice } from "@/lib/responsive";
+import sidebarStyles from "./sidebar.module.css";
 
 const ALL_FONTS_STYLESHEET =
   "https://fonts.googleapis.com/css2?family=Inter&family=Roboto&family=Open+Sans&family=Montserrat&family=Lato&family=Poppins&family=Oswald&family=Raleway&family=Nunito&family=Georgia&family=Playfair+Display&family=Lora&family=Merriweather&family=PT+Sans&family=Rubik&family=Ubuntu&family=Outfit&family=Syne&family=Cormorant+Garamond&family=Cabin&family=Archivo&family=Roboto+Mono&family=Source+Code+Pro&family=Courier+Prime&family=Space+Grotesk&display=swap";
 
 interface RightSidebarProps {
-  activeDevice: "desktop" | "tablet" | "mobile";
+  activeDevice: ResponsiveDevice;
+  canvasDevice: ResponsiveDevice;
   selectedElement: CanvasElement | null;
+  onEditText: (element: CanvasElement) => void;
   onUpdateElement?: (id: string, updates: Partial<CanvasElement>) => void;
   pageSettings?: PageSettings;
   onUpdatePageSettings?: (updates: Partial<PageSettings>) => void;
-  onShowToast?: (message: string, type: "success" | "warning" | "info") => void;
+  onStartBlank?: () => void;
   onDeselect?: () => void;
-  canvasElements?: CanvasElement[];
 }
 
 export default function RightSidebar({
   activeDevice,
+  canvasDevice,
   selectedElement,
+  onEditText,
   onUpdateElement = () => {},
   pageSettings = {
     seoTitle: "Alex Mercer Portfolio",
-    seoDescription: "Lead Software Architect and Developer based in San Francisco.",
+    seoDescription: "Designer and maker. Here’s a little of what I do.",
     customJs: "",
     faviconUrl: "",
     themePalette: {
@@ -43,70 +53,51 @@ export default function RightSidebar({
     gap: "space-lg",
   },
   onUpdatePageSettings = () => {},
-  onShowToast,
   onDeselect,
-  canvasElements = [],
+  onStartBlank,
 }: RightSidebarProps) {
-  if (!selectedElement) {
-    return (
-      <aside className="w-sidebar-w border-l border-panel-border bg-panel flex flex-col shrink-0 overflow-hidden select-none z-40 transition-colors duration-200">
-        {/* Header */}
-        <div className="p-md border-b border-panel-border shrink-0">
-          <div className="flex justify-between items-center mb-xs">
-            <h2 className="text-md font-bold text-foreground">Page Settings</h2>
-            <span className="text-[10px] font-bold px-sm py-[2px] rounded-full bg-cyan-active/10 text-cyan-active uppercase tracking-wide">
-              Global
-            </span>
-          </div>
-          <p className="text-[11px] text-text-muted">Configure SEO tags and general settings for this page.</p>
-        </div>
-
-        <PageSettingsTab
-          pageSettings={pageSettings}
-          onUpdatePageSettings={onUpdatePageSettings}
-          onShowToast={onShowToast}
-        />
-      </aside>
-    );
-  }
+  const blockType = selectedElement ? getBlockLabel(selectedElement.type) : null;
 
   return (
-    <aside className="w-sidebar-w border-l border-panel-border bg-panel flex flex-col shrink-0 overflow-hidden select-none z-40 transition-colors duration-200">
-      {/* Load Google Fonts stylesheet so the inspector list items can preview the fonts */}
-      <link rel="stylesheet" href={ALL_FONTS_STYLESHEET} />
-      {/* Element Inspector Header */}
-      <div className="p-md border-b border-panel-border shrink-0">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-xs font-semibold">
-            <span className="text-[10px] uppercase font-extrabold px-sm py-[2px] rounded bg-cyan-active/15 text-cyan-active tracking-wider">
-              {selectedElement.type}
-            </span>
-            <span className="text-[9px] font-mono text-text-muted">#{selectedElement.id.slice(0, 6)}</span>
-          </div>
-          {onDeselect && (
-            <button
-              onClick={onDeselect}
-              className="text-[10px] font-bold text-cyan-active hover:text-cyan-active/85 cursor-pointer flex items-center gap-[4px] transition-all duration-200 focus:outline-none bg-cyan-active/10 hover:bg-cyan-active/20 px-sm py-[4px] rounded-md border border-cyan-active/20"
-              title="Back to Page Settings"
-            >
-              <span>✕</span>
-              <span>Deselect</span>
-            </button>
-          )}
+    <aside
+      aria-label={selectedElement ? "Block settings" : "Page settings"}
+      className="builder-ui z-(--layer-chrome) flex h-full min-h-0 w-sidebar-w max-w-full shrink-0 flex-col overflow-hidden border-l border-panel-border bg-panel"
+    >
+      {selectedElement && <link rel="stylesheet" href={ALL_FONTS_STYLESHEET} />}
+      <div className={`${sidebarStyles.header} ${sidebarStyles.inspectorHeader}`}>
+        {selectedElement && onDeselect && (
+          <button type="button" onClick={onDeselect}
+            className="-ml-1 flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium text-text-muted hover:bg-accent-soft hover:text-accent-primary"
+          >
+            <DirectionArrow direction="left" />
+            Page settings
+          </button>
+        )}
+        <div className="flex min-w-0 items-center gap-2">
+          {selectedElement ? (
+            <BlockIcon className="builder-ui-icon size-4 shrink-0 text-accent-primary" />
+          ) : <PageFrameIcon />}
+          <h2 className={`${sidebarStyles.title} line-clamp-2`}>
+            {selectedElement?.name || blockType || "Page settings"}
+          </h2>
         </div>
+        {selectedElement && <ContentInspectorTab onEditText={() => onEditText(selectedElement)} />}
       </div>
-
-      {/* Configuration Controls (Scrollable) */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-md flex flex-col gap-lg bg-panel">
+      {selectedElement ? (
         <StyleInspectorTab
           activeDevice={activeDevice}
+          canvasDevice={canvasDevice}
           selectedElement={selectedElement}
           onUpdateElement={onUpdateElement}
           pageSettings={pageSettings}
-          onShowToast={onShowToast}
-          canvasElements={canvasElements}
         />
-      </div>
+      ) : (
+        <PageSettingsTab
+          pageSettings={pageSettings}
+          onUpdatePageSettings={onUpdatePageSettings}
+          onStartBlank={onStartBlank}
+        />
+      )}
     </aside>
   );
 }

@@ -1,8 +1,12 @@
 import React from "react";
+import { BASE_ONLY_STYLE_KEYS, formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
+import { getLayoutTextColor } from "@/lib/color-utils";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import {
   MIN_HEIGHT_MAP,
-  LIGHT_BG_VALUES,
+  FONT_SIZE_MAP,
+  FONT_WEIGHT_MAP,
+  LETTER_SPACING_MAP,
   LAYOUT_ELEMENT_TYPES,
 } from "./style-maps";
 
@@ -141,10 +145,23 @@ export const getResolvedStyles = (
   activeDevice: "desktop" | "tablet" | "mobile"
 ) => {
   const base = el.styles;
-  if (activeDevice === "mobile") return { ...base, ...base.mobile };
-  if (activeDevice === "tablet") return { ...base, ...base.tablet };
-  return base;
+  if (activeDevice === "desktop") return base;
+  const resolved = activeDevice === "mobile" ? { ...base, ...base.tablet, ...base.mobile } : { ...base, ...base.tablet };
+  for (const key of BASE_ONLY_STYLE_KEYS) Object.assign(resolved, { [key]: base[key] });
+  return resolved;
 };
+
+/** Layout backgrounds have two saved keys. The closest device setting wins. */
+export function getLayoutFill(element: CanvasElement, device: "desktop" | "tablet" | "mobile"): string {
+  const { styles } = element;
+  const levels = device === "mobile" ? [styles.mobile, styles.tablet, styles]
+    : device === "tablet" ? [styles.tablet, styles] : [styles];
+  for (const level of levels) {
+    const fill = level?.backgroundColor ?? level?.color;
+    if (fill !== undefined) return fill;
+  }
+  return "";
+}
 
 export const mapColor = (
   colorVal: string,
@@ -184,28 +201,20 @@ const SPACE_CLASS_SUFFIX: Record<string, string> = {
   "space-2xl":  "2xl",
 };
 
-export function formatSpaceDisplay(spaceToken?: string): string {
-  if (!spaceToken || spaceToken === "space-none") return "0px";
-  const name = spaceToken.replace("space-", "");
-  const pxMap: Record<string, string> = {
-    none: "0px",
-    xs: "4px",
-    sm: "8px",
-    md: "16px",
-    lg: "24px",
-    xl: "32px",
-    "2xl": "48px",
-  };
-  return pxMap[name] ? `${name} (${pxMap[name]})` : name;
+/** A column's ordinary stack behaves like the page stack within its own padding. */
+export function getLayoutDefaults(isColumn: boolean, pageGap?: string) {
+  return isColumn
+    ? { justify: "start", alignItems: "stretch", gap: pageGap && Object.hasOwn(SPACE_CLASS_SUFFIX, pageGap) ? pageGap : "space-lg" }
+    : { justify: "center", alignItems: "center", gap: "space-md" };
 }
-
 
 export const getStyleClasses = (
   el: CanvasElement,
-  activeDevice: "desktop" | "tablet" | "mobile"
+  activeDevice: "desktop" | "tablet" | "mobile",
+  { isColumn = false, pageGap }: { isColumn?: boolean; pageGap?: string } = {},
 ): string => {
   const s = getResolvedStyles(el, activeDevice);
-  const classes: string[] = [];
+  const classes: string[] = ["min-w-0"];
   const isLayoutComponent = LAYOUT_ELEMENT_TYPES.has(el.type);
 
   // Margin
@@ -229,29 +238,28 @@ export const getStyleClasses = (
   if (s.letterSpacing) classes.push(s.letterSpacing);
 
   if (isLayoutComponent) {
+    const defaults = getLayoutDefaults(isColumn, pageGap);
     if (el.type === "grid-2") {
-      classes.push(activeDevice === "mobile" ? "grid grid-cols-1" : "grid grid-cols-1 md:grid-cols-2");
+      classes.push("grid");
     } else {
       classes.push("flex");
       classes.push(s.direction === "row" ? "flex-row" : "flex-col");
 
-      if (s.justify === "start")        classes.push("justify-start");
-      else if (s.justify === "end")     classes.push("justify-end");
-      else if (s.justify === "between") classes.push("justify-between");
-      else                              classes.push("justify-center");
+      const justify = s.justify || defaults.justify;
+      if (justify === "start")         classes.push("justify-start");
+      else if (justify === "end")      classes.push("justify-end");
+      else if (justify === "between")  classes.push("justify-between");
+      else                            classes.push("justify-center");
 
-      if (s.alignItems === "start")   classes.push("items-start");
-      else if (s.alignItems === "end")     classes.push("items-end");
-      else if (s.alignItems === "stretch") classes.push("items-stretch");
-      else                                 classes.push("items-center");
+      const alignItems = s.alignItems || defaults.alignItems;
+      if (alignItems === "start")        classes.push("items-start");
+      else if (alignItems === "end")     classes.push("items-end");
+      else if (alignItems === "stretch") classes.push("items-stretch");
+      else                              classes.push("items-center");
     }
 
-    // Gap
-    if (s.gap && SPACE_CLASS_SUFFIX[s.gap]) {
-      classes.push(s.gap === "space-none" ? "gap-0" : `gap-${SPACE_CLASS_SUFFIX[s.gap]}`);
-    } else {
-      classes.push("gap-md");
-    }
+    const gap = s.gap && Object.hasOwn(SPACE_CLASS_SUFFIX, s.gap) ? s.gap : defaults.gap;
+    classes.push(gap === "space-none" ? "gap-0" : `gap-${SPACE_CLASS_SUFFIX[gap]}`);
 
     // Width mode
     if (s.widthMode === "boxed-sm")     classes.push("max-w-[384px] mx-auto w-full");
@@ -273,21 +281,17 @@ export const getStyleProps = (
   palette?: PageSettings["themePalette"]
 ): React.CSSProperties => {
   const s = getResolvedStyles(el, activeDevice);
-  const props: React.CSSProperties = {};
+  const props: React.CSSProperties = { minWidth: 0, overflowWrap: "anywhere" };
 
-  if (s.color) {
-    const mappedColor = mapColor(s.color, palette);
-    if (LAYOUT_ELEMENT_TYPES.has(el.type)) {
-      props.backgroundColor = mappedColor;
-      const isLightBg = LIGHT_BG_VALUES.has(s.color.toLowerCase().trim());
-      props.color = isLightBg ? "var(--brand-dark-slate)" : "#ffffff";
-    } else {
-      props.color = mappedColor;
+  if (el.type !== "button" && LAYOUT_ELEMENT_TYPES.has(el.type)) {
+    const fill = getLayoutFill(el, activeDevice);
+    if (fill) {
+      props.backgroundColor = mapColor(fill, palette);
+      props.color = getLayoutTextColor(props.backgroundColor, palette);
     }
-  }
-
-  if (s.backgroundColor) {
-    props.backgroundColor = mapColor(s.backgroundColor, palette);
+  } else {
+    if (s.color) props.color = mapColor(s.color, palette);
+    if (s.backgroundColor) props.backgroundColor = mapColor(s.backgroundColor, palette);
   }
 
   if (s.borderStyle && s.borderStyle !== "none") {
@@ -296,7 +300,12 @@ export const getStyleProps = (
     props.borderColor = s.borderColor ? mapColor(s.borderColor, palette) : "var(--panel-border)";
   }
 
-  if (s.fontFamily) props.fontFamily = s.fontFamily;
+  if (s.fontFamily !== undefined) props.fontFamily = formatFontFamily(s.fontFamily);
+  if (s.fontSize) props.fontSize = FONT_SIZE_MAP[s.fontSize] || s.fontSize;
+  if (s.fontWeight) props.fontWeight = FONT_WEIGHT_MAP[s.fontWeight] || s.fontWeight;
+  if (s.letterSpacing) props.letterSpacing = LETTER_SPACING_MAP[s.letterSpacing] || s.letterSpacing;
+
+  if (s.minHeight === "screen") props.minHeight = "var(--canvas-viewport-height, 100vh)";
 
   if (s.minHeight && MIN_HEIGHT_MAP[s.minHeight] && ["h-300", "h-500", "h-700"].includes(s.minHeight)) {
     props.minHeight = MIN_HEIGHT_MAP[s.minHeight];
@@ -304,3 +313,33 @@ export const getStyleProps = (
 
   return props;
 };
+
+/** The inspector uses the same inherited values that the canvas passes through the layout tree. */
+export function getInheritedTypography(
+  element: CanvasElement,
+  elements: CanvasElement[],
+  device: "desktop" | "tablet" | "mobile",
+  page: PageSettings,
+) {
+  let inheritedColor: string | undefined;
+  let inheritedFont: string | undefined;
+  const byId = new Map(elements.map((block) => [block.id, block]));
+  const visited = new Set([element.id]);
+  let parent = element.parentId ? byId.get(element.parentId) : undefined;
+
+  while (parent && !visited.has(parent.id) && (!inheritedColor || !inheritedFont)) {
+    visited.add(parent.id);
+    const styles = getResolvedStyles(parent, device);
+    const foreground = getStyleProps(parent, device, page.themePalette).color;
+    if (!inheritedColor && !usesInheritedTextStyle(foreground)) inheritedColor = foreground;
+    if (!inheritedFont && !usesInheritedTextStyle(styles.fontFamily)) inheritedFont = styles.fontFamily;
+    parent = parent.parentId ? byId.get(parent.parentId) : undefined;
+  }
+
+  return {
+    color: inheritedColor || mapColor(page.textColor || "#01303f", page.themePalette),
+    colorSource: inheritedColor ? "Layout" : "Page",
+    font: inheritedFont || page.fontFamily || "Inter",
+    fontSource: inheritedFont ? "Layout" : "Page",
+  };
+}

@@ -17,6 +17,7 @@ export const SPACE_MAP: Record<string, string> = {
   "space-lg":   "1.5rem",
   "space-xl":   "2rem",
   "space-2xl":  "3rem",
+  "space-3xl":  "4rem",
 };
 
 /** Maps space-* token → margin CSS value (lg uses symmetric vertical shorthand) */
@@ -124,14 +125,6 @@ export const MIN_HEIGHT_MAP: Record<string, string> = {
   "h-500":  "500px",
   "h-700":  "700px",
 };
-
-/** Light background colour values that require dark text contrast */
-export const LIGHT_BG_VALUES = new Set([
-  "#d4f0fc",
-  "#89d6fb",
-  "var(--brand-ice-blue)",
-  "var(--brand-sky-blue)",
-]);
 
 /** Element types that use `color` as a background fill (not text colour) */
 export const LAYOUT_ELEMENT_TYPES = new Set([

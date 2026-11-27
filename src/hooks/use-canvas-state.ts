@@ -1,255 +1,72 @@
-import { useState, useEffect, useCallback } from "react";
+import type { CanvasDropPlacement } from "@/lib/drag-utils";
+import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
-import {
-  deleteElementTree,
-  renameElementTree,
-  duplicateElementTree,
-  moveElementTree,
-  reorderElementsTree,
-} from "@/lib/tree-utils";
-import { INITIAL_ELEMENTS, createNewElement } from "@/lib/element-factory";
+import { INITIAL_ELEMENTS, createTextElement } from "@/lib/element-factory";
+import { createElementId } from "@/lib/element-id";
+import { createEditorHistory, editorHistoryReducer } from "@/lib/editor-history";
 
-const isMac =
-  typeof window !== "undefined" &&
-  navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-
-export function useCanvasState(
-  showToast: (message: string, type?: "success" | "warning" | "info") => void,
-  themePalette?: PageSettings["themePalette"]
-) {
+export function useCanvasState(initialSettings: PageSettings) {
   const [activeDevice, setActiveDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const [selectedElement, setSelectedElement] = useState<CanvasElement | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeMobileDrawerTab, setActiveMobileDrawerTab] = useState<"blocks" | "styles">("blocks");
+  const [editor, dispatch] = useReducer(editorHistoryReducer, { elements: INITIAL_ELEMENTS, settings: initialSettings }, createEditorHistory);
+  const current = editor.entries[editor.index];
+  const selectedElement = current.elements.find(el => el.id === editor.selectedId) ?? null;
+  const history = useMemo(() => editor.entries.map(entry => entry.elements), [editor.entries]);
 
-  const [canvasElements, setCanvasElements] = useState<CanvasElement[]>(INITIAL_ELEMENTS);
-  const [history, setHistory] = useState<CanvasElement[][]>([INITIAL_ELEMENTS]);
-  const [historyIndex, setHistoryIndex] = useState(0);
-
-  const commitChanges = useCallback(
-    (newElements: CanvasElement[]) => {
-      const nextHistory = history.slice(0, historyIndex + 1);
-      setHistory([...nextHistory, newElements]);
-      setHistoryIndex(nextHistory.length);
-      setCanvasElements(newElements);
-    },
-    [history, historyIndex]
-  );
-
-  const initializeHistory = useCallback(
-    (elements: CanvasElement[]) => {
-      setCanvasElements(elements);
-      setHistory([elements]);
-      setHistoryIndex(0);
-    },
-    []
-  );
-
-  const syncSelectedElement = useCallback(
-    (snapshot: CanvasElement[]) => {
-      if (selectedElement) {
-        const synced = snapshot.find((el) => el.id === selectedElement.id);
-        setSelectedElement(synced || null);
-      }
-    },
-    [selectedElement]
-  );
-
-  const handleUndo = useCallback(() => {
-    if (historyIndex > 0) {
-      const prevIndex = historyIndex - 1;
-      setHistoryIndex(prevIndex);
-      setCanvasElements(history[prevIndex]);
-      syncSelectedElement(history[prevIndex]);
-    }
-  }, [historyIndex, history, syncSelectedElement]);
-
-  const handleRedo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const nextIndex = historyIndex + 1;
-      setHistoryIndex(nextIndex);
-      setCanvasElements(history[nextIndex]);
-      syncSelectedElement(history[nextIndex]);
-    }
-  }, [historyIndex, history, syncSelectedElement]);
-
-  const handleJumpToHistoryStep = useCallback(
-    (index: number) => {
-      if (index >= 0 && index < history.length) {
-        setHistoryIndex(index);
-        setCanvasElements(history[index]);
-        syncSelectedElement(history[index]);
-        showToast(`Jumped to history step #${index + 1}`, "info");
-      }
-    },
-    [history, syncSelectedElement, showToast]
-  );
+  const setSelectedElement = useCallback((element: CanvasElement | null) => dispatch({ type: "select", id: element?.id ?? null }), []);
+  const restoreHistory = useCallback((history: import("@/lib/editor-history").EditorHistory) => dispatch({ type: "restore-history", history }), []);
+  const initializeHistory = useCallback((elements: CanvasElement[], settings?: PageSettings) => dispatch({ type: "restore", elements, settings }), []);
+  const setCanvasElements = useCallback((elements: CanvasElement[]) => dispatch({ type: "restore", elements }), []);
+  const setPageSettings = useCallback((settings: PageSettings) => dispatch({ type: "restore", settings }), []);
+  const handleUpdatePageSettings = useCallback((updates: Partial<PageSettings>) => dispatch({ type: "settings", updates, time: Date.now() }), []);
+  const handleStartBlank = useCallback(() => dispatch({ type: "start-blank", settings: { ...initialSettings, seoTitle: "Untitled page", seoDescription: "", faviconUrl: "", customJs: "" } }), [initialSettings]);
+  const handleUndo = useCallback(() => dispatch({ type: "undo" }), []);
+  const handleRedo = useCallback(() => dispatch({ type: "redo" }), []);
+  const handleJumpToHistoryStep = useCallback((index: number) => dispatch({ type: "jump", index }), []);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.isContentEditable
-      ) {
-        return;
-      }
-
-      if (e.key === "Escape") {
-        if (selectedElement) {
-          e.preventDefault();
-          setSelectedElement(null);
-          showToast("Deselected component", "info");
-        }
-        return;
-      }
-
-      const modifier = isMac ? e.metaKey : e.ctrlKey;
-
-      if (modifier && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          handleRedo();
-          showToast("Redone last action", "info");
-        } else {
-          handleUndo();
-          showToast("Undone last action", "info");
-        }
-      } else if (modifier && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        handleRedo();
-        showToast("Redone last action", "info");
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (event.defaultPrevented || event.isComposing || !(target instanceof HTMLElement)
+        || target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox']")) return;
+      if (event.key === "Escape") { dispatch({ type: "select", id: null }); return; }
+      if (event.altKey || !(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" || key === "y") {
+        event.preventDefault();
+        dispatch({ type: key === "y" || event.shiftKey ? "redo" : "undo" });
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedElement, handleUndo, handleRedo, showToast]);
-
-  const handleSelectElement = useCallback((element: CanvasElement) => {
-    setSelectedElement(element);
-    if (window.innerWidth < 1024) {
-      setActiveMobileDrawerTab("styles");
-      setSidebarOpen(true);
-    }
   }, []);
 
-  const handleUpdateElement = useCallback(
-    (id: string, updates: Partial<CanvasElement>) => {
-      const updated = canvasElements.map((el) => {
-        if (el.id === id) {
-          const item = { ...el, ...updates };
-          setSelectedElement(item);
-          return item;
-        }
-        return el;
-      });
-      commitChanges(updated);
-    },
-    [canvasElements, commitChanges]
-  );
-
-  const handleAddElement = useCallback(
-    (elementId: string) => {
-      const created = createNewElement(elementId, themePalette);
-      if (!created) return;
-
-      if (Array.isArray(created)) {
-        const nextElements = [...canvasElements, ...created];
-        commitChanges(nextElements);
-        setSelectedElement(created[0]);
-      } else {
-        const nextElements = [...canvasElements, created];
-        commitChanges(nextElements);
-        setSelectedElement(created);
-      }
-    },
-    [canvasElements, commitChanges, themePalette]
-  );
-
-  const handleDeleteElement = useCallback(
-    (id: string) => {
-      const { nextElements, deletedIds } = deleteElementTree(canvasElements, id);
-      commitChanges(nextElements);
-      if (selectedElement && deletedIds.has(selectedElement.id)) {
-        setSelectedElement(null);
-      }
-    },
-    [canvasElements, selectedElement, commitChanges]
-  );
-
-  const handleRenameElement = useCallback(
-    (id: string, name: string) => {
-      const updated = renameElementTree(canvasElements, id, name);
-      commitChanges(updated);
-
-      if (selectedElement?.id === id) {
-        setSelectedElement((current) => (current ? { ...current, name } : current));
-      }
-    },
-    [canvasElements, selectedElement, commitChanges]
-  );
-
-  const handleDuplicateElement = useCallback(
-    (id: string) => {
-      const { nextElements, clonedRoot } = duplicateElementTree(canvasElements, id);
-      if (clonedRoot) {
-        commitChanges(nextElements);
-        setSelectedElement(clonedRoot);
-      }
-    },
-    [canvasElements, commitChanges]
-  );
-
-  const handleMoveElement = useCallback(
-    (id: string, direction: "up" | "down") => {
-      const nextElements = moveElementTree(canvasElements, id, direction);
-      if (nextElements !== canvasElements) {
-        commitChanges(nextElements);
-      }
-    },
-    [canvasElements, commitChanges]
-  );
-
-  const handleReorderElements = useCallback(
-    (sourceId: string, targetId: string) => {
-      const nextElements = reorderElementsTree(canvasElements, sourceId, targetId);
-      if (nextElements !== canvasElements) {
-        commitChanges(nextElements);
-        showToast("Reordered elements on canvas", "info");
-      }
-    },
-    [canvasElements, commitChanges, showToast]
-  );
+  const handleSelectElement = useCallback((element: CanvasElement) => {
+    dispatch({ type: "select", id: element.id });
+    if (window.innerWidth < 1024) { setActiveMobileDrawerTab("styles"); setSidebarOpen(true); }
+  }, []);
+  const handleUpdateElement = useCallback((id: string, updates: Partial<CanvasElement>) => dispatch({ type: "update", id, updates, time: Date.now() }), []);
+  const handleEditText = useCallback((id: string, original: string, content: string) => dispatch({ type: "edit-text", id, original, content }), []);
+  const handleAddText = useCallback(() => {
+    dispatch({ type: "add-text", element: createTextElement() });
+  }, []);
+  const handleDeleteElement = useCallback((id: string) => dispatch({ type: "delete", id }), []);
+  const handleRenameElement = useCallback((id: string, name: string) => dispatch({ type: "rename", id, name }), []);
+  const handleDuplicateElement = useCallback((id: string) => dispatch({ type: "duplicate", id, idSeed: createElementId() }), []);
+  const handleMoveElement = useCallback((id: string, direction: "up" | "down") => dispatch({ type: "move", id, direction }), []);
+  const handleReorderElements = useCallback((sourceId: string, targetId: string, placement?: CanvasDropPlacement) => dispatch({ type: "reorder", sourceId, targetId, placement }), []);
 
   return {
-    activeDevice,
-    setActiveDevice,
-    selectedElement,
-    setSelectedElement,
-    previewMode,
-    setPreviewMode,
-    sidebarOpen,
-    setSidebarOpen,
-    activeMobileDrawerTab,
-    setActiveMobileDrawerTab,
-    canvasElements,
-    setCanvasElements,
-    history,
-    historyIndex,
-    initializeHistory,
-    handleUndo,
-    handleRedo,
-    handleJumpToHistoryStep,
-    handleSelectElement,
-    handleUpdateElement,
-    handleAddElement,
-    handleDeleteElement,
-    handleRenameElement,
-    handleDuplicateElement,
-    handleMoveElement,
-    handleReorderElements,
+    activeDevice, setActiveDevice, selectedElement, setSelectedElement,
+    previewMode, setPreviewMode, sidebarOpen, setSidebarOpen,
+    activeMobileDrawerTab, setActiveMobileDrawerTab,
+    canvasElements: current.elements, setCanvasElements,
+    pageSettings: current.settings, setPageSettings, handleUpdatePageSettings,
+    editorHistory: editor, restoreHistory, history, historyIndex: editor.index, historyStartLabel: editor.startLabel, initializeHistory, handleStartBlank,
+    handleUndo, handleRedo, handleJumpToHistoryStep, handleSelectElement, handleUpdateElement,
+    handleAddText, handleEditText, handleDeleteElement, handleRenameElement, handleDuplicateElement,
+    handleMoveElement, handleReorderElements,
   };
 }

@@ -1,3 +1,5 @@
+> This roadmap records the original project plan. The current work focuses on refining Text blocks in the builder. Cloud draft backups, independent project storage, and hosting are future work. See [Architecture](architecture.md) and the [Builder UI guide](ui-documentation.md) for the current implementation.
+
 **🏗️ Modified Project: Aether Studio (Zero-Cost Multi-Tenant Edition \- Edge-Optimized)**  
 **🛠️ The Refined Tech Stack**
 

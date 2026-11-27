@@ -35,55 +35,51 @@ const DAILY_FORMS = [
  */
 export function AnalyticsModal({ project, onClose }: AnalyticsModalProps) {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-md animate-fadeIn">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-(--layer-dialog) flex items-center justify-center p-md animate-fadeIn">
       <div className="bg-panel border border-panel-border rounded-2xl w-full max-w-[576px] shadow-2xl p-md sm:p-lg flex flex-col gap-md relative overflow-y-auto max-h-[calc(100vh-2rem)] custom-scrollbar">
 
         {/* Header */}
         <div className="flex flex-col gap-xs border-b border-panel-border pb-sm">
           <div className="flex justify-between items-center">
-            <h3 className="text-md font-bold text-foreground">Analytics Overview: {project.title}</h3>
-            <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/10 px-sm py-[2px] rounded-full uppercase tracking-wide">
-              Active
+            <h3 className="text-md font-semibold text-foreground">Stats: {project.title}</h3>
+            <span className="text-xs font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/10 px-sm py-[2px] rounded-full tracking-normal">
+              Sample data
             </span>
           </div>
-          <p className="text-xs text-text-muted">Edge routing statistics and kontakt form submission metrics.</p>
+          <p className="text-xs text-text-muted">A preview of visits and messages.</p>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-sm">
+        <div className="grid grid-cols-2 gap-sm">
           <div className="bg-background border border-panel-border/60 rounded-xl p-sm flex flex-col gap-[3px]">
-            <span className="text-[9px] uppercase tracking-wider text-text-muted font-bold">Page Views</span>
-            <span className="text-lg font-extrabold text-foreground">{project.pageViews || "0"}</span>
+            <span className="text-xs tracking-normal text-text-muted font-semibold">Views</span>
+            <span className="text-lg font-semibold text-foreground">{project.pageViews || "0"}</span>
           </div>
           <div className="bg-background border border-panel-border/60 rounded-xl p-sm flex flex-col gap-[3px]">
-            <span className="text-[9px] uppercase tracking-wider text-text-muted font-bold">Submissions</span>
-            <span className="text-lg font-extrabold text-foreground">{project.formSubmissions || "0"}</span>
-          </div>
-          <div className="bg-background border border-panel-border/60 rounded-xl p-sm flex flex-col gap-[3px]">
-            <span className="text-[9px] uppercase tracking-wider text-text-muted font-bold">Cache Hit Rate</span>
-            <span className="text-lg font-extrabold text-cyan-active">{project.cacheHitRatio || "0%"}</span>
+            <span className="text-xs tracking-normal text-text-muted font-semibold">Messages</span>
+            <span className="text-lg font-semibold text-foreground">{project.formSubmissions || "0"}</span>
           </div>
         </div>
 
         {/* Dynamic CSS Bar Charts */}
         <div className="flex flex-col gap-md mt-xs">
-          <span className="text-xs font-bold text-foreground">Traffic Hits & Forms (Last 7 Days)</span>
+          <span className="text-xs font-semibold text-foreground">Last 7 days</span>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md bg-background border border-panel-border/80 rounded-xl p-sm">
             {/* Views Chart */}
             <div className="flex flex-col gap-xs">
-              <span className="text-[10px] font-semibold text-text-muted">Daily Page Views</span>
+              <span className="text-xs font-semibold text-text-muted">Daily Views</span>
               <div className="h-28 flex items-end justify-between gap-xs border-b border-panel-border/50 pb-xs px-xs pt-md">
                 {DAILY_VIEWS.map((d) => (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-[6px] h-full justify-end group/bar">
-                    <div className="text-[8px] text-text-muted font-bold opacity-0 group-hover/bar:opacity-100 transition-opacity leading-none">
+                    <div className="text-[8px] text-text-muted font-semibold opacity-0 group-hover/bar:opacity-100 transition-opacity leading-none">
                       {d.val * 10}
                     </div>
                     <div
                       style={{ height: `${d.val}%` }}
-                      className="w-full bg-cyan-active rounded-t-sm hover:bg-cyan-active/90 transition-all duration-300 shadow-md shadow-cyan-active/10"
+                      className="w-full bg-accent-primary rounded-t-sm hover:bg-accent-primary/90 transition-all duration-300 shadow-sm"
                     />
-                    <span className="text-[8px] text-text-muted uppercase tracking-wider font-semibold leading-none shrink-0">{d.day}</span>
+                    <span className="text-[8px] text-text-muted tracking-normal font-semibold leading-none shrink-0">{d.day}</span>
                   </div>
                 ))}
               </div>
@@ -91,18 +87,18 @@ export function AnalyticsModal({ project, onClose }: AnalyticsModalProps) {
 
             {/* Forms Chart */}
             <div className="flex flex-col gap-xs">
-              <span className="text-[10px] font-semibold text-text-muted">Daily Form Inquiries</span>
+              <span className="text-xs font-semibold text-text-muted">Messages</span>
               <div className="h-28 flex items-end justify-between gap-xs border-b border-panel-border/50 pb-xs px-xs pt-md">
                 {DAILY_FORMS.map((d) => (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-[6px] h-full justify-end group/bar">
-                    <div className="text-[8px] text-text-muted font-bold opacity-0 group-hover/bar:opacity-100 transition-opacity leading-none">
+                    <div className="text-[8px] text-text-muted font-semibold opacity-0 group-hover/bar:opacity-100 transition-opacity leading-none">
                       {d.val / 5}
                     </div>
                     <div
                       style={{ height: `${d.val}%` }}
-                      className="w-full bg-deep-teal rounded-t-sm hover:bg-deep-teal/90 transition-all duration-300 shadow-md shadow-deep-teal/10"
+                      className="w-full bg-text-muted rounded-t-sm hover:bg-text-muted/90 transition-all duration-300 shadow-sm"
                     />
-                    <span className="text-[8px] text-text-muted uppercase tracking-wider font-semibold leading-none shrink-0">{d.day}</span>
+                    <span className="text-[8px] text-text-muted tracking-normal font-semibold leading-none shrink-0">{d.day}</span>
                   </div>
                 ))}
               </div>
@@ -114,7 +110,7 @@ export function AnalyticsModal({ project, onClose }: AnalyticsModalProps) {
         <div className="flex justify-end mt-xs border-t border-panel-border pt-md">
           <button
             onClick={onClose}
-            className="h-10 px-md rounded-lg text-xs font-bold text-white bg-cyan-active hover:bg-cyan-active/95 transition-all cursor-pointer shadow-md shadow-cyan-active/15"
+            className="h-10 px-md rounded-lg text-xs font-semibold text-accent-foreground bg-accent-primary hover:bg-accent-primary/95 transition-all cursor-pointer shadow-sm"
           >
             Done
           </button>

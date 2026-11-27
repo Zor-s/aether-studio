@@ -10,7 +10,7 @@ interface ToastProps {
 
 export default function ToastContainer({ toasts, onClose }: ToastProps) {
   return (
-    <div className="fixed bottom-md right-md z-50 flex flex-col gap-sm max-w-[384px] w-full pointer-events-none select-none">
+    <div className="fixed bottom-md left-md right-md sm:left-auto sm:w-96 z-(--layer-toast) flex flex-col gap-sm pointer-events-none select-none">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onClose={onClose} />
       ))}
@@ -55,9 +55,9 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: string) => 
         return {
           bg: "bg-accent-soft border border-panel-border",
           border: "border-panel-border",
-          text: "text-cyan-active",
+          text: "text-accent-primary",
           icon: (
-            <svg className="w-4 h-4 text-cyan-active" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg className="w-4 h-4 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           ),
@@ -70,11 +70,12 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: string) => 
   return (
     <div
       className={`pointer-events-auto flex items-center justify-between gap-sm px-md py-sm rounded-xl border ${colors.bg} ${colors.border} shadow-lg backdrop-blur-md transition-all duration-300 animate-slideInRight`}
-      role="alert"
+      role={toast.type === "warning" ? "alert" : "status"}
+      aria-atomic="true"
     >
-      <div className="flex items-center gap-sm">
+      <div className="flex items-center gap-sm min-w-0">
         <span className="shrink-0">{colors.icon}</span>
-        <span className={`text-xs font-bold ${colors.text}`}>{toast.message}</span>
+        <span className={`text-xs font-medium break-words ${colors.text}`}>{toast.message}</span>
       </div>
       <button
         onClick={() => onClose(toast.id)}

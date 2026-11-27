@@ -2,13 +2,18 @@
 
 import React, { useState } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
+import { collectPageFonts, formatFontFamily } from "@/lib/style-scope";
 import { mapColor } from "@/lib/compiler/style-utils";
 import { compileLayout } from "@/lib/compiler";
+import { clampDeviceWidth, DEVICE_FRAME_BORDER, DEVICE_WIDTHS, getPageScrollbarGutter, getResponsiveDevice, ResponsiveDevice } from "@/lib/responsive";
 import {
-  PAGE_PADDING_MAP,
   PAGE_WIDTH_MAP,
   SPACE_MAP,
 } from "@/lib/compiler/style-maps";
+import { getPagePaddingCSS } from "@/lib/spacing";
+import { useCanvasDragActive, useCanvasDragPreview } from "@/hooks/use-canvas-drag";
+import { useSmallElementTargets } from "@/hooks/use-small-element-targets";
+import EmptyLayout from "./empty-layout";
 import CanvasElementRenderer from "./canvas-element-renderer";
 import CanvasDeviceResizer from "./canvas-device-resizer";
 
@@ -17,13 +22,18 @@ interface WorkspaceCanvasProps {
   selectedElementId: string | null;
   setSelectedElementId: (id: string | null) => void;
   previewMode: boolean;
+  canvasTextEdit: { id: string; caret?: number } | null;
+  onEditText: (element: CanvasElement, caret?: number) => void;
+  onTextInput: (id: string, content: string) => void;
+  onFinishTextEdit: (id: string, save: boolean) => void;
   canvasElements: CanvasElement[];
   onSelectElement: (element: CanvasElement) => void;
   onDeleteElement?: (id: string) => void;
   onDuplicateElement?: (id: string) => void;
   onMoveElement?: (id: string, direction: "up" | "down") => void;
-  onReorderElements?: (sourceId: string, targetId: string) => void;
   pageSettings: PageSettings;
+  onAddText?: () => void;
+  onResponsiveDeviceChange?: (device: ResponsiveDevice, width: number) => void;
 }
 
 export default function WorkspaceCanvas({
@@ -31,19 +41,56 @@ export default function WorkspaceCanvas({
   selectedElementId,
   setSelectedElementId,
   previewMode,
-  canvasElements,
+  canvasTextEdit,
+  onEditText,
+  onTextInput,
+  onFinishTextEdit,
+  canvasElements: committedElements,
   onSelectElement,
   onDeleteElement = () => {},
   onDuplicateElement = () => {},
   onMoveElement = () => {},
-  onReorderElements = () => {},
   pageSettings,
+  onResponsiveDeviceChange,
+  onAddText = () => {},
 }: WorkspaceCanvasProps) {
+  const canvasElements = useCanvasDragPreview(committedElements);
+  const isEditingText = canvasElements.some(element => element.id === canvasTextEdit?.id);
+  const isBlockDragging = useCanvasDragActive();
   const [customWidth, setCustomWidth] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const [iframeHeight, setIframeHeight] = useState<number | null>(null);
-  const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const viewportRef = React.useRef<HTMLDivElement>(null);
+  const hitTargets = useSmallElementTargets(viewportRef, previewMode || isBlockDragging || isDragging, id => {
+    const element=canvasElements.find(item=>item.id===id);
+    if(element) onSelectElement(element);
+  });
+  const pointerCleanup = React.useRef<(() => void) | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<number>(DEVICE_WIDTHS[activeDevice]);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const responsiveDevice = getResponsiveDevice(viewportWidth);
+
+  React.useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const measure = () => {
+      const width = viewport.getBoundingClientRect().width;
+      if (width > 0) setViewportWidth(previous => previous === width ? previous : width);
+      const height = viewport.clientHeight;
+      if (height > 0) setViewportHeight(previous => previous === height ? previous : height);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(viewport);
+    window.addEventListener("resize", measure);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+
+  React.useEffect(() => {
+    onResponsiveDeviceChange?.(responsiveDevice, viewportWidth);
+  }, [onResponsiveDeviceChange, responsiveDevice, viewportWidth]);
+
+  React.useEffect(() => () => { pointerCleanup.current?.(); }, [activeDevice, previewMode]);
 
   const themePalette = pageSettings.themePalette;
 
@@ -53,18 +100,7 @@ export default function WorkspaceCanvas({
     setCustomWidth(null);
   }
 
-  const uniqueFonts = Array.from(
-    new Set(
-      [
-        pageSettings.fontFamily,
-        ...canvasElements.flatMap((el) => [
-          el.styles.fontFamily,
-          el.styles.mobile?.fontFamily,
-          el.styles.tablet?.fontFamily,
-        ]),
-      ].filter((font): font is string => !!font)
-    )
-  );
+  const uniqueFonts = collectPageFonts(canvasElements, pageSettings);
 
   const googleFontsUrl =
     uniqueFonts.length > 0
@@ -73,89 +109,67 @@ export default function WorkspaceCanvas({
           .join("&family=")}&display=swap`
       : "";
 
-  const compiledHtml = previewMode ? compileLayout(canvasElements, pageSettings) : "";
+  const compiledHtml = previewMode ? compileLayout(canvasElements, pageSettings, { editorPreview: true }) : "";
 
-  React.useEffect(() => {
-    setIframeHeight(null);
-  }, [previewMode, activeDevice, compiledHtml]);
-
-  const handleIframeLoad = () => {
-    if (iframeRef.current?.contentWindow) {
-      try {
-        const doc = iframeRef.current.contentWindow.document;
-        const updateHeight = () => {
-          const h = Math.max(
-            doc.body?.scrollHeight || 0,
-            doc.documentElement?.scrollHeight || 0
-          );
-          if (h > 0) setIframeHeight(h);
-        };
-        updateHeight();
-        if (doc.body) {
-          const observer = new ResizeObserver(updateHeight);
-          observer.observe(doc.body);
-        }
-      } catch (err) {
-        console.error("Error measuring iframe content height:", err);
-      }
-    }
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (previewMode) return;
-    e.preventDefault();
-    const handle = e.currentTarget;
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (previewMode || activeDevice === "desktop") return;
+    event.preventDefault();
+    event.stopPropagation();
+    pointerCleanup.current?.();
+    const handle = event.currentTarget;
     const wrapper = handle.parentElement;
     if (!wrapper) return;
-
+    const startRect = wrapper.getBoundingClientRect();
+    const borders = getComputedStyle(wrapper);
+    const borderWidth = (parseFloat(borders.borderLeftWidth) || 0) + (parseFloat(borders.borderRightWidth) || 0);
+    const startWidth = startRect.width - borderWidth;
+    const startX = event.clientX;
+    const side = startX < startRect.left + startRect.width / 2 ? -1 : 1;
+    const workspace = wrapper.parentElement;
+    const centered = workspace && Math.abs(startRect.left + startRect.width / 2
+      - (workspace.getBoundingClientRect().left + workspace.clientWidth / 2)) < 2;
+    const pointerId = event.pointerId;
     setIsDragging(true);
-    handle.setPointerCapture(e.pointerId);
+    try { handle.setPointerCapture(pointerId); } catch { /* Document listeners remain a fallback. */ }
 
     const onPointerMove = (moveEvent: PointerEvent) => {
-      const rect = wrapper.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      let newWidth = Math.round(2 * Math.abs(moveEvent.clientX - centerX));
-
-      const minWidth = activeDevice === "mobile" ? 320 : 480;
-      const maxWidth = activeDevice === "mobile" ? 480 : 1024;
-      if (newWidth < minWidth) newWidth = minWidth;
-      if (newWidth > maxWidth) newWidth = maxWidth;
-
-      setCustomWidth(newWidth);
+      if (moveEvent.pointerId !== pointerId) return;
+      setCustomWidth(clampDeviceWidth(startWidth + (moveEvent.clientX - startX) * side * (centered ? 2 : 1), activeDevice));
     };
-
-    const onPointerUp = (upEvent: PointerEvent) => {
-      setIsDragging(false);
-      try {
-        handle.releasePointerCapture(upEvent.pointerId);
-      } catch {}
+    const cleanup = () => {
       document.removeEventListener("pointermove", onPointerMove);
-      document.removeEventListener("pointerup", onPointerUp);
+      document.removeEventListener("pointerup", onPointerEnd);
+      document.removeEventListener("pointercancel", onPointerEnd);
+      handle.removeEventListener("lostpointercapture", onLostCapture);
+      try { if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId); } catch { /* Capture may already be released. */ }
+      pointerCleanup.current = null;
+      setIsDragging(false);
     };
-
+    const onPointerEnd = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== pointerId) return;
+      cleanup();
+    };
+    const onLostCapture = cleanup;
+    pointerCleanup.current = cleanup;
     document.addEventListener("pointermove", onPointerMove);
-    document.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointerup", onPointerEnd);
+    document.addEventListener("pointercancel", onPointerEnd);
+    handle.addEventListener("lostpointercapture", onLostCapture);
   };
 
   const getDeviceFrameStyles = () => {
     if (activeDevice === "mobile") {
-      return "w-[375px] max-w-full h-full sm:h-[640px] max-h-full rounded-[28px] sm:rounded-[40px] border-[8px] sm:border-[12px] border-dark-slate shadow-2xl relative bg-dark-slate flex flex-col shrink-0 overflow-hidden";
+      return "w-[375px] h-full sm:h-[640px] max-h-full rounded-[28px] sm:rounded-[40px] border-8 border-panel-border shadow-lg relative bg-panel flex flex-col shrink-0";
     }
     if (activeDevice === "tablet") {
-      return "w-[768px] min-w-[768px] h-full sm:h-[900px] max-h-full rounded-[18px] sm:rounded-[24px] border-[6px] sm:border-[10px] border-dark-slate shadow-xl relative bg-dark-slate flex flex-col shrink-0 overflow-hidden";
+      return "w-[768px] h-full sm:h-[900px] max-h-full rounded-[18px] sm:rounded-[24px] border-8 border-panel-border shadow-lg relative bg-panel flex flex-col shrink-0";
     }
-    return previewMode
-      ? "w-full min-w-[1024px] lg:min-w-0 h-full bg-dark-slate shadow-sm flex flex-col shrink-0 overflow-hidden"
-      : "w-full min-w-[1024px] lg:min-w-0 h-full rounded-xl border border-panel-border/30 shadow-xl relative bg-dark-slate flex flex-col shrink-0 overflow-hidden";
+    return "w-full min-w-0 h-full rounded-xl border border-panel-border bg-panel flex flex-col shrink-0";
   };
 
   return (
     <div
-      className={`light flex-1 h-full bg-background canvas-grid flex justify-start lg:justify-center select-none overflow-x-auto overflow-y-hidden ${
-        previewMode && activeDevice === "desktop"
-          ? "items-stretch p-0"
-          : "items-center p-xs sm:p-md lg:p-xl"
-      }`}
+      className="isolate flex h-full min-w-0 flex-1 select-none items-center justify-center-safe overflow-x-auto overflow-y-hidden bg-background p-2 custom-scrollbar sm:p-4"
       onClick={() => {
         if (!previewMode) {
           setSelectedElementId(null);
@@ -165,13 +179,12 @@ export default function WorkspaceCanvas({
       {googleFontsUrl && <link rel="stylesheet" href={googleFontsUrl} />}
 
       <div
-        className={`group/device relative ${
-          isDragging ? "transition-none" : "transition-all duration-300 ease-in-out"
-        } ${getDeviceFrameStyles()}`}
+        data-canvas-resizing={isDragging || undefined}
+        className={`group/device relative ${getDeviceFrameStyles()}`}
         style={
           {
-            ...(customWidth !== null && activeDevice !== "desktop"
-              ? { width: `${customWidth}px`, minWidth: `${customWidth}px` }
+            ...(activeDevice !== "desktop"
+              ? { width: `${(customWidth ?? DEVICE_WIDTHS[activeDevice]) + DEVICE_FRAME_BORDER * 2}px`, minWidth: `${(customWidth ?? DEVICE_WIDTHS[activeDevice]) + DEVICE_FRAME_BORDER * 2}px` }
               : {}),
             "--brand-ice-blue": themePalette.iceBlue,
             "--brand-sky-blue": themePalette.skyBlue,
@@ -181,77 +194,44 @@ export default function WorkspaceCanvas({
           } as React.CSSProperties
         }
       >
-        {activeDevice === "mobile" && (
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5 bg-dark-slate rounded-b-xl z-30 flex items-center justify-center">
-            <div className="w-3.5 h-3.5 rounded-full bg-slate-900 mr-2" />
-            <div className="w-12 h-1.5 bg-slate-800 rounded-full" />
-          </div>
-        )}
-
-        {activeDevice === "tablet" && (
-          <div className="absolute top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-slate-900 z-30 flex items-center justify-center">
-            <div className="w-1 h-1 rounded-full bg-slate-800" />
-          </div>
-        )}
-
-        {activeDevice === "desktop" && !previewMode && (
-          <div className="w-full h-8 bg-dark-slate border-b border-panel-border/30 px-3 flex items-center justify-between shrink-0 select-none z-30">
-            <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-              <div className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-            </div>
-            <div className="flex items-center gap-1.5 px-3 py-0.5 rounded-md bg-slate-900/60 border border-white/10 text-[10px] text-slate-300 font-mono">
-              <svg className="w-3 h-3 text-cyan-active shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 11c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 11h9" />
-              </svg>
-              <span className="truncate max-w-[180px] sm:max-w-[320px]">https://workspace.aether.studio/desktop-preview</span>
-            </div>
-            <div className="w-12 flex justify-end">
-              <span className="w-2 h-2 rounded-full bg-cyan-active/60 animate-pulse" />
-            </div>
-          </div>
-        )}
-
         <CanvasDeviceResizer
           activeDevice={activeDevice}
           previewMode={previewMode}
           isDragging={isDragging}
-          customWidth={customWidth}
+          currentWidth={viewportWidth}
           handlePointerDown={handlePointerDown}
           setCustomWidth={setCustomWidth}
         />
 
         <div
-          className={`w-full flex-1 min-h-0 ${previewMode ? "flex flex-col overflow-hidden" : "overflow-y-auto overflow-x-auto custom-scrollbar"}`}
+          {...hitTargets}
+          data-canvas-scroll
+          data-canvas-highlights={!previewMode && !isBlockDragging && !isDragging && !isEditingText}
+          data-canvas-has-selection={selectedElementId ? true : undefined}
+          data-canvas-resizing={isDragging || undefined}
+          data-responsive-device={responsiveDevice}
+          ref={viewportRef}
+          className={`light w-full flex-1 min-h-0 rounded-[inherit] ${previewMode ? "flex flex-col overflow-hidden" : "overflow-y-auto overflow-x-auto custom-scrollbar"}`}
           style={{
-            padding: previewMode ? 0 : (PAGE_PADDING_MAP[pageSettings.padding ?? ""] ?? "2rem 1.5rem"),
-            minHeight: activeDevice === "desktop" ? "100%" : undefined,
+            overflowAnchor: previewMode ? undefined : "none",
+            scrollbarGutter: previewMode ? undefined : getPageScrollbarGutter(pageSettings),
+            "--canvas-viewport-height": viewportHeight > 0 ? `${viewportHeight}px` : undefined,
+            padding: previewMode ? 0 : getPagePaddingCSS(pageSettings.padding),
             backgroundColor: mapColor(
               pageSettings.backgroundColor || "#ffffff",
               themePalette
             ),
             color: mapColor(pageSettings.textColor || "#01303f", themePalette),
-            fontFamily: pageSettings.fontFamily
-              ? `'${pageSettings.fontFamily}', sans-serif`
-              : undefined,
-          }}
+            fontFamily: formatFontFamily(pageSettings.fontFamily || "Inter"),
+          } as React.CSSProperties}
         >
           <div className={`w-full h-full ${previewMode ? "flex-1 flex flex-col" : "flex flex-col"}`}>
             {previewMode ? (
               <iframe
-                ref={iframeRef}
                 srcDoc={compiledHtml}
                 className="w-full border-none bg-transparent flex-1"
-                style={{
-                  height: activeDevice === "desktop"
-                    ? (iframeHeight ? `${iframeHeight}px` : "100%")
-                    : "100%",
-                  minHeight: "100%",
-                }}
+                style={{ height: "100%", minHeight: "100%", display: "block" }}
                 title="Portfolio Preview"
-                onLoad={handleIframeLoad}
               />
             ) : (
               <div
@@ -265,21 +245,24 @@ export default function WorkspaceCanvas({
                   gap: SPACE_MAP[pageSettings.gap ?? ""] ?? "1.5rem",
                 }}
               >
+                {!canvasElements.length && <EmptyLayout onAddText={onAddText} />}
                 {canvasElements
-                  .filter((el) => !el.parentId || !canvasElements.some((p) => p.id === el.parentId))
                   .map((el) => (
                     <CanvasElementRenderer
                       key={el.id}
                       element={el}
+                      editingText={canvasTextEdit?.id === el.id}
+                      initialCaret={canvasTextEdit?.id === el.id ? canvasTextEdit.caret : undefined}
+                      onEditText={onEditText}
+                      onTextInput={onTextInput}
+                      onFinishTextEdit={onFinishTextEdit}
                       canvasElements={canvasElements}
-                      activeDevice={activeDevice}
+                      activeDevice={responsiveDevice}
                       selectedElementId={selectedElementId}
-                      previewMode={previewMode}
                       onSelectElement={onSelectElement}
                       onDeleteElement={onDeleteElement}
                       onDuplicateElement={onDuplicateElement}
                       onMoveElement={onMoveElement}
-                      onReorderElements={onReorderElements}
                       setSelectedElementId={setSelectedElementId}
                       themePalette={themePalette}
                     />

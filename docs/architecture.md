@@ -1,115 +1,84 @@
 # Aether Studio Architecture & Development Guide
 
-This document details the architecture, file structure, code conventions, and maintainability guidelines for the Aether Studio multi-tenant portfolio platform.
+Aether Studio is a page builder in development. The current focus is making Text blocks easy to add, edit, style, and arrange. The builder saves drafts in the browser, previews pages at different widths, and exports HTML. The HTML compilation API also supports legacy layouts.
+
+The [original roadmap](plan.md) records future work such as account and project storage, cloud draft backups, asset uploads, and hosting.
 
 ---
 
 ## 1. Project Directory Structure
 
-```
-/aether-studio
-├── /docs                            # Project plans, architecture, and developer guides
-│   ├── plan.md                      # Original project roadmap
-│   └── architecture.md              # [This File] Architecture & best practices documentation
-├── /src                             # Next.js Application Root
-│   ├── /app                         # App Router File Conventions
-│   │   ├── /api                     # API Route Handlers
-│   │   │   ├── /publish             # Compiler execution & R2 publisher endpoint
-│   │   │   └── /upload-url          # Pre-signed R2 asset upload url generator
-│   │   ├── /dashboard               # Builder UI canvas & version-reconciliation workspace
-│   │   │   └── /projects            # Projects Overview Dashboard (subdomains & analytics)
-│   │   ├── globals.css              # Main tailwind and layout global styles
-│   │   ├── layout.tsx               # Root app router layout structure
-│   │   └── page.tsx                 # Landing / Landing Redirection page
-24: │   ├── /components                  # Reusable React components
-25: │   │   ├── /builder                 # Drag & drop layout tree components
-26: │   │   │   ├── /right-sidebar       # Decomposed style, content, page settings, sections, and color-picker panels
-27: │   │   │   │   └── /sections        # Sub-inspector sections (layout, typography, spacing, appearance, SEO, theme)
-28: │   │   │   ├── canvas-selection-overlay.tsx # Extracted selection action toolbar & margin/padding indicator badge
-29: │   │   │   ├── header-viewport-controls.tsx # Breakpoint device view switcher
-30: │   │   │   └── header-action-buttons.tsx    # Header undo/redo, preview, and publish buttons
-31: │   │   └── /registry                # Static component registry elements and graphic mockups
-32: │   ├── /hooks                       # Extracted modular canvas, sync, publish, and toast state custom hooks
-33: │   ├── /lib                         # Shared services & utility modules
-34: │   │   ├── /compiler                # HTML serialization engine, CSS media generator (css-generator.ts), shared style utilities (style-utils.ts), and centralized scale maps (style-maps.ts)
-35: │   │   ├── tree-utils.ts            # Pure Rose Tree traversal and mutation utilities
-36: │   │   ├── /db                      # Relational Database connection wrapper (Turso/Neon)
-37: │   │   ├── /kv                      # Vercel KV cache & backup client
-38: │   │   ├── /r2                      # AWS SDK R2 Client bucket integration
-39: │   │   └── /telemetry               # Sentry exceptions and custom tracing helpers
-40: │   ├── /types                       # Unified builder typings contract definition file (builder.ts)
-41: │   └── proxy.ts                     # Next.js 16 pre-request interceptor boundary
-├── /workers                         # Cloudflare Edge Worker microservices
-│   ├── /subdomain-router            # Routing engine using Cache API (caches.default)
-│   └── /edge-forms                  # Edge data submissions processor (Turnstile/media disabled in basic-only mode)
-├── eslint.config.mjs                # ESLint code styling configuration
-├── next.config.ts                   # Next.js bundler and compiler settings
-├── postcss.config.mjs               # PostCSS styles compiler configurations
-├── tsconfig.json                    # TypeScript strict rules configurations
-├── wrangler.toml                    # Local edge emulation setup (Miniflare mapping)
-└── package.json                     # Node.js dependencies
-```
+- [`src/app/`](../src/app/) contains the App Router pages. `dashboard` holds the builder, `dashboard/projects` shows sample projects, `about` is the walkthrough, and `docs` is Builder Help.
+- [`src/components/builder/`](../src/components/builder/) contains the canvas, toolbar, Layers, and settings panels.
+- [`src/hooks/`](../src/hooks/) handles editor state, autosave and tab sync, export, and drag interactions.
+- [`src/lib/compiler/`](../src/lib/compiler/) turns a saved page into HTML and shares style tokens with the canvas.
+- [`src/types/builder.ts`](../src/types/builder.ts) defines the page and block contracts. [`tests/`](../tests/) holds the regression suite.
 
 ---
 
-## 2. Request Lifecycle & Caching Architecture
+## 2. Edit, Preview, and Export
 
-This diagram illustrates how requests flow through the Aether Studio architecture to minimize database and serverless costs.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Visitor as Visitor
-    participant Edge as Cloudflare Worker (Edge Router)
-    participant Cache as Cloudflare Cache (caches.default)
-    participant R2 as Cloudflare R2 (Object Storage)
-    participant DB as Relational Database (Turso/Neon)
-
-    Visitor->>Edge: Request customdomain.com or user.aether.studio
-    Edge->>Cache: Look up HTML payload match in Cache API
-    
-    alt Cache Hit (Edge Memory)
-        Cache-->>Edge: Return cached HTML stream
-        Edge-->>Visitor: Send cached HTML payload (Latency ~10ms, Cost: $0)
-    else Cache Miss (Cache API empty)
-        Edge->>DB: Query Tenant/Routing Configuration
-        DB-->>Edge: Return custom domain / subdomain mapping
-        Edge->>R2: Fetch compiled HTML (`portfolios/[subdomain]/index.html`)
-        R2-->>Edge: Return serialized HTML text stream
-        Edge->>Cache: Write response asynchronously to caches.default
-        Edge-->>Visitor: Stream HTML payload to client (Latency ~80ms)
-    end
-```
+1. Editing updates the browser’s page state. Autosave writes the draft to local storage and coordinates changes with other open builder tabs.
+2. Preview compiles the page in the browser and renders it inside the canvas iframe.
+3. Export requests HTML from [`POST /api/publish`](../src/app/api/publish/route.ts), with local compilation as a fallback. **Download page** saves the resulting HTML file.
 
 ---
 
 ## 3. Technology Stack Best Practices
 
 ### A. Next.js 16 App Router & Proxy Boundaries
-- **Use `proxy.ts` ([src/proxy.ts](file:///home/zors/Git%20repositories/aether-studio/src/proxy.ts))**: The `middleware` file convention is deprecated in Next.js 16. Always implement interceptors inside `src/proxy.ts` using the `proxy()` function.
+- [`src/proxy.ts`](../src/proxy.ts) matches dashboard routes and currently passes requests through. Next.js 16 uses the `proxy.ts` convention for request interception.
 - **Node.js Runtime by Default**: Unlike earlier versions where middleware ran on Edge, Proxy defaults to the Node.js runtime. This allows imports of standard Node modules directly in `proxy.ts`, but care must be taken to keep execution overhead minimal.
 - **Keep Matchers Declarative**: Matchers in the proxy `config` must remain static arrays of strings so they can be parsed at build-time.
 
 ### B. Local-First State & Synchronization
 - **Canvas Debouncing**: Debounce canvas state writes to `localStorage` at 100ms on the main thread to ensure smooth drag-and-drop frames.
-- **BroadcastChannel API**: Broadcast a version timestamp message across tabs on state mutation:
-  ```ts
-  const channel = new BroadcastChannel('aether_canvas_sync');
-  channel.postMessage({ type: 'STATE_MUTATED', timestamp: Date.now() });
-  ```
-- **KV Synchronizer**: Write drafts to Vercel KV using a 15-second interaction debounce. Implement `visibilitychange` and `beforeunload` events to trigger immediate, non-blocking synchronous flushes before the browser tab closes.
-- **Undo/Redo & Time-Travel Engine**: Maintains a chronological state history stack of visual mutations on the canvas. Supports global keyboard hotkeys (`Cmd/Ctrl + Z` for undo, `Cmd/Ctrl + Shift + Z` or `Cmd/Ctrl + Y` for redo) with automatic input-filtering overrides to prevent collisions during text editing. Exposes an `initializeHistory` hydration mechanism so that local storage state restoration and cross-tab BroadcastChannel events synchronize the history baseline state without destroying the undo history stack. Diffs between successive state elements are compiled on-the-fly to generate descriptive labels (e.g., "Add headline", "Delete button", "Reorder Blocks") for chronological state time travel.
-- **Device Style Breakpoint Overrides**: Merges nested styling overrides (`mobile` and `tablet` objects) dynamically on the client canvas depending on the active view size. At publish-time, the compiler maps these to media-query-wrapped CSS rules targeting element IDs, ensuring maximum specificity over Tailwind classes and base styles.
-- **Bullet List Data Model & Compilation**: Supports extended `styles` fields (`listStyleType`, `itemSpacing`, `markerColor`, `startNumber`) on `CanvasElement`. Uses `parseNestedListItems` and `serializeNestedListItems` to sync structured list item rows `{ id, text, level }` bi-directionally with serialized `content` strings. Employs `buildListTree` algorithm to construct semantic nested list trees (`<ul>`/`<ol>` inside `<li>` with standard `pl-6` padding) for both React canvas previews and static HTML exports, ensuring standard web list marker alignment and CSS `::marker` color propagation without misleading margin offsets.
-- **Image Component Data Model & Compilation**: Supports full image options (`src`, `alt`, `caption`, `link`, `linkTarget`, `imageWidth`, `aspectRatio`, `objectFit`, `imageShadow`, `imageHover`, `loading`) on `CanvasElement`. The compiler maps image elements into semantic `<figure>`, `<a href="...">`, `<img>`, and `<figcaption>` tags with responsive CSS aspect ratio, object-fit, shadow elevation, and hover animation rules. Canvas rendering provides fallback broken-link handling and interactive Unsplash preset choices.
-- **Component Tree Hierarchy**: Canvas elements may carry an optional display `name` and `parentId`. The Layers panel renders these relationships beneath a page root, keeps its selection synchronized with the canvas, and commits renaming, duplication, and sibling-only reordering through the same history stack. Deleting a parent removes its descendants to prevent orphaned nodes.
+- **Draft storage.** The builder uses one draft per browser profile and site origin. The `aether_canvas_sync` broadcast channel shares saved versions between tabs. Pending writes flush on page hide, hidden visibility, and unmount.
+- **Undo/Redo & Time-Travel Engine**: `src/lib/editor-history.ts` is a pure reducer owning block snapshots, page settings, selection IDs, and history position as one atomic state. Actions operate on the latest state, including repeated shortcuts before a render. Equal patches, missing targets, invalid jumps, and movement boundaries add no entries. Continuous edits to the same text/color field coalesce within 750ms; discrete structural/layout changes remain separate, and undo/redo or selection changes end grouping. A new edit after undo discards the abandoned redo branch. In-session retention is uncapped, with unchanged blocks shared by reference; persistence saves at most 10 states. Page settings travel with blocks through undo/redo. Hydration and incoming external snapshots use `initializeHistory(elements, settings)` to reset the baseline atomically; equal restores preserve existing local history. Recent history survives refresh/reopening; changed external edits intentionally establish a fresh local baseline to avoid undoing another tab's changes.
+- **History Menu & Notifications**: `history-menu.tsx` portals its menu to `document.body` above the canvas, positions it within the viewport, and handles outside clicks, Escape, and keyboard navigation. Labels use shared equality checks and ID maps, and are computed only while open. Undo, redo, and history jumps produce no toasts. Other notifications deduplicate by message/type and retain at most three visible items, with cleaned-up dismiss timers. Success/info use polite status announcements; warnings use alerts.
+- **Sync Loop Prevention**: `use-sync-state.ts` keeps stable subscriptions and records received snapshots before applying them. Initial defaults and inbound snapshots are never echoed as fresh local edits. Local version reservation happens immediately; serialization, local storage, and broadcasts run after a 100ms debounce. Invalid/stale messages, unavailable BroadcastChannel, and restricted local storage are guarded. Cross-tab history resets occur once per accepted changed snapshot. Versions compare `(timestamp, sourceId)` so edits in the same millisecond converge deterministically. Per-tab source IDs are created on mount and stored alongside `aether_canvas_timestamp` as `aether_canvas_source_id`. Legacy messages without a source ID remain supported. An accepted winning draft repairs older shared storage using its original version, without rebroadcasting.
+- **Device styles.** The canvas resolves `mobile` and `tablet` overrides for the measured preview width. The compiler emits media queries targeting element IDs for Preview and export.
+- **Layers.** The panel shows a flat list of Text blocks in page order. Selection stays synchronized with the canvas. Renaming, duplication, deletion, and reordering use the editor’s history.
 
-### C. Cloudflare R2 & Media Management
-- **Pre-signed Direct Uploads**: Never upload images through Next.js API routes or base64 serialization in `localStorage`. Request a pre-signed URL from Next.js (`/api/upload-url`) and have the browser perform a direct PUT request to the R2 bucket.
-- **Cache-Control Headers**: When publishing pages to R2, always append long-term cache headers to the object metadata:
-  ```http
-  Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable
-  ```
+### B.0 Selection and Layer Deletion
+
+`CanvasSelectionOverlay` renders a fixed body portal anchored to a renderer ref. A `data-canvas-scroll` boundary identifies the visible page viewport. Geometry updates are animation-frame-coalesced for scrolling/resizing and observed element resizing; cleanup disconnects observers and listeners. Portal events stop propagation to avoid selecting a parent while using actions. The toolbar exposes Text actions and sits below drawers and dialogs.
+
+`LeftSidebar` passes the same `handleDeleteElement` callback to `ComponentTree` in desktop and mobile routes. Flat Text rows live in `layer-tree-node.tsx`; each row includes a persistent named delete control and supports Delete/Backspace only when the row itself owns keyboard focus. Deletion uses the shared history operation and preserves undo. Hover labels use the shared friendly block names. History arrows share `icons/history-action-icon.tsx` so undo and redo cannot drift into disconnected shapes.
+
+`globals.css` defines the editor layers from bottom to top: isolated canvas, selection toolbar, editor chrome, drag preview, drawer backdrop and drawer, popups, dialogs, and toasts. `AnchoredPopup` serves inspector dropdowns, font search, and the color picker. It mounts to the body on desktop or directly inside the open drawer, outside the scroll and overflow wrappers. The drawer animates its left position so fixed popups still use viewport coordinates. Popups flip and scroll within the available space, reposition on scrolling and viewport changes, and close when the trigger is hidden or leaves its scroll area. Escape restores trigger focus and stops before reaching the drawer. The History menu uses the same popup layer and retains its own keyboard controls. The shared color picker uses one color model for the preview, swatches, controls, and formatted value. A typed draft stays local until Apply or Enter validates it. Pointer capture handles saturation and brightness, and native range controls handle hue and opacity. Channel edits preserve the underlying RGB value at zero opacity.
+
+
+### B.1 Shared Application Appearance
+
+`src/components/theme-provider.tsx` owns the document-wide light/black theme. The root layout initializes the saved/system preference before paint, and the client provider subscribes to explicit toggles, cross-tab storage events, and system appearance changes. The dashboard consumes `useTheme()` instead of maintaining a route-local theme effect. Storage failures do not prevent appearance changes.
+
+Application surfaces use neutral semantic tokens in `globals.css`; authored portfolio brand tokens remain scoped to the device frame and compiler. Tailwind v4 color aliases use `@theme inline`, and type scales use `--text-*`. The workspace backdrop follows application appearance, with `.light` restricted to the authored page content. Do not globally restyle portfolio renderers to match editor chrome.
+
+### B.2 Builder Presentation and Export Boundary
+
+Aether Studio pairs familiar interaction patterns with its own visual design. Selection, in-place editing, keyboard access, and undo should behave predictably. Use original presentation where it clarifies a website-builder task, such as showing where a responsive setting applies and which values it inherits.
+
+Text is the first example. A single click selects the block. Double-click uses the browser’s hit-tested text position to place the caret in the plain-text editor. Enter on a focused block and the selected block’s Edit text on canvas action also open it. While typing, the workspace suppresses block highlights and the renderer hides move controls. An inline session keeps draft text local until it is committed as one undoable change. Escape cancels and returns focus to the selected block. A stale session cannot overwrite newer text.
+
+`src/lib/builder-labels.ts` is the source of friendly editor names; stored `CanvasElement.type` values remain unchanged. The desktop and mobile galleries retain their card layout, search, and filters. Text is the sole card under All and Content. Selecting Text in the gallery or through the blank canvas Add block menu uses the same action. The factory creates a root `paragraph` block. Inspector `visual-choice.tsx` provides labeled, pressed-state visual choices without changing style keys or values.
+
+`usePublishState` reports that the HTML is ready after server or local compilation succeeds. `PublishModal` shows the **Download page** action, and [`download-page.ts`](../src/lib/download-page.ts) saves the file through a temporary Blob URL. Closing an export or starting a newer request invalidates older asynchronous results.
+
+The desktop inspector and mobile Tools drawer use the same page and block panels. The page panel shows Defaults and Layout, a Page details disclosure, and separate Page actions. Text shows Typography immediately, followed by independent Spacing and Border disclosures. The panel reuses existing settings controls and anchored popups, while its header identifies the selection and gives access to inline editing and Page settings.
+
+The page's padding and each block's padding and margin use the shared `src/lib/spacing.ts` helpers. An explicit setting is a single string containing either a linked token (`all space-sm`) or four tokens in top, right, bottom, left order. Each responsive override replaces the whole spacing setting, so clearing it restores the matching wider layout without leaving sides behind. Legacy tokens keep their original geometry and continue through local drafts, undo history, and export without migration. Editor and compiler share the calculations for Text margins and page edge padding.
+
+The builder header is a workspace toolbar. It links to Projects and groups viewport, history, and export actions. The editor groups the canvas and desktop inspector in a rounded panel beneath the draft title. Preview moves the title into the toolbar and dedicates the workspace to the device frame. Public navigation lives outside the workspace. Narrow layouts keep a second row for the device controls and History and expose the editing drawer through Tools. The drawer restores focus to Tools on close, closes at the desktop breakpoint, and is unavailable in Preview. Home, How it works, Docs, and Projects share `SiteHeader` with a consistent link order, a route-specific `aria-current` marker, and a separate Open builder link. Narrow screens keep every destination visible on a second row. Each route provides the Skip to content target.
+
+How it works and Builder Help are static App Router pages with their own metadata and links to each other. How it works illustrates a selected Text block and walks through editing, preview, and export. Builder Help uses native links to jump to focusable headings and native disclosures for common questions.
+
+
+### C. Sample Projects and Roadmap Scaffolding
+
+Projects displays sample cards, domains, and analytics. Card creation and domain edits are held in that screen’s React state. Each **Edit site** link opens `/dashboard`, which restores the browser’s draft.
+
+The [original roadmap](plan.md) describes account storage, cloud backups, uploads, hosting, edge routing, and forms. The upload route, worker entry points, and database, KV, R2, and telemetry modules are scaffolding for that future work.
 
 ---
 
@@ -118,24 +87,22 @@ sequenceDiagram
 As the codebase approaches larger sizes, maintain strict separation of concerns:
 
 ### 1. Zero Dependency Coupling in Shared Libraries
-Ensure files inside [src/lib/](file:///home/zors/Git%20repositories/aether-studio/src/lib/) do not import React components or UI libraries. They should be clean, testable TypeScript utilities focusing on single responsibilities (e.g., [src/lib/compiler/](file:///home/zors/Git%20repositories/aether-studio/src/lib/compiler/index.ts) parses JSON to HTML, independent of DOM or React dependencies).
+Keep the shared logic in [`src/lib/`](../src/lib/) independent of UI components. The [compiler](../src/lib/compiler/index.ts) turns page data into HTML without needing the DOM.
 
 ### 2. Centralized Style Scale Maps
-All spacing, font-size, border-radius, font-weight, letter-spacing, and layout scale maps live in **one place**: [`src/lib/compiler/style-maps.ts`](file:///home/zors/Git%20repositories/aether-studio/src/lib/compiler/style-maps.ts). Both the runtime compiler (`compiler.ts`) and the live canvas style utilities (`style-utils.ts`) import from this single source of truth. Never re-declare a `Record<string, string>` scale map inline in any other file — update `style-maps.ts` instead.
+Keep the authored spacing, typography, border, and layout tokens shared between the editor and compiler in [`src/lib/compiler/style-maps.ts`](../src/lib/compiler/style-maps.ts).
 
 ### 3. Shared UI Sub-components via Colocation
 Reusable UI patterns that appear in more than one component **must** be extracted to a shared sub-component rather than copy-pasted:
-- **`<FontPicker>`** ([src/components/builder/right-sidebar/font-picker.tsx](file:///home/zors/Git%20repositories/aether-studio/src/components/builder/right-sidebar/font-picker.tsx)): Encapsulates the full Google Fonts search dropdown with smart directional positioning. Used by both `StyleInspectorTab` and `PageSettingsTab`.
-- **Modal components**: Page-level modals are colocated as presentational components in a `_components/` directory next to the page that owns their state (e.g., `PublishModal`, `ViewHtmlModal` in `app/dashboard/_components/`). The parent page retains all state and passes data + callbacks as props.
+- [`FontPicker`](../src/components/builder/right-sidebar/font-picker.tsx) gives Page settings and Text typography the same searchable list and dropdown behavior.
+- Page-specific modals live by their routes. The builder owns the export state and passes it to [`PublishModal`](../src/app/dashboard/_components/publish-modal.tsx).
 
 ### 4. Hook State Helpers
-Private helpers inside custom hooks should be extracted as inner functions to eliminate copy-paste. Example: `syncSelectedElement(snapshot)` in `useCanvasState` centralizes the 3-line selection-sync block shared by `handleUndo`, `handleRedo`, and `handleJumpToHistoryStep`.
+Use [`useCanvasState`](../src/hooks/use-canvas-state.ts) to dispatch editor actions. The [history reducer](../src/lib/editor-history.ts) restores selection along with the page and blocks during history navigation.
 
-### 5. Deterministic Design System Registry
-Define all atomic layout widgets as static, immutable component schemas. Translation to inline HTML style attributes must be handled deterministically inside the Registry component layer, mapping to Tailwind utility properties present inside the centralized `aether-core.min.css`.
+### 5. Deterministic Text Style Compilation
 
-### 6. Edge Worker Isolation
-Keep Cloudflare Worker microservices in the [workers/](file:///home/zors/Git%20repositories/aether-studio/workers/) folder fully isolated. Do not share imports between Next.js frontend code and Worker scripts, as the execution environments and bundler configurations differ.
+The Text renderer and HTML compiler share typography and spacing tokens. The editor preview and export both compile the flat Text document. The shared compiler and schema still interpret legacy block types for existing compilation API callers.
 
 ---
 
@@ -145,7 +112,7 @@ To keep the codebase readable, performant, and maintainable as it grows, adhere 
 
 ### A. Strict Type Safety
 - **No Implicit `any`**: Ensure `tsconfig.json` has `strict: true` active. Avoid using `any` types; prefer generics or `unknown` with type guards.
-- **Strict Contract Interfaces**: Define exact types or interfaces for every data structure exchanged between the frontend, Vercel KV, and the Turso relational database (e.g., the visual builder Rose Tree structure).
+- Define contracts for data the builder writes to browser storage, receives from other tabs, and sends to the compiler.
 - **Discriminated Unions**: Use discriminated unions for action handlers and state reducer actions to prevent invalid state configurations.
 
 ### B. React Component Architecture
@@ -159,19 +126,11 @@ To keep the codebase readable, performant, and maintainable as it grows, adhere 
 - **Pure CSS Overrides**: Custom customer overrides on portfolios are compiled and dynamically written into inline HTML styles as computed token variables (e.g., `style={{ '--accent-color': userChoice } as React.CSSProperties}`).
 
 ### D. Resilient Error Boundaries & Fallbacks
-- **UI Canvas Protection**: Wrap every visual block component rendered on the workspace builder canvas in a React Error Boundary. A crash in a custom element (e.g., a broken image block layout) must not crash the parent builder canvas.
-- **Fail-Safe Persistence**: If remote synchronization (Vercel KV or Turso database calls) fails due to network issues or API rate limits, catch the errors gracefully, show a subtle warning banner, and fall back to the browser's local storage cache to protect user data.
+- Validate recovered drafts before applying them to the canvas. Handle restricted storage and unavailable broadcast channels so editing can continue.
+- Fall back to local HTML compilation if the export request fails. If both compilation attempts fail, close the dialog and show a warning.
 
 ### E. Environment Variable Validation
-- **Fail-Fast Configuration**: Validate all process environment variables (such as R2 credentials, KV connection tokens, and Database connection strings) at server runtime startup. Use a schema library like `zod` to throw descriptive errors instantly if a variable is missing or formatted incorrectly:
-  ```ts
-  import { z } from 'zod';
-  const envSchema = z.object({
-    DATABASE_URL: z.string().url(),
-    R2_BUCKET_NAME: z.string(),
-  });
-  export const env = envSchema.parse(process.env);
-  ```
+The local builder runs with the setup in the [README](../README.md). Cloud credentials belong to the future integrations in the [roadmap](plan.md).
 
 ### F. API Route Design & Consistent Responses
 - **Uniform JSON Envelope**: Ensure all route handlers and server actions return responses wrapped in a uniform contract structure:
@@ -187,10 +146,10 @@ To keep the codebase readable, performant, and maintainable as it grows, adhere 
   ```
 - **Proper HTTP Status Codes**: Explicitly return correct HTTP response statuses (`200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `500 Server Error`) instead of wrapping failures in 200 responses.
 
-### G. Testing & Emulation Strategy
-- **Unit Testing**: Focus unit testing (using Vitest or Jest) on core functional pure-logic utilities like the visual-tree compiler ([src/lib/compiler/](file:///home/zors/Git%20repositories/aether-studio/src/lib/compiler/index.ts)) and registries.
-- **Integration & E2E Testing**: Use Playwright or Cypress for testing visual canvas drag-and-drop mechanics, broadcast synchronization, and database interaction.
-- **Edge Emulation**: Utilize `wrangler dev` (backed by Miniflare) to run local, isolated integration tests for Cloudflare Workers, R2 local directories, and local Cache API simulation before pushing code to production.
+### G. Testing the Builder
+
+- Run `npm test` for the Node test suite in [`tests/`](../tests/). It covers the editor reducer and history, drag behavior, draft synchronization, responsive styles, and HTML compilation.
+- Run `npx tsc --noEmit` to check application types. Use `npm run dev` to check canvas interactions and the resulting Preview in a browser.
 
 ---
 
@@ -217,7 +176,7 @@ To guarantee consistency across all modules and contributors, follow these namin
 #### 1. Single Responsibility Principle (SRP)
 Each component, module, or helper file must have exactly **one reason to change**.
 - **Bad**: A React component that manages UI layout, makes database queries, and compiles HTML directly in its body.
-- **Good**: The component renders the visual builder canvas; state logic is abstracted to a custom hook (`useCanvasState`), and compilation is delegated to the compiler library ([src/lib/compiler/](file:///home/zors/Git%20repositories/aether-studio/src/lib/compiler/index.ts)).
+- The builder route renders the workspace, `useCanvasState` handles editor state, and the [compiler](../src/lib/compiler/index.ts) produces HTML.
 
 #### 2. DRY (Don't Repeat Yourself)
 Avoid duplicating business logic. If a function or configuration (e.g. Turnstile token validation or pre-signed URL headers) is used in multiple routes or scripts, abstract it into the `lib/` directory or share the contract interfaces.
@@ -229,6 +188,74 @@ Avoid over-engineering canvas tree manipulation algorithms or rendering pipeline
 Do not build complex features (such as custom sub-routing configurations or multi-datacenter replication APIs) until there is a clear requirement. Keep code focused on fulfilling the current phase requirements without adding unrequested abstraction layers.
 
 #### 5. Principle of Least Privilege
-Apply restricted permissions to database queries, pre-signed R2 uploads, and Cloudflare Worker environments. Only expose the absolute minimum data needed by the client. For example, API response schemas must filter out internal session tokens, user emails, or bucket configuration parameters.
+Return only the data the caller needs. The export endpoint returns compiled HTML, its size, and a timestamp.
 
 
+
+## History Regression Checks
+
+Run `npm test` for reducer, notification, label, and two-tab synchronization regressions. Tests use Node's built-in runner and the installed TypeScript transpiler, with no extra test dependency. Coverage includes batched actions, typing/color grouping, undo/redo boundaries, branch truncation, page settings, descendant deletion, selection restoration, nested-column deletion and visible layer delete controls, retention limits, deterministic duplicate actions, notification bounds, hydration, blocked storage/channel support, debounce cleanup, stale messages, same-millisecond edits in both delivery orders, persisted convergence, and no cross-tab echo. `npx tsc --noEmit` checks the application contracts.
+
+
+## Responsive Canvas and Motion
+
+`src/lib/responsive.ts` owns the authored page breakpoints and device presets. Workspace measures the viewport before page padding and uses its effective breakpoint for rendering. The Text inspector uses the explicit toolbar device for reading and writing styles. It reports any difference between the editing scope and the rendered canvas breakpoint. Base, tablet, and phone styles cascade. Reset clears a narrower override and restores the wider value. Text inherits page font and color by default, and uses an explicit block value when available.
+
+`CanvasDragProvider` keeps projected sorting outside history and uses CSS order to preview positions in the flat list. Drag geometry compensates for scrolling, while `use-layout-motion.ts` animates blocks between the old and new positions. A valid release commits one move. Invalid or cancelled drops leave the current order unchanged. Layers and canvas controls also support moving Text up and down.
+
+Legacy layout compilation still uses `columns.ts` and shared style utilities to render older API inputs. The editor has no column creation or layout insertion actions.
+
+## Canvas Highlight Ownership
+
+The canvas uses one solid outline for the selected block. A dashed hover outline and label can suggest a target when no block is selected. The selected block keeps its outline as the pointer moves to another block. During inline editing, block highlights and the selected block toolbar are hidden. The inline editor draws a single thin outline on its content wrapper, which matches the text wrapping width and grows with the draft. The outline adds no layout space. Touch devices use the selection outline.
+
+
+## Initial Page and Draft Migration
+
+`INITIAL_ELEMENTS` holds one Text block with sample copy. The editor stores Text under the existing `paragraph` type. Its Add text reducer inserts after the selected block or at the end of the page and rejects duplicate IDs and unsupported types.
+
+`readElements` applies the same Text-only format to older saved drafts, incoming tab updates, and every recovered history snapshot. It discards other block types and places surviving Text at the page level in the original display order, retaining IDs, copy, names, and authored styles. Missing parents and cycles in legacy data do not prevent Text recovery. A draft with zero Text opens empty. Hydration alone does not write back the filtered draft. Normal autosave persists the current Text-only content after an edit.
+
+History recovery coalesces adjacent snapshots that become equivalent after removed blocks are filtered out. It remaps the current position and retains meaningful Text and page-setting undo and redo steps. The optional Start blank action clears the page in one undoable snapshot. The blank canvas offers Add block with Text as its sole choice.
+
+## Persistent History (10 Saved States)
+
+In-memory history has no entry-count cap. `history-persistence.ts` stores a versioned atomic recovery envelope (`aether_editor_history_v1`) containing at most 10 block/settings snapshots, current index, baseline label, timestamp, and writer ID. The current state plus its nearest nine undo states take priority; unused capacity retains redo states. The live array is never trimmed. Restoration resets transient selection/edit-group state and retains the saved pointer, so refreshing after Undo does not jump to the newest state. New edits still discard the abandoned redo branch.
+
+`use-sync-state.ts` saves the envelope alongside legacy page keys inside its 100ms debounce, and flushes pending writes on pagehide, hidden visibility, and unmount. Session storage holds each tab's own recovery window; shared local storage provides reopening/new-tab fallback. Recovery chooses the newest valid version, preferring the current tab's session envelope on equal versions. Newer legacy-only saves win over stale history envelopes. Missing/invalid history falls back to the existing draft without deleting content. Quota errors warn and still attempt ordinary page saving; session recovery can remain available if shared history storage fails.
+
+History metadata accompanies broadcasts only to repair shared recovery storage to the deterministic winning version. Receivers never merge the sender's undo stack into an active session: changed external pages establish a one-state local baseline, saved only to that tab's session cache. Equal incoming pages preserve and re-version local undo, including when an Undo save is still pending. History-only writes do not broadcast unchanged pages, and hydration never echoes. Validators reject unsupported schemas, invalid pointers, malformed snapshots, and records over 10 entries.
+
+Tests cover uncapped live history, the capped recovery window, refresh before debounce, restored undo and redo positions, settings snapshots, branch truncation, damaged or older records, storage quota failures, separate tab histories, and same-millisecond conflict repair.
+
+
+### Consistent Saved History Names
+
+`src/lib/history-label.ts` is shared by HistoryMenu and persistence. Before trimming a recovery window, persistence derives the first retained entry’s action name from its preceding snapshot and stores it as `startLabel`. Refresh and repeated trimming preserve names such as **Edit text** or **Add text**. Older records without the original name display **Edit page** and retain their history position.
+
+
+## Drag Card and Single Destination Marker
+
+`drag-preview.ts` computes a bounded preview: a neutral card with grip/name header, authored-content thumbnail, preserved typography/brand tokens, and viewport-clamped pointer tracking. Content scales without reflow; large blocks crop to 180px of thumbnail height, ordinary cards cap at 480px width, and thin components use a compact 220px card with readable height. Editor-only controls, identifiers, hover labels, and placeholders are stripped from clones. The card never supplies a second cyan outline or intercepts hit testing. Body dragging cursor state and the preview are removed idempotently on every exit path.
+
+During live sorting, renderer source paint becomes transparent and its children become hidden while their layout dimensions remain unchanged. A single absolute placeholder marks the relocated source slot. The old independent before/after target bar is removed. Pointer tracking writes once per animation frame; successful drops use a reduced-motion-aware opacity fade. History/collision rules remain unchanged.
+
+### Direction-Independent Drag Motion
+
+Before changing the transient drag order, the provider captures sibling visual positions through `layout-motion-snapshot.ts`. The next layout effect consumes the snapshot only for the matching structural key. This preserves the visible starting point during upward sorting and rapid reversals rather than relying solely on ResizeObserver baselines. Points remain parent-relative to avoid doubled nested motion. Existing cached geometry is the fallback for undo and responsive changes. Tests cover upward/downward offsets, identical durations, in-flight reversals, scroll offsets, single consumption, and rejecting stale keys.
+
+
+### Stable Nodes During Held Sorting
+
+Held dragging keeps the renderer input in committed order. A shared projected-order map sets CSS `order` on the canvas stack, so neighboring elements move into their preview slots without React removing/reinserting those nodes mid-animation. The provider flushes each changed slot synchronously inside the pointer animation frame after capturing visual positions; the layout effect starts sibling FLIP before paint. The final reducer reorder occurs only on release. Cancelling removes projected orders and animates neighbors back. Drag-card and landing effects are separate. Tests cover reordering in both directions, reversals, continuity, cancellation, and committing once.
+
+
+## Small Component Hit Testing
+
+`small-element-target.ts` expands dimensions under 24px to a 48px interaction band for pointer hit testing. Overlapping candidates resolve by distance to the original edge, then depth. One ResizeObserver tracks small blocks and one MutationObserver registers and removes blocks. Pointer movement measures only small candidates once per animation frame.
+
+The larger pointer target is invisible. The canvas outline, hover label, and selection toolbar use the measured block bounds, so a small difference in font size cannot cause the outline to jump to the hit-target size. The inline editing outline still follows the text wrapping area inside any block padding.
+
+Nearby clicks select their block; mouse/pen pointer-down uses the existing shared drag path, while touch can scroll and select on tap. Direct leaf hits and editor controls bypass fallback selection, layout surfaces only consider their own descendants, and overflow clipping is honored. Post-drag click suppression is shared with native block interactions. A nearby-hover attribute feeds the existing one-highlight styling and is cleared on leave/scroll/blur/resize/mode changes/removal, including cancellation of queued hover frames.
+
+Tests cover horizontal/vertical/zero-size targets, exact agreement between outlined bounds and hit testing on all four edges, unchanged geometry, overlap priority, depth ties, and invalid/large bounds.

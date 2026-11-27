@@ -8,95 +8,79 @@ This document outlines the UI architecture, design tokens, component constraints
 
 To ensure the interface feels modern, cohesive, and premium, we establish standard semantic CSS variables mapping directly to the color palette. 
 
-### A. The Palettes
-| Palette Name | Hex Code | RGB Value | Primary Purpose | Tailwind Variable |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ice Blue** | `#d4f0fc` | `rgb(212, 240, 252)` | App backgrounds, hover states, soft panel blocks | `--color-ice-blue` / `bg-ice-blue` |
-| **Sky Blue** | `#89d6fb` | `rgb(137, 214, 251)` | High-level accents, border outlines, interactive highlights | `--color-sky-blue` / `border-sky-blue` |
-| **Primary Cyan** | `#02a9f7` | `rgb(2, 169, 247)` | Active states, primary CTA buttons, selection focus | `--color-cyan-active` / `bg-cyan-active` |
-| **Deep Teal** | `#02577a` | `rgb(2, 87, 122)` | Secondary text, borders, structured lines, layout wrappers | `--color-deep-teal` / `text-deep-teal` |
-| **Dark Slate** | `#01303f` | `rgb(1, 48, 63)` | Primary text, main panels, dark theme backgrounds | `--color-dark-slate` / `bg-dark-slate` |
+### A. Interface and Portfolio Palettes
 
-### B. Dark Mode / Light Mode Mapping Strategy
-We map the variables dynamically under `:root` and `.dark` selectors inside `src/app/globals.css`:
+The application uses neutral semantic interface tokens. Portfolio brand variables (`--brand-*`) remain separate: editing a site's theme must not recolor the editor, and toggling the editor appearance must not recolor the portfolio.
 
-```css
-:root {
-  /* Core brand palette */
-  --brand-ice-blue: #d4f0fc;
-  --brand-sky-blue: #89d6fb;
-  --brand-cyan-active: #02a9f7;
-  --brand-deep-teal: #02577a;
-  --brand-dark-slate: #01303f;
+| Interface token | Light | Black night mode | Purpose |
+| --- | --- | --- | --- |
+| `--background` | `#f5f5f6` | `#090909` | App and workspace backdrop |
+| `--panel-bg` | `#ffffff` | `#141414` | Header, sidebars, cards, dialogs |
+| `--foreground` | `#202124` | `#ededee` | Primary text |
+| `--text-muted` | `#62646c` | `#a4a4ad` | Secondary text |
+| `--panel-border` | `#dedee3` | `#303032` | Neutral separators |
+| `--accent-soft` | `#ededf0` | `#222224` | Quiet hover/selection surfaces |
+| `--accent-primary` | `#0875ae` | `#46b6ed` | Links, active controls, primary actions |
+| `--accent-foreground` | `#ffffff` | `#08151c` | Text/icons on solid accent controls |
 
-  /* Semantic UI Tokens - Light Mode */
-  --background: #f8fafc; /* Warm light neutral background */
-  --foreground: var(--brand-dark-slate);
-  --panel-bg: #ffffff;
-  --panel-border: rgba(2, 87, 122, 0.15); /* Soft Teal border */
-  --accent-soft: var(--brand-ice-blue);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-deep-teal);
-}
+Use `bg-accent-primary text-accent-foreground` together for solid primary controls. Reserve the cyan/teal brand classes for authored portfolio content and explicit palette swatches. Tailwind color mappings use `@theme inline` so nested scopes resolve the nearest semantic or brand variables correctly.
 
-.dark {
-  /* Semantic UI Tokens - Dark Mode */
-  --background: #00121a; /* Darkest teal hue */
-  --foreground: #f0f9ff;
-  --panel-bg: var(--brand-dark-slate); /* #01303f */
-  --panel-border: rgba(137, 214, 251, 0.2); /* Soft Sky Blue border */
-  --accent-soft: rgba(2, 87, 122, 0.3);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-sky-blue);
-}
-```
+### B. Appearance Lifecycle
 
-> [!TIP]
-> The theme toggle switch is managed within [page.tsx](file:///home/zors/Git%20repositories/aether-studio/src/app/dashboard/page.tsx). It dynamically applies the `.dark` class to `document.documentElement` (`<html>` element) to toggle dark mode globally across all panels, sidebars, dialogs, and portals.
+`src/components/theme-provider.tsx` provides the shared appearance state through `useTheme()`. The root layout applies the stored `theme` preference before first paint; absent or invalid preferences follow the system color scheme. A small initialization script prevents a white flash when opening a saved dark session, and `suppressHydrationWarning` is limited to the HTML element whose theme class changes before hydration.
 
-### C. Workspace Canvas Isolation from Global Dark Mode
-To maintain a true WYSIWYG experience, the visual workspace canvas (simulated devices, canvas elements, grid background, and scrollbars) must remain completely isolated from the builder's own dark mode state. 
+The builder toggle changes the document theme immediately and persists the existing `theme` key. The provider uses `useSyncExternalStore` with a deterministic server snapshot, follows cross-tab storage updates and system changes, and catches storage access failures so the toggle remains usable. Appearance is shared across Home, How it works, Docs, Projects, dialogs, and the editor, including direct navigation and reloads.
 
-This is achieved by applying the `.light` class to the root wrapper of the workspace canvas. The `.light` class in `globals.css` overrides the CSS variables back to their standard light mode presets:
+### C. Workspace Canvas Isolation
 
-```css
-.light {
-  --background: #f8fafc;
-  --foreground: var(--brand-dark-slate);
-  --panel-bg: #ffffff;
-  --panel-border: rgba(2, 87, 122, 0.15);
-  --accent-soft: var(--brand-ice-blue);
-  --accent-highlight: var(--brand-sky-blue);
-  --accent-primary: var(--brand-cyan-active);
-  --text-muted: var(--brand-deep-teal);
-}
-```
+The workspace backdrop and device/browser frame follow the editor appearance. The page content container has `.light`, while its authored background, text, font, and `--brand-*` values still come from page settings. This keeps the actual page faithful in both editor themes. Compiled preview HTML remains independent of application styling.
 
-Additionally, `.canvas-grid` and scrollbar thumb rules are overridden within `.light` to prevent them from adopting dark-mode line colors or thumb styling. To ensure canvas elements (Headline, Subheading, Paragraph, etc.) respect the user's custom page settings color values, they inherit color styling dynamically instead of overriding it with hardcoded `text-foreground` or `text-text-muted` classes.
+The canvas and desktop inspector share a rounded workspace with a page title bar. The canvas sits within a plain backdrop and its own rounded frame. The Add text and Layers panel stays to the left. The inspector places the selected block title and category controls directly above the editable fields. The selection toolbar marks the block type with an accent label.
 
-### D. Dynamic Theme Palette Customization
+Desktop frames shrink to the available workspace width. Tablet and phone frames center when room permits and scroll from the start when wider than the canvas area.
 
-Aether Studio supports real-time customization of the design color palette. Through the global Page Settings panel, builders can choose from several curated theme presets or configure each of the 5 core brand color tokens individually:
+### C.1 Visual Standards Across Routes
 
-| Preset Name | Ice Blue (Soft Accent) | Sky Blue (Highlight) | Cyan Active (Primary Accent) | Deep Teal (Muted Text) | Dark Slate (Dark BG) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Aether Cyan (Default)** | `#d4f0fc` | `#89d6fb` | `#02a9f7` | `#02577a` | `#01303f` |
-| **Emerald Forest** | `#e6fcf5` | `#96f2d7` | `#0ca678` | `#097969` | `#0b2921` |
-| **Sunset Coral** | `#fff0e6` | `#ffd8a8` | `#ff922b` | `#d9480f` | `#1a0c00` |
-| **Midnight Purple** | `#f3f0ff` | `#d0bfff` | `#845ef7` | `#5f3dc4` | `#120b2e` |
-| **Warm Amber** | `#fff9db` | `#ffe066` | `#f59f00` | `#d97706` | `#1c1917` |
+- Use restrained neutral cards and separators, with fewer gradients, colored shadows, glows, and uppercase labels.
+- At the 64rem desktop breakpoint, the builder toolbar, sidebar panels, title bar, and overlays use `.builder-ui` for a modest increase in label and icon sizes. Small labels are 13.5px and sidebar titles are 16px at the default browser font setting. The public site and narrow builder layouts keep their original sizing. Canvas text and the exported page use authored styles.
+- The How it works and Docs introductions and the Export dialog reference Tailwind's `--container-*` width tokens directly. The project spacing tokens share names such as `md` and `xl` and take precedence in abbreviated maximum-width utilities.
+- Builder sidebars use the shared 288px width token. The builder toolbar shows a Projects exit, viewport and history controls, Preview, and Export. The draft title sits above the editing area and moves into the toolbar in Preview. Narrow screens put Tools, device controls, and History on a second row. The History menu remains available on phones, with separate Undo and Redo buttons on wider screens. Preview keeps the device controls, Export, and the Edit action. Outside the builder, Home, How it works, Docs, and Projects share the same navigation in the same order. The current page is highlighted. The Open builder action stays visible, including on narrow screens where the page links sit on a second row.
+- Public headers wrap on narrow viewports. The Projects screen shows example cards. Each **Edit site** link opens the same browser draft. Long domain values wrap, and modal inputs can shrink.
+- Projects, the return to Page settings, the walkthrough's Open builder link, and list item move controls use the shared `DirectionArrow` icon. Text or an accessible name identifies each action.
+- Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers shows Text blocks in page order.
+- Sidebars, menus, and other scroll panels share a thin scrollbar with a transparent track and a thumb colored by the nearest theme. Sidebar gutters keep fields aligned when content overflows. Chromium scrollbar arrows are hidden. Interactive controls receive visible keyboard focus. Reduced-motion preferences disable decorative animation and transitions.
+- The onboarding flow, Export dialog, domain settings, analytics, and inspector popovers use the same surface, border, and text tokens as the rest of the application.
+- How it works illustrates a selected Text block and the **Edit text on canvas** action. The figure caption explains how to edit a block, and the illustration stays out of keyboard navigation.
+- Docs opens Builder help. Jump to links sit above the guide on narrow screens and in a sticky sidebar on wide screens. Headings stay visible below the public header when linked. Common questions use keyboard-accessible disclosures.
 
-#### Scoping & Dynamic Inheritance Mechanism
-1. **Scoping**: When a builder selects a theme preset or overrides specific colors, the React state maps these configurations into dynamic inline style declarations on the Workspace Canvas simulated device frame (`.group/device`).
-2. **Variable Inheritance**:
-   ```html
-   <div style="--brand-ice-blue: #e6fcf5; --brand-sky-blue: #96f2d7; ...">
-     <!-- All child elements inside inherit these variables dynamically -->
-   </div>
-   ```
-3. **Contrast Calculation**: Button components calculate contrast foreground colors dynamically. If the button background matches a light accent color (like `iceBlue` or `skyBlue`), it defaults its text color to `var(--brand-dark-slate)`; otherwise, it renders white (`#ffffff`).
+### C.2 Beginner-Friendly Builder Language and Visuals
+
+The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. On an empty canvas, choose Add block and then Text. Choose Layers to browse the text in page order.
+
+- **Direct editing**. A single click selects a Text block and shows its outline and move controls. Double-click the text to place the caret where you clicked, or press Enter on a focused block to edit it. The selected block header also offers **Edit text on canvas**. In edit mode a thin outline marks the text’s wrapping area and grows as lines are added. Text keeps its authored alignment and typography when switching modes. The caret and native text selection remain visible while block move controls are hidden. Click another block to save and select it, or click elsewhere to finish. Ctrl+Enter or Command+Enter saves one undoable edit. Escape cancels and returns to block selection. A second Escape clears the selection. Enter while typing inserts a line break, which carries into Preview and export.
+- **Text settings** display Typography first. Size and weight share a row, and the alignment controls pair compact icons with text labels. Spacing and Border open independently below. The selected block stays explicit in the panel header.
+- **Page settings** show Defaults and Layout together. Expand Page details for the title and description, or use Start blank under Page actions. Click empty canvas space or use the Page settings return link to leave a block’s settings.
+- **Export:** The primary action is Export (download icon). The existing compilation endpoint prepares HTML; the dialog offers Download page as its single export action. There are no simulated upload/cache steps, demo live URL, or live-publishing success claims. Failed preparation closes the modal with a plain error; local compilation remains the network fallback. Download uses a sanitized, nonempty filename and revokes its temporary object URL. Live hosting is still unconnected.
+- **Public copy:** Home and onboarding introduce the builder. How it works follows a sample portfolio through editing, preview, and download. Builder help uses the labels visitors see in the editor and covers first edits, arranging blocks, page and block settings, switching between Preview and Edit, downloading, and restoring work. Both pages explain that drafts are saved in the browser and online sharing requires hosting. Projects use short action names and identify sample stats.
+
+### C.3 History and Quiet Feedback
+
+- Undo/redo and choosing a past state update the page and History counter without pop-up notifications, including when a shortcut reaches the beginning/end.
+- Continuous typing or color dragging in one field forms one undo step until a 750ms pause, another field, a selection change, or history navigation. Structural actions remain distinct. History is unlimited while the editor stays open; at most 10 states (including the current state) are saved across refresh/reopening. the first entry identifies Starting page, Blank page, or Saved draft. When the saved window omits older states, its first entry keeps the original action name, such as Edit text.
+- Page appearance, colors, layout, and search settings participate in the same history as blocks. A changed incoming draft from another tab establishes a fresh local baseline; recent history is restored across reloads. Saved draft indicates a loaded draft with no earlier available history, such as a legacy save. Simultaneous edits use a deterministic per-tab tie-breaker so open tabs and the saved draft converge without repeated notifications or resets.
+- The Recent changes menu uses a viewport-positioned body portal above the canvas frame. The selected state is marked, arrow keys/Home/End move focus, Escape returns focus to the trigger, and outside clicks/Tab dismiss it. Long histories scroll inside the menu.
+- Routine feedback is quiet. Other notifications show at most three messages, refresh duplicates, expire automatically, fit phone widths, and can be dismissed. Only warnings use interrupting alert semantics.
+
+### C.4 Delete Controls and History Arrows
+
+- Undo/redo use one continuous return-arrow path with an attached arrowhead; redo mirrors the same shape. Both have 36px targets, clear focus/hover states, and their existing keyboard-shortcut tooltips.
+- Every selected Text block has a Delete action.
+- The canvas selection toolbar is a fixed body portal, positioned relative to its selected block and clamped to the visible window below the header. Resize and captured scroll events reposition it through animation frames; observers/listeners are cleaned up on deselection. The toolbar stays outside clipping containers, hides when its block scrolls out of view, and remains below modal/mobile drawers.
+- Layers shows an always-visible trash button on each browsing row, with a specific accessible name such as Delete Introduction. Other row actions appear below the selected row so they do not squeeze the layer name. Delete or Backspace removes a focused row; keyboard events from name fields and action buttons do not trigger row deletion or selection.
+
+### D. Saved Theme Colors
+
+Defaults provides direct background and text color pickers. The swatches in the pickers use the draft's palette, including any custom brand colors saved by older drafts. The canvas and HTML export apply the saved palette as CSS variables so blocks can share those colors.
 
 ### E. Global Page Styles & Layout Customization
 
@@ -107,18 +91,13 @@ Aether Studio supports page-level style overrides and layout alignment configura
    - **`backgroundColor`**: Configures the overall page backdrop fill (defaults to white `#ffffff`, customizable via HEX or theme swatch color variable).
    - **`textColor`**: Overrides the base typography text color.
 
-2. **Container Sizing & Spacing**:
-   - **`widthMode`**: Defines the maximum width of the root visual block layout stack:
-     - `boxed-md`: Limits layout container to standard `768px` (default).
-     - `boxed-lg`: Limits layout container to showcase `1024px`.
-     - `boxed-xl`: Limits layout container to wide desktop `1280px`.
-     - `full`: Sets layout container to span `100%` width.
-   - **`padding`**: Sets the outer body spacing margins surrounding the main layout container (options map to spacing tokens: `space-none` to `space-2xl`).
-   - **`gap`**: Defines the sibling vertical margins between root elements (options map to spacing tokens: `space-none` to `space-2xl`).
+2. **Page layout**
+   - **Padding** (`padding`) adds room between the page edge and its content. Full width with 0 px left and right padding lets full-width blocks reach the page edges.
+   - **Gap between blocks** (`gap`) sets the vertical space between neighboring blocks on the page.
+   - **Content area** (`widthMode`) limits how wide the centered block stack can grow. The presets are Up to 768 px (default), Up to 1,024 px, Up to 1,280 px, and Full width. The stack shrinks to fit smaller screens.
 
- 3. **Unified Component Inspector Icon Tab Navigation**:
-    - **Single-Row Icon Tab Bar**: Component inspector options merge all controls into a single, clean icon navigation tab bar (`Content`, `Spacing`, `Layout`, `Type`, `Style`), eliminating redundant nested tab tiers for maximum visual clarity.
-    - **Dynamic Tab Filtering**: Component inspectors automatically filter available tabs based on the selected element type (e.g. `Layout` shows for section/container/grid blocks; `Type` shows for headline/subheading/paragraph/button/blockquote/list blocks; `Content` handles text, image, link, and container parentage). All underlying style logic, device overrides, and color pickers remain 100% synchronized.
+3. **Block settings** include Padding inside the block and Margin around it under Spacing. Each has an All sides control for even spacing and an Each side control for top, right, bottom, and left. Page padding uses the same controls. All sides is the default for new spacing settings. Switching back to All sides applies the top value to all four sides. Older unequal spacing opens in Each side and keeps its values. Block spacing can be adjusted at different preview sizes. Reset returns to the wider layout’s value.
+
 
 ---
 
@@ -159,12 +138,12 @@ To support brand personalization while maintaining edge performance limits, Aeth
 1. **Supported Registry**: A curated set of 25 popular Google Fonts is available out-of-the-box (e.g. *Inter, Roboto, Poppins, Outfit, Montserrat, Playfair Display, Lora, Georgia, Space Grotesk, Syne, Roboto Mono*, etc.).
 2. **On-Demand Font Previews**: The style inspector dropdown pre-fetches and previews the fonts in real time using a combined Google Fonts stylesheet.
 3. **Workspace Canvas Invalidation**: The canvas dynamically scans active elements, filters unique custom fonts, and loads only the required families in the device view frame.
-4. **Edge Compilation `@import` Rules**: When publishing pages, the compilation engine aggregates all unique fonts used across the canvas elements and injects optimized, low-latency `@import url(...)` rules inside the head of the serialized static HTML document.
+4. The HTML compiler adds an `@import` for each custom font family used by the page.
 
 ### D. Standard Component Heights & Widths (Layout Constants)
 Sidebar panels and components must lock to strict pixel sizes to prevent layout shifting on viewport changes:
 
-- **Sidebar Width (Left/Right Panels)**: Exactly `320px` (`w-80`).
+- **Sidebar Width (Left/Right Panels)**: `288px` (`w-sidebar-w`), with the mobile drawer capped to the viewport.
 - **Header Height**: Exactly `64px` (`h-16`).
 - **Canvas Top Bar Height**: Exactly `48px` (`h-12`).
 - **Button Heights**:
@@ -185,48 +164,24 @@ To ensure proper vertical rhythm and readability throughout the dashboard interf
 
 ## 3. Mobile-First & Responsive Canvas Strategy
 
-Since Aether Studio is an edge-optimized dashboard and canvas creator, the layout must cater to both screen types:
-1. **The Builder Interface itself** (accessible and functional on mobile/tablet).
-2. **The Canvas Preview** (allowing builders to view how their portfolios scale on mobile viewports).
+The builder interface responds to the browser window size. The canvas device controls set the width used to preview the page being built.
 
 ### A. Responsive Dashboard Layout Adaptability
 | Viewport | Screen Width | Layout Adjustment |
 | :--- | :--- | :--- |
-| **Mobile** | `< 768px` | Sidebars collapsible into a slide-over sheet drawer. Canvas scales to full width. Top header shows hamburger navigation. |
-| **Tablet** | `768px - 1024px` | Right inspector panel collapses into a toggleable bottom tray. Left component selector remains visible but narrower (`240px`). |
-| **Desktop** | `> 1024px` | Dual-sidebar layout locked to maximum screen height. Canvas expands to fill the middle space. |
+| **Narrow editor** | Below `64rem` | Both sidebars move into **Tools**. Choose **Build** for Add blocks and Layers or **Edit** for page and block settings. |
+| **Desktop editor** | `64rem` and above | Add blocks and Layers appear on the left. Page and block settings appear on the right. |
 
 ### B. The Canvas Frame (Responsive Preview Engine)
-To give builders live visual feedback on mobile, tablet, and desktop devices without relying on browser window resizing, the middle editor canvas renders the generated HTML document inside an iframe enclosed in a device wrapper:
-- **Desktop Mode**: Features a sleek, modern desktop browser window frame (`rounded-xl border border-panel-border/30 shadow-xl bg-dark-slate`) complete with a browser window header bar displaying window control buttons (red, yellow, green) and a mock URL location field (`https://workspace.aether.studio/desktop-preview`). The page background color (`backgroundColor`) is isolated to the inner viewport container below the header bar to prevent subpixel corner bleed. In preview mode, redundant outer canvas padding is removed (`p-0`), and the iframe height dynamically auto-measures to the document content scroll height (`doc.body.scrollHeight`), rendering full visual quality without 150px height collapse.
-- **Tablet Mode**: Iframe wrapper width locked to `768px` (iPad width), centered with a device drop shadow and camera bezel. In preview mode, content scrolls smoothly inside the tablet frame.
-- **Mobile Mode**: Iframe wrapper width locked to `375px` (iPhone width), centered with a smartphone frame and top notch speaker grille. In preview mode, content scrolls smoothly inside the smartphone frame.
-- **Live Preview Viewport Switcher**: In Live Interactive Preview Mode, the header viewport control bar displays a pulsing live preview status indicator (`Live Interactive Preview Mode`) alongside desktop, tablet, and mobile viewport buttons, enabling real-time device switching during interactive preview sessions.
+Edit mode renders selectable React blocks; Preview renders compiled HTML in a scrolling iframe at the same frame width and height. Desktop fills the available workspace and displays its actual page width. Tablet starts at 768px and Phone at 375px, excluding device borders. Larger frames remain horizontally scrollable on small screens. Both editor and export reserve a stable, standard scrollbar gutter.
+
+`src/lib/responsive.ts` defines the authored page breakpoints: Mobile at <=640px, Tablet at <=1024px, Desktop above 1024px. A ResizeObserver measures the page viewport before page padding. The renderer uses this measured breakpoint, including when a fluid Desktop frame is narrower than 1025px. The toolbar shows which device the inspector edits. The inspector shows a device message only when the measured canvas breakpoint differs from the selected device. Host browser media classes must not control authored block layouts. Page padding, width, gaps, and Text typography share values with the compiler. The editor and Preview use thin scrollbars. An edge-to-edge page leaves the full viewport available when scrolling is unnecessary.
 
 ### C. Device-Specific Style Breakpoint Overrides
-To give builders total control over their portfolio layout scaling, Aether Studio supports device-specific styling overrides.
+Styles cascade from Desktop through Tablet to Phone. The selected toolbar device sets the editing scope. Inherited settings identify their source, and Reset clears the selected device’s override. Text spacing, colors, and typography can vary by breakpoint.
 
-1. **Responsive Viewport Target:** Styling overrides are scoped strictly to the current active device viewport in the header bar:
-   - **Tablet Breakpoint:** Applies to viewports `<= 1024px` (`@media (max-width: 1024px)`).
-   - **Mobile Breakpoint:** Applies to viewports `<= 640px` (`@media (max-width: 640px)`).
-2. **Inheritance (Cascading) Rules:** Style properties cascade downwards from larger viewports. A mobile component inherits its tablet style override; if no tablet override exists, it inherits the base desktop style.
-3. **Inspector UI Indicators:** When a builder adjusts styles while tablet or mobile preview is active:
-   - A warning banner at the top of the style inspector reminds them they are editing overrides.
-   - Any property containing an override displays with a highlighted label.
-   - A **Reset** control appears next to overridden properties to let the builder clear the override and inherit the desktop value again.
-4. **Edge Compiler Specificity:** The HTML compiler maps active styling overrides (including margins, paddings, borders, colors, and typography) to media-query-wrapped CSS rules targeting unique element IDs (e.g. `#el-id`). This guarantees the overrides take precedence over base inline styles and Tailwind utility classes.
-
-### D. Mobile Viewport Switching & Horizontal Canvas Scrolling
-To allow builders on physical mobile devices (e.g. smartphones < 768px wide) to accurately test and view larger screen sizes (Desktop and Tablet viewports):
-1. **Header Action Controls**: On mobile screens (`< 640px`), action button text labels (`Preview`, `Edit Page`, and `Publish`) collapse automatically into compact icon buttons with accessible tooltips and titles. Full text labels restore dynamically on desktop viewports (`sm:` and above).
-2. **Compact Viewport Switcher & Status Pill**: Viewport switcher buttons (`Desktop`, `Tablet`, `Mobile`) and cloud save status indicators adjust padding (`px-1.5 py-1`) and icon sizes on mobile screens to preserve top header clearance.
-3. **True Resolution Viewport Switching on Mobile Devices**:
-   - **Desktop Viewport**: Enforces `min-w-[1024px]` on mobile devices so the canvas renders the genuine desktop layout (2-column grids, desktop navigation, desktop typography) instead of collapsing into a phone width.
-   - **Tablet Viewport**: Enforces `min-w-[768px] w-[768px]` so the canvas renders the true tablet layout.
-   - **Mobile Viewport**: Uses `w-[375px] max-w-full` for standard smartphone previewing.
-4. **Horizontal Scroll Engine**: The outer workspace canvas wrapper provides smooth horizontal scrolling (`overflow-x-auto custom-scrollbar`) aligned to `justify-start` on mobile viewports. This enables builders to swipe horizontally across full desktop (1024px) or tablet (768px) visual layouts on any smartphone.
-5. **Single Scrollbar Architecture (Inner Frame Isolation)**: To eliminate double scrollbars, the outer workspace background locks vertical scrolling (`overflow-y-hidden`). Vertical scrolling is isolated exclusively to the inner device frame container (`flex-1 min-h-0 overflow-y-auto custom-scrollbar`), ensuring clean, single-scrollbar scrolling across all device viewports.
-6. **Slide-Out Sheet Drawer**: The mobile drawer panel calculates width using `w-[280px] sm:w-80 max-w-[85vw]`, guaranteeing a responsive drawer width across all smartphone screen sizes.
+### D. Resizing and Scrolling
+Tablet and Phone frame edges provide pointer resize handles with a live width label; double-click restores the preset. Phone widths are bounded to 320–640px and Tablet to 480–1280px. Pointer capture, cancellation, device/mode changes, and unmount clean up listeners. Resize uses the initial width and pointer delta so changing geometry does not feed back into the gesture. The outer workspace scrolls horizontally; the page or preview iframe owns vertical scrolling.
 
 ---
 
@@ -238,40 +193,37 @@ To structure our React components before adding active data models or database c
 src/
 ├── components/
 │   ├── builder/
-│   │   ├── header.tsx              # Save status, theme toggle, nav links, and Publish
-│   │   ├── left-sidebar.tsx        # Toggleable Element Registry and Layers panels
-│   │   ├── component-tree.tsx      # Accessible page-root component hierarchy and node actions
-│   │   ├── right-sidebar.tsx       # Tab controller for styling & page configurations
-│   │   ├── right-sidebar/          # Subcomponents for right-sidebar tabs
+│   │   ├── header.tsx              # Project exit, draft title, viewport, history, and export
+│   │   ├── left-sidebar.tsx        # Add text and Layers panels
+│   │   ├── component-tree.tsx      # Accessible Text layer list and actions
+│   │   ├── right-sidebar.tsx       # Switches between page and Text settings
+│   │   ├── right-sidebar/          # Inspector controls and sections
 │   │   │   ├── custom-select.tsx   # Dropdown menu wrapper
 │   │   │   ├── color-picker.tsx    # Custom HSV portal-based color picker
-│   │   │   ├── page-settings-tab.tsx  # Global SEO, custom JS, and brand theme configurations
-│   │   │   ├── style-inspector-tab.tsx # Layout, padding/margin overrides, typography, and border controls
-│   │   │   └── content-inspector-tab.tsx # Parent containers and element label settings
-│   │   ├── project-card.tsx        # Glassmorphic project item widget card
+│   │   │   ├── page-settings-tab.tsx  # Page style, layout, and details
+│   │   │   ├── style-inspector-tab.tsx # Text spacing, typography, and border controls
+│   │   │   └── content-inspector-tab.tsx # Edit text on canvas action
+│   │   ├── project-card.tsx        # Sample project card
 │   │   └── dashboard-navbar.tsx    # Mobile-responsive slide-out sheet drawer
-│   └── registry/                   # Component registry configurations
-│       ├── index.ts                # Main entrypoint exporting configuration helpers
-│       ├── registry-elements.tsx   # Component schemas and tags definitions
-│       └── preview-mockups.tsx     # Custom SVG templates and animations for registry hover cards
 ├── hooks/                          # Modular state hooks
 │   ├── use-canvas-state.ts         # Handles undo/redo, element CRUD, and shortcut keyboard listeners
 │   ├── use-sync-state.ts           # Handles local storage debounced autosave and tab BroadcastChannel syncing
-│   ├── use-publish-state.ts        # Handles server api publish orchestration
+│   ├── use-publish-state.ts        # Prepares HTML for export
 │   └── use-toast.ts                # Handles toast alert states
 └── types/
     └── builder.ts                  # Shared types contracts (CanvasElement, PageSettings, Toast)
 ```
 
 ### A. Consistency Rules (Guarding Layout Quality)
-1. **Layout Wrapper Limits**: Always use `flex flex-col h-screen overflow-hidden` on the main page to freeze page-scroll and keep sidebars locked while the canvas handles its own scrolling.
-2. **Interactive States**: Every button or selection block must transition using `transition-all duration-200 ease-in-out` with subtle scale highlights or background shifts.
-3. **Outline States & Outside Spacing Indicators**: Elements inside the canvas render a precise 1px dashed Primary Cyan inset outline (`outline outline-1 outline-dashed outline-cyan-active/70 -outline-offset-1`) during editing hover that transitions seamlessly to a 2px solid Primary Cyan inset border (`outline outline-2 outline-cyan-active -outline-offset-2`) when selected. Utilizing inset offsets (`-outline-offset-2` and `-outline-offset-1`) guarantees the outlines sit inside the element's border-box perimeter, ensuring 100% visible focus borders without size discrepancies, guideline clutter, or outline clipping under `overflow-hidden` containers or zero-padding/margin configurations. Both hover and selection overlays display an attached indicator badge detailing the element type alongside its configured margin and padding (e.g. `M: md (16px) • P: sm (8px)`). The indicator badge and action toolbar strictly render **outside** the element box—positioned 8px above the top border (`-top-8`) by default, or dynamically flipping 4px below the bottom border (`top-full mt-1.5`) when an element sits flush against the topmost canvas edge (`isTopEdge`). This guarantees 100% badge visibility without obscuring text inside the element or adding fake padding to the canvas.
+1. **Layout Wrapper Limits**: Keep the editor frame fixed to the viewport while the canvas owns its scrolling.
+2. **Interactive States**: Use visible hover and keyboard focus cues on controls.
+3. **Canvas Outlines**: A solid outline identifies the selected Text block. A dashed hover outline can suggest a target before selection. During inline editing, one quieter outline marks the writable area inside the block padding. Outlines are hidden during dragging, resizing, and Preview.
+
 4. **History Stack Dropdown**: Integrated directly into the top header navbar adjacent to the Undo/Redo buttons. Renders a compact state selector pill (`History (X/Y)`) that stays visible across all history stack lengths and opens an overlay dropdown menu containing scrollable time-travel steps dynamically labeled based on elements added, deleted, edited, or reordered. Automatically synchronized during `localStorage` hydration and `BroadcastChannel` multi-tab state sync.
-5. **Left Sidebar Hover Previews**: Hovering any registry element card triggers a floating preview popover adjacent to the sidebar (`left-full ml-sm w-[280px]`). The popover uses the `animate-scaleIn` entry transition and centers its `top` position relative to the hovered item, clamped dynamically to remain within the visible vertical container height. To ensure popovers stack cleanly above the Workspace Canvas top window bar (`z-30`), both sidebars (`LeftSidebar` and `RightSidebar`) enforce a `z-40` container stacking level. It renders specific HTML mockups with custom, theme-compliant CSS keyframe animations.
-6. **Layers Panel**: The sidebar's Layers toggle exposes a page-root tree. Selecting a node selects its canvas element; nodes can be renamed, duplicated, and moved relative to siblings. Parent-child relationships use `parentId`, and expandable rows expose nested structures when present.
-7. **Custom Style Dropdowns**: To prevent native OS select element rendering glitches under browser zoom-out levels, and to maintain theme-palette compliance across dark/light modes, all styling selection controls in the sidebar must utilize custom DOM dropdown menus (`CustomSelect`) with absolute-positioned panels, full-screen backdrop click overlays for close handling, and dynamic viewport-based upward/downward positioning to prevent options list clipping when space below is limited.
-8. Custom Color Pickers: To ensure a premium user experience and prevent native browser color picker dialog rendering glitches, all color selection controls must utilize the custom `ColorPicker` component. This component features an interactive HSV saturation-value area, hue/alpha sliders, format inputs (HEX, RGB, HSL), standard color swatches, recent colors saved in localStorage, and theme palette selections. It must render its popover using a React Portal to prevent layout clipping inside scrollable sidebars, and dynamically position itself near the trigger element. To ensure fluid 60fps interaction during drags and slides, the color picker uses local state tracking (`localHsva`) for the active drag value. Updates to the parent element styles are throttled (using a trailing-edge throttle of 60ms) to prevent heavy canvas re-renders from blocking browser input events, while final color values are instantly flushed upon drag completion (`mouseup`/`touchend`).
+5. **Add blocks**: The gallery retains its card layout, search, and category filters. Text is the only card. Layout, Media, and unmatched searches display the existing empty state.
+6. **Layers Panel**: Rows follow the order of Text on the page. Select, rename, duplicate, move, or delete a block from Layers.
+7. **Dropdowns and pickers**: Style dropdowns, the font picker, and color pickers open above the canvas and inspector, including inside the narrow-window drawer. Menus flip upward when there is more room above and scroll when space is limited. Clicking outside dismisses the popup. Escape closes the popup and returns focus to its trigger. A second Escape closes the drawer. Export and project dialogs sit above editor menus.
+8. **Color pickers** use the same controls for page backgrounds, page text, block text, and borders. The saturation and brightness handle stays visible at the edges. Hue and opacity have separate keyboard-operable sliders. The opacity track uses the current color. Named swatches mark the active color, and the format selector changes how the color is displayed. Type a HEX, RGB, or HSL value and press Enter or Apply to commit it. Invalid input leaves the canvas color unchanged.
 9. **Action Icons Visual Clarity**: To ensure toolbars and action controls are highly intuitive and visually distinct, icons representing duplicate actions must use overlapping offset rectangles (representing cloning or copying) rather than aligned overlapping boundaries that risk visual blending or merging.
 
 
@@ -297,50 +249,19 @@ src/
 
 ---
 
-## 6. Container Layout & Alignment Settings
+## 6. Arranging Text Blocks
 
-To maximize layout flexibility, the **Section Container**, **Standard Wrapper**, and **Two-Column Grid** components support advanced layout and alignment options.
+Text blocks form one vertical stack. **Add text** inserts after the selected block or at the end of the page. **Move up** and **Move down** in Layers reorder the stack.
 
-### A. Layout Settings Specification
+Mouse and pen users can drag a block or its selected grip. Touch dragging uses the grip so the page can still scroll. The preview order stays outside autosave and history while the gesture is active. Releasing at a new position creates one undo step. A cancelled drop restores the original order.
 
-| Style Parameter | Property Key | Values | Tailwind CSS Utility | Compiled CSS Fallback |
-| :--- | :--- | :--- | :--- | :--- |
-| **Flex Direction** | `direction` | `"col"` (default), `"row"` | `flex-col`, `flex-row` | `flex-direction: column / row` |
-| **Justify Content** | `justify` | `"center"` (default), `"start"`, `"end"`, `"between"` | `justify-center`, `justify-start`, `justify-end`, `justify-between` | `justify-content: center / flex-start / flex-end / space-between` |
-| **Align Items** | `alignItems` | `"center"` (default), `"start"`, `"end"`, `"stretch"` | `items-center`, `items-start`, `items-end`, `items-stretch` | `align-items: center / flex-start / flex-end / stretch` |
-| **Flex/Grid Item Gap** | `gap` | `"space-none"`, `"space-xs"`, `"space-sm"`, `"space-md"` (default), `"space-lg"`, `"space-xl"`, `"space-2xl"` | `gap-0`, `gap-xs`, `gap-sm`, `gap-md`, `gap-lg`, `gap-xl`, `gap-2xl` | `gap: 0 / 0.25rem / 0.5rem / 1rem / 1.5rem / 2rem / 3rem` |
-| **Width Limit** | `widthMode` | `"full"` (default), `"boxed-sm"`, `"boxed-md"`, `"boxed-lg"`, `"boxed-xl"` | `w-full`, `max-w-[384px] mx-auto w-full`, `max-w-[448px] mx-auto w-full`, `max-w-[512px] mx-auto w-full`, `max-w-[576px] mx-auto w-full` | `max-width: 100% / 384px / 448px / 512px / 576px` |
-| **Minimum Height** | `minHeight` | `"auto"` (default), `"screen"`, `"h-300"`, `"h-500"`, `"h-700"` | `min-h-auto`, `min-h-screen`, custom style mapping | `min-height: auto / 100vh / 300px / 500px / 700px` |
-
-### B. Two-Column Grid Component (`grid-2`) Specification
-The Two-Column Grid component renders a responsive 50/50 block layout grid (`grid grid-cols-1 md:grid-cols-2`). 
-1. **Nested Columns Architecture**: Adding a `grid-2` component automatically instantiates two child container elements (Column A and Column B). These represent the left and right columns respectively.
-2. **Defensive Layout Constraints**:
-   - Column A and Column B are structural layouts locked inside their parent grid. They cannot be deleted or duplicated individually.
-   - The Parent Container selector is hidden for Column A and Column B to prevent them from being moved outside the grid context.
-   - Deep/Recursive Duplication: Duplicating the parent `grid-2` component clones the grid alongside Column A, Column B, and all of their nested elements, preserving hierarchy references.
-3. **Customizable Options**: The parent `grid-2` component supports customizable item Gap (spacing between columns), Width Limit, Border Radius, Background Color, and margins.
-4. **Simulated Viewport Resolution**: When rendering in the editor's edit-mode canvas, the grid dynamic classes are resolved against the active device simulation frame. Under mobile simulation, the column layout automatically resolves to a stacked single-column (`grid-cols-1`) format to guarantee visual correctness without relying on browser window media queries.
-
-### C. Responsive Behaviors & Compilation
-All advanced layout controls inherit and cascade normally from Desktop through to Tablet and Mobile viewport settings. Tablet and Mobile overrides generate media-query targeted style rules referencing unique element IDs (e.g. `#el-id`) to override utility class defaults, ensuring exact responsive fidelity.
-
-### D. Spacing and Margins Constraints
-To prevent horizontal overflow and layout breaking inside the visual canvas and compiled pages, layout components (`section`, `container`, and `grid-2`) enforce vertical-only margin utilities (`my-none` to `my-2xl`) rather than all-sides margin utilities (`m-none` to `m-2xl`):
-1. **Overflow Prevention**: Since layout components default to `width: 100%`, adding left and right margins would result in a total width of `100% + horizontal margins`, which pushes the elements past the viewport boundaries. Vertical-only margins (`my-`) keep the layout container centered and perfectly fitted.
-2. **Centering Rules Preservation**: Boxed layout modes use `mx-auto` (horizontal margin auto) to center the container within the workspace. Enforcing vertical-only margins ensures that custom margin adjustments do not override or break `mx-auto`.
-
-### E. Workspace Canvas Empty Placeholders (Edit Mode)
-To ensure structural visibility while building without affecting production CSS/HTML outputs, empty container components display solid/shadowed placeholder cards on the canvas when `!previewMode` is active:
-- **Section Container**: Renders a card (`border border-panel-border rounded-xl p-md bg-panel shadow-sm`) with an italic selection guide indicator.
-- **Standard Wrapper**: Renders a card (`border border-panel-border rounded-xl p-md bg-panel shadow-sm`) with an italic selection guide indicator.
-- **Two-Column Grid**: If empty/devoid of children, renders two balanced column cards inside it with the same card indicators.
+Page settings → Layout controls the width, edge padding, and gap of the stack. The starter Text block and newly added Text blocks have 0 px padding and margin on every side, so those page settings provide the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block spacing is preserved. The editor and compiled HTML use the same spacing tokens.
 
 ---
 
 ## 7. Defensive Coding & Edge Cases Prevention
 
-To guarantee builder stability and compiled page security under nested layout operations, dynamic custom inputs, and local state persistence, the system implements the following defensive coding constraints:
+To guarantee builder stability and compiled page security under draft restoration, user-entered content, and local state persistence, the system implements the following defensive coding constraints:
 
 ### A. LocalStorage & Multi-Tab State Integrity
 - **SSR-Hydration Safety for LocalStorage**: Never evaluate `localStorage` inside `useState` initializers using `typeof window !== "undefined"` checks, as this causes server/client hydration mismatches (server renders `false` while client renders `true`). Instead, initialize component state to a deterministic default (matching SSR output) and synchronize `localStorage` state inside a post-hydration `useEffect` hook.
@@ -348,135 +269,48 @@ To guarantee builder stability and compiled page security under nested layout op
 - **Array Verification**: Any canvas tree JSON loaded from local storage must be explicitly validated as an array prior to updating React state to prevent parsing errors/malformed objects from crashing the tree hierarchy.
 
 ### B. Color Input Integrity & Verification
-- **Hex Code Regex Strictness**: The custom color picker validation only accepts standard CSS hex formats of lengths 3, 4, 6, and 8. Fuzzy ranges (`{3,8}`) are disallowed to prevent typing states of length 5 or 7 from resolving to weird colors or near-invisible transparency levels.
-- **Null Safety**: Helper functions converting colors (e.g. RGB/HSL/HEX mappings) must gracefully handle `null`, `undefined`, and non-string inputs by returning sensible default color structures rather than raising runtime type errors.
-- **RGB/RBG Channel Swap Prevention**: Color serialization to hex strings must strictly output in `#R-G-B` layout, avoiding any Green and Blue channel inversions.
-- **Hue Boundary Normalization**: Color math conversions must constrain the Hue parameter inside the `[0, 360)` range (e.g. via modulo 360 arithmetic) to prevent bounds overflows resulting in invalid color calculations.
-- **CSS Variable Resolution**: To ensure visual correctness of active selections, references to color variables (e.g., `var(--brand-cyan-active)`) must be resolved against the active page settings `themePalette` prior to mapping coordinate selectors.
-- **Space-Tolerant Matching**: Parsing of function-based color models (like RGB or HSL) must support spaces after parentheses and around parameter elements to tolerate manual user styling entries.
-- **Input Validation for Persistence**: Custom user inputs must be fully validated against supported patterns before being written to localStorage arrays (such as the recent colors cache).
-- **Saturation-Value Box Rendering**: The saturation-value draggable area must rely on standard CSS alpha composite stacking (normal blending) rather than `background-blend-mode: multiply` to prevent browser rendering bugs on transparent gradient layers.
-- **State Isolation & Syncing**: Keep active dragging coordinate calculations completely decoupled from canvas re-renders. Synchronize local state with the `value` prop only when not dragging (`!isDraggingRef.current`) to prevent round-trip conversion rendering glitches or feedback loop jitter.
-- **Side-Effect-Free State Updaters**: Never trigger parent component notifications (like `onChange`) inside React `setState` functional updater callbacks, as this violates React's render phase purity. Keep state setters pure and run side effects directly in the event handlers using refs for the latest local state values.
-- **Format Input Layout & Overflow Prevention**: The color format text input must utilize flex layout classes including `w-0 flex-1` to allow it to shrink below its default content width, and the format toggler button must declare `shrink-0` to prevent container layout breaks and overflow glitches in narrow sidebars.
 
-### C. Parentage Cycles and Layout Loop Prevention
-- **Descendant Selection Block**: When moving or nesting elements, the UI prevents creating recursive cycles (e.g. assigning a child or deep descendant container as the parent of its own ancestor container). The parent selection dropdown list is dynamically filtered to exclude the active element itself and all of its recursive descendants.
+The color picker accepts three-, four-, six-, and eight-digit HEX values, RGB and HSL values, and transparent. The text field validates the complete color before applying it and keeps keyboard focus after Apply. Incomplete values and out-of-range channels stay in the field for correction. Theme variables resolve through the page palette. Changing the display format keeps the underlying color, and each picker remembers its selected format while its setting stays mounted.
+
+The saturation and brightness area uses pointer capture and arrow-key input. Hue and opacity use native range controls. Lowering opacity to zero preserves the color channels so the original hue returns if opacity is raised again. The typed HEX, RGB, and HSL formats describe the same color to the precision shown in the interface.
+
+### C. Recovery of Older Drafts
+
+The builder keeps existing Text blocks, including those previously inside a layout, in their page order. Other block types are omitted from the canvas and from undo history. A draft with no Text opens empty.
 
 ### D. Security & Injection Guards in Compiled Pages
 - **HTML Character Escaping**: User settings directly compiled into document head metadata tags (e.g., `<title>`, `<meta name="description">`, `<link rel="icon">`) are passed through HTML character escapes to prevent tag breakout and arbitrary script injections.
 - **Script Tag Closures**: User-supplied Header Javascript scripts (`customJs`) are verified to prevent premature closure of script tags (`</script>`).
 
 ### E. Touch Accessibility & Portal Positioning Synchronization
-- **Multi-Touch Support**: Slider surfaces must bind to touch-based events (`touchstart`, `touchmove`, `touchend`) to enable responsive control on mobile/tablet screens.
+- **Touch support**: The color plane uses Pointer Events for mouse, pen, and touch. Hue and opacity use native range controls.
 - **Capture-Phase Window Listeners**: Window-level event bindings (such as `scroll`) must utilize capture propagation (`{ capture: true }`) to correctly intercept scrolling events from nested containers like sidebars, allowing accurate re-alignments of absolute-positioned Portal components.
 - **Draggable Handle Transitions**: Draggable elements (like the saturation-value pointer and slider handles) must not use CSS transitions (`transition-all`) while active to prevent cursor lag.
 
-### F. Conditional Typography Defaults & Styling Overrides
-- **Typography Controls Availability**: The Style Inspector Typography panel (containing Font Family, Font Size, Text Align, Font Weight, and Letter Spacing) is enabled for Large Headline (`headline`), Secondary Subheading (`subheading`), Paragraph Block (`paragraph`), Action Button (`button`), and Blockquote Testimonial (`blockquote`) components to ensure design system consistency.
-- **Default Styling Omission**: To ensure that user-defined custom typography styles (such as `fontWeight` or `letterSpacing` overrides) apply successfully, default styling classes must be conditionally omitted.
-- **Headline Component (`h2`)**: If a custom font weight or letter spacing is configured, omit the default `font-extrabold` or `tracking-tight` class from the `h2` tag.
-- **Subheading Component (`h3`)**: If a custom font weight or letter spacing is configured, omit the default `font-semibold` or `tracking-tight` class from the `h3` tag.
-- **Paragraph Component (`p`)**: If a custom font weight is configured, omit the default `font-medium` class from the `p` tag.
-- **Blockquote Component (`blockquote`)**: If a custom font weight is configured, omit the default `font-medium` class from the `blockquote` tag.
-- **Blockquote Bounding Box Borders**: The standard border options (`borderStyle`, `borderWidth`, and `borderColor`) apply to the component's bounding box wrapper when configured, allowing builders to create card border outlines around the testimonial block if desired. By default, no outer card borders or rounded corner outlines are applied.
-- **Quote Accent Highlight Line**: A dedicated setting (`quoteLineColor`) controls the color of the vertical left highlight accent line (labeled as "Accent Line Color"). It renders as an absolute-positioned vertical bar (`span`) inset dynamically by the active padding value, ensuring a clean presentation.
-- **Blockquote Custom Background Color**: A custom background color (`backgroundColor`) option is available for the blockquote component. When configured, it applies a background fill to the blockquote wrapper; by default, blockquotes remain transparent unless a background color is explicitly set.
-- **Theme-Aware Default Colors**: When creating new elements (Blockquote, Button, Divider, Headline, Paragraph, Subheading, List), defaults for `color`, `borderColor`, and `quoteLineColor` are initialized dynamically using CSS variable bindings for the active theme's palette tokens (`var(--brand-dark-slate)`, `var(--brand-deep-teal)`, `var(--brand-cyan-active)`) rather than static default hex strings. This ensures elements like the Large Headline remain dynamically bound to the active theme by default whenever the theme preset or theme palette is updated.
-- **Blockquote Layout Variants (`quoteVariant`)**: Supports four unique presentation layouts translated directly by the compiler into semantic HTML configurations with integrated theme-palette variables:
-  - **Classic**: Features a thick left line accent inset by padding. Clean and transparent by default with no card outline unless custom background/border styles are configured.
-  - **Callout**: Renders a centered layout with a large decorative quotation watermark mark. Transparent by default unless custom background/border styles are configured.
-  - **Elegant**: A borderless minimalist layout showcasing balanced top and bottom hanging quotation marks (`text-5xl text-cyan-active/60 font-serif`).
-  - **Banner**: A horizontal band layout framed with top and bottom borders (2px solid) using the custom `quoteLineColor`. Transparent by default unless a custom background color is configured.
-- **Canvas-Compiler Styling Synchronization**: To prevent visual discrepancies in layout containers and ensure unified selection outlines, the canvas workspace wrapper `div` handles all custom outer styles (borders, border-radius, background) for blockquotes, matching other blocks. The inner `<blockquote>` element renders the variant-specific decoration layout (such as highlight lines or quote watermarks) relative to the wrapper's padding-inset content area. In compiled outputs, these outer properties (background, border, border-radius, padding) and the inset offset are compiled directly onto the single semantic `<blockquote>` tag, maintaining perfect visual parity.
+### F. Text Styling
 
-### G. Bullet List Component (`list`) Options & Inner Nested Bullets Architecture
-To support flexible document lists, nested outline hierarchies, feature checklists, and numbered procedures, the Bullet List component (`type: "list"`) provides comprehensive style options and an automated nested bullet engine:
-1. **List Marker Types (`listStyleType`)**:
-   - **Unordered Lists (`<ul>`)**: `disc` (Solid Bullet), `circle` (Hollow Circle), `square` (Solid Square), `checkmark` (Checkmark Icon `✓`), `dash` (Hyphen `-`), `none` (Plain unstyled).
-   - **Ordered Lists (`<ol>`)**: `decimal` (1, 2, 3), `decimal-leading-zero` (01, 02, 03), `lower-alpha` (a, b, c), `upper-alpha` (A, B, C), `lower-roman` (i, ii, iii), `upper-roman` (I, II, III).
-2. **Structured Interactive List Item Manager (`level 0-2+`)**:
-   - The Content Inspector features a Notion / Google Docs style visual list manager where each item renders as an interactive row with tree guide accents (`border-l-2`) and level badges (`L0`, `L1`, `L2`).
-   - **Fixed Action Column & Direct Controls**: Action buttons (`← Outdent`, `→ Indent`, `↑ Move Up`, `↓ Move Down`, `🗑 Delete`) remain anchored in a fixed right-hand column so inspector controls stay perfectly aligned across all nesting depths without misleading margin shifts.
-   - **Keyboard Navigation & Shortcuts**: Supports `Enter` (creates new item below at current level with instant auto-focus), `Tab` (indents item), `Shift+Tab` (outdents item), and `Backspace` on empty input (outdents/deletes item).
-   - **Empty-Line State Retention**: Parser (`parseNestedListItems`) preserves empty lines during editing so clicking `+ Add Main Item` or `+ Add Sub-Bullet` creates a responsive new row without transient item filtering bugs.
-   - **Dual-Mode Editor**: Seamlessly toggles between `Structured Rows` mode and `Bulk Text` mode, keeping item structures and plain text strings synchronized in real time.
-3. **Semantic Sub-List DOM Tree Nesting**:
-   - Sub-lists are rendered as semantic nested `<ul class="pl-6">` or `<ol class="pl-6">` elements nested directly inside parent `<li>` nodes using tree algorithm `buildListTree`.
-   - Replaces flat item margin offsets with standard HTML list padding (`pl-6` / `1.5rem`) so bullet markers and text align accurately across all levels on canvas preview and compiled static HTML.
-   - For unordered lists, sub-bullets automatically progress in shape marker hierarchy: Level 0 (`disc` `•`) → Level 1 (`circle` `◦`) → Level 2+ (`square` `▪`).
-   - For ordered lists, sub-bullets automatically progress in numbering style: Level 0 (`decimal` `1.`) → Level 1 (`lower-alpha` `a.`) → Level 2+ (`lower-roman` `i.`).
-3. **Item Vertical Spacing (`itemSpacing`)**: Configurable gap between list items (`space-none` 0px, `space-xs` 4px, `space-sm` 8px, `space-md` 16px, `space-lg` 24px).
-4. **Independent Marker Color (`markerColor`)**: Custom accent color specifically for bullet points or list numbers across all nested levels (e.g. Primary Cyan `#02a9f7`), allowing markers to stand out while item copy inherits `color`.
-5. **Ordered List Starting Index (`startNumber`)**: Configures the starting number for root `<ol>` elements (`start="N"`).
-6. **Typography Integration**: List elements participate in full typography styling (Font Family, Font Size, Text Alignment, Font Weight, Letter Spacing).
-7. **Line Split & Special Character Hardening**: Splitting of content lines handles indentation levels, preserves special characters, avoids empty list item collapse, and outputs identical nested markup between interactive canvas renders and exported static HTML.
+Text inherits the page font and text color by default. The **Typography** section offers font, size, color, alignment, and weight. The **Use page color** control returns to the page’s color, while Reset on a breakpoint restores the wider style. The **Border** section controls border style, thickness, and color.
 
-- **Consistency across Preview and Compiler**: The conditional logic must be implemented in both the builder workspace canvas (`workspace-canvas.tsx`) and the edge page compiler (`compiler.ts`) to maintain perfect WYSIWYG synchronization.
+## Starter Template and Draft Recovery
 
-### H. Action Button Component (`button`) Architecture, Options & Defensive Controls
-To support call-to-action buttons, link destinations, brand buttons, and interactive triggers, the Action Button component (`type: "button"`) features comprehensive options, visual variants, responsive overrides, and edge-case handling:
-1. **Link Destination Target (`linkTarget`)**:
-   - `_self` (Same Tab - default): Opens the target URL in the active tab.
-   - `_blank` (New Window/Tab): Opens target URL in a new browser tab with defensive security attributes (`target="_blank" rel="noopener noreferrer"`).
-2. **Button Visual Variants (`buttonVariant`)**:
-   - `solid` (default): Filled background matching accent `color` with contrast-calculated text color.
-   - `outline`: Transparent background with crisp solid border and text colored with accent `color`.
-   - `ghost`: Completely transparent background and no border until hovered, using accent `color` text.
-   - `soft`: Soft semi-transparent background fill (`var(--accent-soft)` / `cyanActive/15`) with bold accent text.
-   - `glass`: Modern glassmorphic style with backdrop blur (`backdrop-blur-md`), semi-transparent background, and glowing border.
-3. **Button Sizing Scale (`buttonSize`)**:
-   - `sm`: Small height & padding (`px-3 h-8 text-xs`).
-   - `md` (default): Standard height & padding (`px-6 h-10 text-xs`).
-   - `lg`: Large height & padding (`px-8 h-12 text-sm`).
-   - `xl`: Extra Large height & padding (`px-10 h-14 text-base`).
-4. **Button Width Modes (`buttonWidth`)**:
-   - `auto` (default): Fits to button content width, aligning within parent layout using `align` (`left`, `center`, `right`).
-   - `full`: Spans 100% width of parent container (`w-full`), centering label and icon contents.
-5. **Icon Registry & Positioning (`buttonIcon` & `iconPosition`)**:
-   - Integrated SVG icon set: `none`, `arrow-right`, `external-link`, `download`, `mail`, `play`, `star`, `heart`, `check`, `plus`, `search`, `github`.
-   - `iconPosition`: `left` (Icon before text label) or `right` (Icon after text label).
-6. **Hover Animations & Effects (`hoverEffect`)**:
-   - `none`: Standard opacity shift.
-   - `lift`: Translates upward slightly (`hover:-translate-y-0.5`) with elevated drop shadow.
-   - `scale`: Smooth zoom scale effect (`hover:scale-[1.03]`).
-   - `glow`: Adds intense glowing halo shadow matching accent color (`hover:shadow-[0_0_20px_rgba(2,169,247,0.5)]`).
-   - `shine`: Sweeping light sheen flash animation across button surface on hover (`overflow-hidden`).
-7. **Interactive Canvas Navigation vs Editor Selection**:
-   - In **Editor Mode** (`!previewMode`), clicking the Action Button on the canvas selects the element so the builder can edit its properties (label, link destination, icon, style) in the inspector panel without triggering navigation.
-   - In **Preview Mode** (`previewMode`), clicking an Action Button with an active `link` renders an interactive `<a>` element that follows the URL link (opening in same tab or new tab according to `linkTarget`).
-8. **Automatic Protocol Normalization (`formatHref`)**:
-   - Web URLs typed without explicit protocols (e.g. `youtube.com`, `google.com`, `twitter.com`) are automatically formatted with `https://` (rendering `https://youtube.com`).
-   - Internal links (`/dashboard`), anchor links (`#section`), and protocols (`mailto:`, `tel:`, `http://`, `https://`) are preserved without altering their structure.
-9. **Edge Compiler Synchronization**: The compiler engine outputs standard semantic `<a>` tags with `href`, `target`, `rel="noopener noreferrer"`, SVG icons, and CSS classes matching canvas preview 1:1. Responsive device overrides (`mobile` and `tablet`) generate media-query targeted CSS rules targeting `#el-id` and `#el-id-wrapper`.
+New drafts start with one Text block. **Page settings → Page actions → Start blank** clears the page in one undoable action, and the empty canvas shows **Add block → Text**. Drafts saved before the Text-only builder keep their existing Text blocks and Text settings. The remaining text is placed directly on the page.
 
-### I. Image Component (`image`) Architecture, Options & Defensive Controls
-To support high-res visual assets, banners, hero graphics, team photos, and portfolio media, the Image component (`type: "image"`) provides full image controls and responsive options:
-1. **Image Source & Unsplash Quick Presets (`src`)**:
-   - Accepts custom HTTPS image URLs from any CDN or hosting provider.
-   - Includes 6 built-in Unsplash presets in the Content Inspector (`Tech Node`, `Architecture`, `Nature Landscape`, `Portrait Person`, `Abstract Gradient`, `Minimal Modern`) for instant 1-click sample insertion.
-   - Renders a clean fallback placeholder on the canvas if the URL is empty or fails to load, allowing builders to retry or fix the source URL without breaking the editor.
-2. **Alt Text & SEO (`alt`)**:
-   - Configurable alt text for search engine optimization and screen reader accessibility.
-3. **Figure Caption (`caption`)**:
-   - Optional caption text rendered beneath the image as a styled `<figcaption>` element.
-4. **Action Destination Link (`link` & `linkTarget`)**:
-   - Clicking an image can navigate to a specified URL, opening in the same tab (`_self`) or a new window (`_blank` with `rel="noopener noreferrer"`).
-5. **Aspect Ratio Controls (`aspectRatio`)**:
-   - Options: `16/9` (Widescreen), `4/3` (Standard), `1/1` (Square), `3/4` (Portrait), `21/9` (Ultrawide), and `auto` (Original image aspect ratio).
-6. **Object Fit Modes (`objectFit`)**:
-   - Options: `cover` (Crop to fill container), `contain` (Fit entirely inside without cropping), `fill` (Stretch to fill), `none` (Keep original size), `scale-down`.
-7. **Width & Alignment (`imageWidth` & `align`)**:
-   - `imageWidth`: `full` (100%), `3/4` (75%), `1/2` (50%), `1/3` (33%), `auto` (Fit content).
-   - `align`: `left`, `center`, `right`.
-8. **Drop Shadow Elevation (`imageShadow`)**:
-   - Options: `none`, `sm` (Subtle), `md` (Medium), `lg` (Large), `xl` (Extra Large), `2xl` (Dramatic), `glow` (Glowing Cyan Halo).
-9. **Hover Animations & Effects (`imageHover`)**:
-   - Options: `none` (Static), `zoom` (Smooth scale 103%), `lift` (Elevate upward + drop shadow), `glow` (Glowing Cyan halo), `grayscale` (Grayscale to full color on hover), `opacity` (Soft fade).
-10. **Image Loading Mode (`loading`)**:
-    - `lazy` (Optimized lazy loading for fast page loads) or `eager` (Immediate rendering for above-the-fold hero images).
-11. **Edge Compiler Synchronization**: The compiler converts image elements into standard `<figure>`, `<a href="...">`, `<img src="..." alt="...">`, and `<figcaption>` tags with responsive CSS style rules and media-query overrides.
+### History After Refresh
+
+While open, the editor retains every history state. After refresh/reopening, it recovers up to 10 states, including the current state (up to nine undo steps). The current page and its nearest undo states take priority; spare space retains redo states. The saved history pointer is restored, including when refreshing after Undo. The history button tooltip states the saved limit.
+
+Saving runs during normal autosave and flushes before refresh/closing. Each tab retains its own history while receiving live page changes safely. Older drafts without saved history load as one Saved draft state and begin recording history going forward. Storage failures show a warning; saved history cannot reconstruct edits from before this feature was enabled.
 
 
+Saved history uses the same action names throughout the list, including the first retained entry after the 10-state cutoff. There is no special Earlier changes row. Legacy entries whose original name was previously discarded display Edit page.
 
 
+### Drag Presentation
+
+A drag card follows the pointer and preserves the Text block’s appearance. A single marker shows its proposed position. Neighboring blocks move while the pointer is held. Undo restores the order after a completed move.
+
+### Selecting Thin and Tiny Components
+
+In edit mode, components narrower or shorter than 24px have a 48px selection and drag area on that axis. This applies to empty or short Text blocks as well. This extra pointer tolerance is invisible. The hover and selection outlines follow the actual block, and the label and action toolbar are positioned from that boundary. Different block sizes or spacing can still produce different outlines. Authored dimensions and page spacing remain unchanged; Preview and export contain only the actual content.
+
+Direct clicks on content and editor controls take priority over nearby targets. Overlapping tolerances choose the nearest actual edge within the visible canvas. Mouse/pen dragging can begin in the tolerance area; touch scrolling stays available and selection occurs on tap. Scrolling, leaving the canvas, blur, resizing, drag/preview mode, and removal clear the nearby-hover cue.

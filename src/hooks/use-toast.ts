@@ -1,12 +1,17 @@
 import { useState, useCallback } from "react";
+import { appendToast } from "@/lib/notifications";
 import { Toast } from "@/types/builder";
+
+let toastSequence = 0;
 
 export function useToast() {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((message: string, type: Toast["type"] = "info") => {
-    const id = Math.random().toString(36).slice(2);
-    setToasts((prev) => [...prev, { id, message, type }]);
+    const text = message.trim();
+    if (!text) return;
+    const id = `toast-${Date.now()}-${toastSequence++}`;
+    setToasts((prev) => appendToast(prev, { id, message: text, type }));
   }, []);
 
   const removeToast = useCallback((id: string) => {

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useRef, useState } from "react";
+import { CanvasDragProvider } from "@/hooks/use-canvas-drag";
+import type { ResponsiveDevice } from "@/lib/responsive";
+import { downloadPage } from "@/lib/download-page";
+import { useTheme } from "@/components/theme-provider";
+import PageFrameIcon from "@/components/icons/page-frame-icon";
+import sidebarStyles from "@/components/builder/sidebar.module.css";
 import {
   Header,
   LeftSidebar,
@@ -14,47 +20,12 @@ import { useCanvasState } from "@/hooks/use-canvas-state";
 import { usePublishState } from "@/hooks/use-publish-state";
 import { useSyncState } from "@/hooks/use-sync-state";
 import { PublishModal } from "./_components/publish-modal";
-import { ViewHtmlModal } from "./_components/view-html-modal";
 
-import { PageSettings } from "@/types/builder";
+import { CanvasElement, PageSettings } from "@/types/builder";
 
-export default function DashboardPage() {
-  const { toasts, showToast, removeToast } = useToast();
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-
-  useEffect(() => {
-    const storedTheme = localStorage.getItem("theme");
-    let activeTheme: "light" | "dark" = "light";
-    if (storedTheme === "dark" || storedTheme === "light") {
-      activeTheme = storedTheme;
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      activeTheme = prefersDark ? "dark" : "light";
-    }
-    // Set theme asynchronously to avoid synchronous cascading renders warning
-    setTimeout(() => {
-      setTheme(activeTheme);
-    }, 0);
-  }, []);
-
-  const handleThemeToggle = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-  };
-
-  useEffect(() => {
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [theme]);
-
-  // Global Page Settings State
-  const [pageSettings, setPageSettings] = useState<PageSettings>({
+const INITIAL_PAGE_SETTINGS: PageSettings = {
     seoTitle: "Alex Mercer Portfolio",
-    seoDescription: "Lead Software Architect and Developer based in San Francisco.",
+    seoDescription: "Designer and maker. Here’s a little of what I do.",
     customJs: "",
     faviconUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=80&auto=format&fit=crop",
     themePalette: {
@@ -68,15 +39,21 @@ export default function DashboardPage() {
     textColor: "#01303f",
     fontFamily: "Inter",
     widthMode: "boxed-md",
-    padding: "space-lg",
+    padding: "all space-lg",
     gap: "space-lg",
-  });
+};
 
-  const handleUpdatePageSettings = (updates: Partial<PageSettings>) => {
-    setPageSettings((prev) => ({ ...prev, ...updates }));
-  };
+export default function DashboardPage() {
+  const [responsiveDevice, setResponsiveDevice] = useState<ResponsiveDevice>("desktop");
+  const [canvasTextEdit, setCanvasTextEdit] = useState<{ id: string; caret?: number } | null>(null);
+  const textEdit = useRef<{ id: string; original: string; content: string } | null>(null);
+  const { toasts, showToast, removeToast } = useToast();
+  const { theme, toggleTheme: handleThemeToggle } = useTheme();
 
   const {
+    pageSettings,
+    setPageSettings,
+    handleUpdatePageSettings,
     activeDevice,
     setActiveDevice,
     selectedElement,
@@ -91,22 +68,29 @@ export default function DashboardPage() {
     setCanvasElements,
     history,
     historyIndex,
+    editorHistory,
+    restoreHistory,
+    historyStartLabel,
+    handleStartBlank,
     initializeHistory,
     handleUndo,
     handleRedo,
     handleJumpToHistoryStep,
     handleSelectElement,
     handleUpdateElement,
-    handleAddElement,
+    handleAddText,
+    handleEditText,
     handleDeleteElement,
     handleRenameElement,
     handleDuplicateElement,
     handleMoveElement,
     handleReorderElements,
-  } = useCanvasState(showToast, pageSettings.themePalette);
+  } = useCanvasState(INITIAL_PAGE_SETTINGS);
 
   // Sync state across storage & BroadcastChannel
   useSyncState({
+    editorHistory,
+    restoreHistory,
     canvasElements,
     setCanvasElements,
     initializeHistory,
@@ -117,19 +101,37 @@ export default function DashboardPage() {
 
   const {
     isPublishing,
-    setIsPublishing,
     publishStep,
-    setPublishStep,
-    copied,
-    setCopied,
+    closeExport,
     compiledHtml,
-    viewHtmlOpen,
-    setViewHtmlOpen,
     handlePublish,
   } = usePublishState(showToast);
 
+  const closeTools = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
+  const shouldRestoreToolsFocus = useCallback(() => !textEdit.current, []);
+  const finishTextEdit = (save: boolean) => {
+    const edit = textEdit.current;
+    if (!edit) return null;
+    textEdit.current = null;
+    setCanvasTextEdit(null);
+    if (!save || edit.original === edit.content) return null;
+    handleEditText(edit.id, edit.original, edit.content);
+    return edit;
+  };
+
+  const startTextEdit = (element: CanvasElement, caret?: number) => {
+    if (textEdit.current?.id === element.id) return;
+    finishTextEdit(true);
+    textEdit.current = { id: element.id, original: element.content, content: element.content };
+    setSelectedElement(element);
+    closeTools();
+    setCanvasTextEdit({ id: element.id, caret });
+  };
+
+  const pageTitle = pageSettings.seoTitle?.trim() || "Untitled page";
+
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
       {/* Visual Workspace Top Header */}
       <Header
         theme={theme}
@@ -137,13 +139,26 @@ export default function DashboardPage() {
         activeDevice={activeDevice}
         setActiveDevice={setActiveDevice}
         previewMode={previewMode}
-        setPreviewMode={setPreviewMode}
+        pageTitle={pageTitle}
+        toolsOpen={!previewMode && sidebarOpen}
+        setPreviewMode={(mode) => {
+          finishTextEdit(true);
+          closeTools();
+          setPreviewMode(mode);
+        }}
         onUndo={handleUndo}
         onRedo={handleRedo}
         undoDisabled={historyIndex === 0}
         redoDisabled={historyIndex === history.length - 1}
-        onPublish={() => handlePublish(canvasElements, pageSettings)}
+        onPublish={() => {
+          const edit = finishTextEdit(true);
+          const elements = edit ? canvasElements.map(element => element.id === edit.id && element.content === edit.original
+            ? { ...element, content: edit.content }
+            : element) : canvasElements;
+          handlePublish(elements, pageSettings);
+        }}
         onMenuToggle={() => setSidebarOpen(true)}
+        historyStartLabel={historyStartLabel}
         historyIndex={historyIndex}
         historyLength={history.length}
         historyList={history}
@@ -154,9 +169,9 @@ export default function DashboardPage() {
       <div className="flex flex-row flex-1 overflow-hidden relative">
         {/* Left Component Registry Sidebar (Hidden on mobile/tablet viewports) */}
         {!previewMode && (
-          <div className="hidden md:flex">
+          <div className="hidden lg:flex">
             <LeftSidebar
-              onAddElement={handleAddElement}
+              onAddText={handleAddText}
               canvasElements={canvasElements}
               selectedElementId={selectedElement?.id || null}
               onSelectElement={(id) => {
@@ -166,67 +181,83 @@ export default function DashboardPage() {
               onRenameElement={handleRenameElement}
               onDuplicateElement={handleDuplicateElement}
               onMoveElement={handleMoveElement}
+              onDeleteElement={handleDeleteElement}
             />
           </div>
         )}
 
-        {/* Center Drag & Drop Workspace Canvas */}
-        <WorkspaceCanvas
-          activeDevice={activeDevice}
-          selectedElementId={selectedElement?.id || null}
-          setSelectedElementId={(id) => {
-            const el = canvasElements.find((item) => item.id === id);
-            setSelectedElement(el || null);
-          }}
-          previewMode={previewMode}
-          canvasElements={canvasElements}
-          onSelectElement={handleSelectElement}
-          onDeleteElement={handleDeleteElement}
-          onDuplicateElement={handleDuplicateElement}
-          onMoveElement={handleMoveElement}
-          onReorderElements={handleReorderElements}
-          pageSettings={pageSettings}
-        />
+        <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${previewMode ? "" : "m-2 rounded-2xl border border-panel-border bg-panel lg:m-4"}`}>
+          {!previewMode && (
+            <div className="builder-ui flex h-10 lg:h-10.5 shrink-0 items-center gap-2 border-b border-panel-border px-3 sm:px-4">
+              <PageFrameIcon />
+              <h1 className="truncate text-sm font-semibold" title={pageTitle}>{pageTitle}</h1>
+            </div>
+          )}
+          <div className="flex min-h-0 flex-1">
+            <CanvasDragProvider layoutScope={activeDevice} elements={canvasElements} onReorder={handleReorderElements} disabled={previewMode}>
+              <WorkspaceCanvas
+                onAddText={handleAddText}
+                canvasTextEdit={canvasTextEdit}
+                onEditText={startTextEdit}
+                onTextInput={(id, content) => {
+                  if (textEdit.current?.id === id) textEdit.current.content = content;
+                }}
+                onFinishTextEdit={(id, save) => {
+                  if (textEdit.current?.id === id) finishTextEdit(save);
+                }}
+                onResponsiveDeviceChange={setResponsiveDevice}
+                activeDevice={activeDevice}
+                selectedElementId={selectedElement?.id || null}
+                setSelectedElementId={(id) => {
+                  const el = canvasElements.find((item) => item.id === id);
+                  setSelectedElement(el || null);
+                }}
+                previewMode={previewMode}
+                canvasElements={canvasElements}
+                onSelectElement={handleSelectElement}
+                onDeleteElement={handleDeleteElement}
+                onDuplicateElement={handleDuplicateElement}
+                onMoveElement={handleMoveElement}
+                pageSettings={pageSettings}
+              />
+            </CanvasDragProvider>
 
-        {/* Right Style Inspector Sidebar (Hidden on small viewports) */}
-        {!previewMode && (
-          <div className="hidden lg:flex">
-            <RightSidebar
-              activeDevice={activeDevice}
-              selectedElement={selectedElement}
-              onUpdateElement={handleUpdateElement}
-              pageSettings={pageSettings}
-              onUpdatePageSettings={handleUpdatePageSettings}
-              onShowToast={showToast}
-              onDeselect={() => setSelectedElement(null)}
-              canvasElements={canvasElements}
-            />
+            {!previewMode && (
+              <div className="hidden lg:flex">
+                <RightSidebar
+                  onStartBlank={handleStartBlank}
+                  activeDevice={activeDevice}
+                  canvasDevice={responsiveDevice}
+                  selectedElement={selectedElement}
+                  onUpdateElement={handleUpdateElement}
+                  onEditText={startTextEdit}
+                  pageSettings={pageSettings}
+                  onUpdatePageSettings={handleUpdatePageSettings}
+                  onDeselect={() => setSelectedElement(null)}
+                />
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Mobile Slide-out sidebar drawer (LeftSidebar and RightSidebar combined) */}
-        <DashboardNavbar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)}>
-          {/* Drawer tab selector */}
-          <div className="flex border-b border-panel-border shrink-0 bg-background p-sm">
+        <DashboardNavbar isOpen={!previewMode && sidebarOpen} onClose={closeTools} shouldRestoreFocus={shouldRestoreToolsFocus}>
+          <div role="group" aria-label="Editing tools sections" className={`${sidebarStyles.switcher} mx-4 mb-2 mt-3 shrink-0 grid-cols-2`}>
             <button
+              type="button"
+              aria-pressed={activeMobileDrawerTab === "blocks"}
               onClick={() => setActiveMobileDrawerTab("blocks")}
-              className={`flex-1 py-xs rounded-md text-xs font-bold transition-all duration-200 ${
-                activeMobileDrawerTab === "blocks"
-                  ? "bg-panel text-cyan-active shadow-sm"
-                  : "text-text-muted hover:text-foreground"
-              }`}
+              className={sidebarStyles.switchButton}
             >
-              Add Blocks
+              Build
             </button>
             <button
+              type="button"
+              aria-pressed={activeMobileDrawerTab === "styles"}
               onClick={() => setActiveMobileDrawerTab("styles")}
-              className={`flex-1 py-xs rounded-md text-xs font-bold transition-all duration-200 ${
-                activeMobileDrawerTab === "styles"
-                  ? "bg-panel text-cyan-active shadow-sm"
-                  : "text-text-muted hover:text-foreground"
-              }`}
+              className={sidebarStyles.switchButton}
             >
-              Inspect styles
+              Edit
             </button>
           </div>
 
@@ -235,8 +266,8 @@ export default function DashboardPage() {
             {activeMobileDrawerTab === "blocks" ? (
               <div className="flex-1 flex flex-col overflow-hidden [&>aside]:border-r-0 [&>aside]:w-full">
                 <LeftSidebar
-                  onAddElement={(elId) => {
-                    handleAddElement(elId);
+                  onAddText={() => {
+                    handleAddText();
                     setSidebarOpen(false); // Auto close drawer on insert
                   }}
                   canvasElements={canvasElements}
@@ -248,19 +279,21 @@ export default function DashboardPage() {
                   onRenameElement={handleRenameElement}
                   onDuplicateElement={handleDuplicateElement}
                   onMoveElement={handleMoveElement}
+                  onDeleteElement={handleDeleteElement}
                 />
               </div>
             ) : (
               <div className="flex-1 flex flex-col overflow-hidden [&>aside]:border-l-0 [&>aside]:w-full">
                 <RightSidebar
+                  onStartBlank={handleStartBlank}
                   activeDevice={activeDevice}
+                  canvasDevice={responsiveDevice}
                   selectedElement={selectedElement}
                   onUpdateElement={handleUpdateElement}
+                  onEditText={startTextEdit}
                   pageSettings={pageSettings}
                   onUpdatePageSettings={handleUpdatePageSettings}
-                  onShowToast={showToast}
                   onDeselect={() => setSelectedElement(null)}
-                  canvasElements={canvasElements}
                 />
               </div>
             )}
@@ -272,30 +305,8 @@ export default function DashboardPage() {
       {isPublishing && (
         <PublishModal
           publishStep={publishStep}
-          copied={copied}
-          onCopyLink={() => {
-            navigator.clipboard.writeText("https://alexmercer.aether.studio");
-            setCopied(true);
-            showToast("Copied deployment URL to clipboard!", "success");
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          onViewHtml={() => setViewHtmlOpen(true)}
-          onClose={() => {
-            setIsPublishing(false);
-            setPublishStep(0);
-          }}
-        />
-      )}
-
-      {/* View HTML Code Modal Overlay */}
-      {viewHtmlOpen && (
-        <ViewHtmlModal
-          compiledHtml={compiledHtml}
-          onCopyCode={() => {
-            navigator.clipboard.writeText(compiledHtml);
-            showToast("Copied full HTML payload to clipboard!", "success");
-          }}
-          onClose={() => setViewHtmlOpen(false)}
+          onDownload={() => downloadPage(compiledHtml, pageSettings.seoTitle)}
+          onClose={closeExport}
         />
       )}
 

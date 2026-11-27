@@ -1,111 +1,91 @@
 "use client";
 
-import React from "react";
+import { useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { ButtonHTMLAttributes, RefObject } from "react";
+import { getBlockLabel } from "@/lib/builder-labels";
 import { CanvasElement } from "@/types/builder";
 
 interface CanvasSelectionOverlayProps {
+  layoutKey?: string;
+  dragHandleProps?: ButtonHTMLAttributes<HTMLButtonElement>;
   element: CanvasElement;
-  isGridColumn: boolean;
+  anchorRef: RefObject<HTMLDivElement | null>;
   onMoveElement: (id: string, direction: "up" | "down") => void;
   onDuplicateElement: (id: string) => void;
   onDeleteElement: (id: string) => void;
   setSelectedElementId: (id: string | null) => void;
   marginDisplay: string;
   paddingDisplay: string;
-  isTopEdge?: boolean;
 }
 
 export default function CanvasSelectionOverlay({
-  element,
-  isGridColumn,
-  onMoveElement,
-  onDuplicateElement,
-  onDeleteElement,
-  setSelectedElementId,
-  marginDisplay,
-  paddingDisplay,
-  isTopEdge = false,
+  layoutKey, dragHandleProps, element, anchorRef, onMoveElement, onDuplicateElement,
+  onDeleteElement, setSelectedElementId, marginDisplay, paddingDisplay,
 }: CanvasSelectionOverlayProps) {
-  return (
-    <div
-      className={`absolute ${
-        isTopEdge ? "top-full mt-1.5 left-0 right-0" : "-top-8 left-0 right-0"
-      } flex items-center justify-between pointer-events-none z-30 select-none animate-fadeIn px-0.5`}
-    >
-      {/* Left Badge: Element Type & Margin/Padding Indicator */}
-      <div className="bg-cyan-active text-white text-[10px] font-bold rounded-md shadow-md flex items-center px-2 py-[3px] gap-1.5 border border-white/20 pointer-events-auto">
-        <span className="uppercase tracking-wide">{element.type}</span>
-        <span className="opacity-40 font-normal">|</span>
-        <span className="font-medium opacity-95">M: {marginDisplay}</span>
-        <span className="opacity-40 font-normal">•</span>
-        <span className="font-medium opacity-95">P: {paddingDisplay}</span>
-      </div>
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const toolbar = toolbarRef.current;
+    if (!anchor || !toolbar) return;
+    let frame = 0;
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const scrollArea = anchor.closest('[data-canvas-scroll]')?.getBoundingClientRect();
+      const top = Math.max(8, scrollArea?.top ?? 8);
+      const bottom = Math.min(window.innerHeight - 8, scrollArea?.bottom ?? window.innerHeight - 8);
+      const left = Math.max(0, scrollArea?.left ?? 0);
+      const right = Math.min(window.innerWidth, scrollArea?.right ?? window.innerWidth);
+      const visible = rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+      toolbar.style.visibility = visible ? "visible" : "hidden";
+      if (!visible) return;
+      const size = toolbar.getBoundingClientRect();
+      const safeTop = Math.max(8, (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) + 8);
+      let y = rect.top - size.height - 8;
+      if (y < safeTop) y = Math.max(rect.top, top) + 8;
+      toolbar.style.top = `${Math.max(safeTop, Math.min(y, window.innerHeight - size.height - 8))}px`;
+      toolbar.style.left = `${Math.max(8, Math.min(rect.right - size.width, window.innerWidth - size.width - 8))}px`;
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(position); };
+    position();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(anchor);
+    observer.observe(toolbar);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+    };
+  }, [anchorRef, element.id, layoutKey]);
 
-      {/* Right Action Toolbar */}
-      <div className="bg-cyan-active text-white text-[10px] font-bold rounded-md shadow-md flex items-center px-1 py-[3px] gap-0.5 border border-white/20 pointer-events-auto ml-auto">
-        {/* Move Up */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onMoveElement(element.id, "up");
-          }}
-          className="p-[3px] hover:bg-white/20 rounded transition-colors cursor-pointer"
-          title="Move Up"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
-          </svg>
-        </button>
-        {/* Move Down */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onMoveElement(element.id, "down");
-          }}
-          className="p-[3px] hover:bg-white/20 rounded transition-colors cursor-pointer"
-          title="Move Down"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-        {/* Duplicate */}
-        {!isGridColumn && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDuplicateElement(element.id);
-            }}
-            className="p-[3px] hover:bg-white/20 rounded transition-colors cursor-pointer"
-            title="Duplicate Element"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              <rect x="9" y="9" width="11" height="11" rx="2" ry="2" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} />
-            </svg>
-          </button>
-        )}
-        {/* Delete */}
-        {!isGridColumn && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDeleteElement(element.id);
-              setSelectedElementId(null);
-            }}
-            className="p-[3px] hover:bg-red-500 rounded transition-colors cursor-pointer"
-            title="Delete Element"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
-        )}
-      </div>
-    </div>
+  if (typeof document === "undefined") return null;
+  const buttonClass = "w-8 h-8 flex items-center justify-center shrink-0 rounded-md text-text-muted hover:bg-accent-soft hover:text-foreground";
+  return createPortal(
+    <div data-editor-controls ref={toolbarRef} role="toolbar" aria-label={`${getBlockLabel(element.type)} actions`}
+      style={{ position: "fixed", visibility: "hidden" }}
+      className="builder-ui z-(--layer-selection) flex items-center gap-xs max-w-full rounded-lg border border-panel-border bg-panel p-1 shadow-lg select-none"
+      onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
+      <span className="ml-1 rounded bg-accent-primary px-1.5 py-0.5 text-xs font-semibold text-accent-foreground" title={`Outside space: ${marginDisplay}. Inside space: ${paddingDisplay}.`}>{getBlockLabel(element.type)}</span>
+      <button type="button" {...dragHandleProps} className={`${buttonClass} cursor-grab active:cursor-grabbing`}>
+        <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">{[8,16].flatMap(x => [5,12,19].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}</svg>
+      </button>
+      <button type="button" className={buttonClass} title="Move up" aria-label="Move block up" onClick={() => onMoveElement(element.id, "up")}>
+        <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 14 6-6 6 6" /></svg>
+      </button>
+      <button type="button" className={buttonClass} title="Move down" aria-label="Move block down" onClick={() => onMoveElement(element.id, "down")}>
+        <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 10 6 6 6-6" /></svg>
+      </button>
+      <button type="button" className={buttonClass} title="Duplicate" aria-label="Duplicate block" onClick={() => onDuplicateElement(element.id)}>
+        <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V3H3v13h5" /></svg>
+      </button>
+      <span className="h-5 border-l border-panel-border mx-xs" aria-hidden="true" />
+      <button type="button" className={`${buttonClass} hover:bg-red-500/10 hover:text-red-500`} title="Delete" aria-label="Delete block"
+        onClick={() => { onDeleteElement(element.id); setSelectedElementId(null); }}>
+        <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" /></svg>
+      </button>
+    </div>, document.body
   );
 }
