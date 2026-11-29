@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { appendToast } from "@/lib/notifications";
+import { appendToast } from "./notifications";
 import { Toast } from "@/types/builder";
 
 let toastSequence = 0;

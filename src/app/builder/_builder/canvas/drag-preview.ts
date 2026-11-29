@@ -1,4 +1,4 @@
-import { getBlockLabel } from "./builder-labels";
+import { getBlockLabel } from "../state/builder-labels";
 
 const HEADER = 28;
 const PADDING = 12;

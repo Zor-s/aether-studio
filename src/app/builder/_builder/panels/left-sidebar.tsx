@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import ComponentTree from "./component-tree";
-import { TEXT_BLOCK_TYPE } from "@/lib/element-factory";
+import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 import { CanvasElement } from "@/types/builder";
-import sidebarStyles from "./sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 
 const categories = { all: "All", layout: "Layout", basic: "Content", media: "Media" } as const;
 const textDescription = "A few lines of text.";

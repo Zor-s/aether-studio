@@ -1,6 +1,6 @@
 "use client";
 
-import { consumeLayoutMotion } from "@/lib/layout-motion-snapshot";
+import { consumeLayoutMotion } from "./layout-motion-snapshot";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 

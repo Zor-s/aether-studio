@@ -9,10 +9,32 @@ The [original roadmap](plan.md) records future work such as account and project 
 ## 1. Project Directory Structure
 
 - [`src/app/`](../src/app/) contains the App Router pages. [`/builder`](../src/app/builder/page.tsx) opens the editor, [`/projects`](../src/app/projects/page.tsx) shows sample projects, `/about` is the walkthrough, and `/docs` is Builder Help.
-- [`src/components/builder/`](../src/components/builder/) contains the canvas, toolbar, Layers, and settings panels.
-- [`src/hooks/`](../src/hooks/) handles editor state, autosave and tab sync, export, and drag interactions.
+- The builder route renders [`builder-workspace.tsx`](../src/app/builder/_builder/builder-workspace.tsx), which connects the screen to the editor actions. Its [private folder](../src/app/builder/_builder/) groups the builder code by task.
+- [`src/app/projects/_components/`](../src/app/projects/_components/) contains the project cards and dialogs. [`src/components/`](../src/components/) holds shared UI, including the sidebar stylesheet used by the builder and Builder Help.
 - [`src/lib/compiler/`](../src/lib/compiler/) turns a saved page into HTML and shares style tokens with the canvas.
 - [`src/types/builder.ts`](../src/types/builder.ts) defines the page and block contracts. [`tests/`](../tests/) holds the regression suite.
+
+| Builder folder | What to look for |
+| --- | --- |
+| [`canvas/`](../src/app/builder/_builder/canvas/) | Drawing the page, typing directly on it, resizing, selecting, and dragging blocks |
+| [`panels/`](../src/app/builder/_builder/panels/) | Add Text, Layers, the settings inspector, and the mobile Tools drawer |
+| [`toolbar/`](../src/app/builder/_builder/toolbar/) | Device and Preview controls, History, the Export button, and notifications |
+| [`state/`](../src/app/builder/_builder/state/) | Sample content and settings, editor actions, block changes, and undo/redo |
+| [`persistence/`](../src/app/builder/_builder/persistence/) | Draft validation, browser storage, recovery, and cross-tab sync |
+| [`export/`](../src/app/builder/_builder/export/) | Preparing HTML, the download dialog, and saving the HTML file |
+
+### Follow a builder action
+
+Start at [`builder-workspace.tsx`](../src/app/builder/_builder/builder-workspace.tsx) to see how the screen connects to the editor. Then pick one action to follow.
+
+| What you do | Where to start | What the code changes |
+| --- | --- | --- |
+| Click **Add Text** | [`left-sidebar.tsx`](../src/app/builder/_builder/panels/left-sidebar.tsx) | The button asks the editor to add a paragraph to the page's list. |
+| Double-click a paragraph and type | [`canvas-element-renderer.tsx`](../src/app/builder/_builder/canvas/canvas-element-renderer.tsx) | The paragraph opens [`inline-text-editor.tsx`](../src/app/builder/_builder/canvas/inline-text-editor.tsx). The typing box updates with each keystroke, and clicking away records one edit. |
+| Drag a paragraph | [`use-canvas-drag.tsx`](../src/app/builder/_builder/canvas/use-canvas-drag.tsx) | The screen shows a temporary position while you drag. A valid drop changes the order in the page's list. |
+| Change a paragraph's text size | [`style-inspector-tab.tsx`](../src/app/builder/_builder/panels/right-sidebar/style-inspector-tab.tsx) | The settings panel updates the selected paragraph's style, and the canvas draws it at the new size. |
+
+These actions go through [`use-canvas-state.ts`](../src/app/builder/_builder/state/use-canvas-state.ts) to [`editor-history.ts`](../src/app/builder/_builder/state/editor-history.ts), which updates the page and keeps the previous version for Undo. [`workspace-canvas.tsx`](../src/app/builder/_builder/canvas/workspace-canvas.tsx) draws the current version, and [`use-sync-state.ts`](../src/app/builder/_builder/persistence/use-sync-state.ts) saves the draft and recent history in the browser.
 
 ---
 
@@ -35,7 +57,7 @@ The [original roadmap](plan.md) records future work such as account and project 
 ### B. Local-First State & Synchronization
 - **Canvas Debouncing**: Debounce canvas state writes to `localStorage` at 100ms on the main thread to ensure smooth drag-and-drop frames.
 - **Draft storage.** The builder uses one draft per browser profile and site origin. The `aether_canvas_sync` broadcast channel shares saved versions between tabs. Pending writes flush on page hide, hidden visibility, and unmount.
-- **Undo/Redo & Time-Travel Engine**: `src/lib/editor-history.ts` is a pure reducer owning block snapshots, page settings, selection IDs, and history position as one atomic state. Actions operate on the latest state, including repeated shortcuts before a render. Equal patches, missing targets, invalid jumps, and movement boundaries add no entries. Continuous edits to the same text/color field coalesce within 750ms; discrete structural/layout changes remain separate, and undo/redo or selection changes end grouping. A new edit after undo discards the abandoned redo branch. In-session retention is uncapped, with unchanged blocks shared by reference; persistence saves at most 10 states. Page settings travel with blocks through undo/redo. Hydration and incoming external snapshots use `initializeHistory(elements, settings)` to reset the baseline atomically; equal restores preserve existing local history. Recent history survives refresh/reopening; changed external edits intentionally establish a fresh local baseline to avoid undoing another tab's changes.
+- **Undo/Redo & Time-Travel Engine**: `state/editor-history.ts` is a pure reducer owning block snapshots, page settings, selection IDs, and history position as one atomic state. Actions operate on the latest state, including repeated shortcuts before a render. Equal patches, missing targets, invalid jumps, and movement boundaries add no entries. Continuous edits to the same text/color field coalesce within 750ms; discrete structural/layout changes remain separate, and undo/redo or selection changes end grouping. A new edit after undo discards the abandoned redo branch. In-session retention is uncapped, with unchanged blocks shared by reference; persistence saves at most 10 states. Page settings travel with blocks through undo/redo. Hydration and incoming external snapshots use `initializeHistory(elements, settings)` to reset the baseline atomically; equal restores preserve existing local history. Recent history survives refresh/reopening; changed external edits intentionally establish a fresh local baseline to avoid undoing another tab's changes.
 - **History Menu & Notifications**: `history-menu.tsx` portals its menu to `document.body` above the canvas, positions it within the viewport, and handles outside clicks, Escape, and keyboard navigation. Labels use shared equality checks and ID maps, and are computed only while open. Undo, redo, and history jumps produce no toasts. Other notifications deduplicate by message/type and retain at most three visible items, with cleaned-up dismiss timers. Success/info use polite status announcements; warnings use alerts.
 - **Sync Loop Prevention**: `use-sync-state.ts` keeps stable subscriptions and records received snapshots before applying them. Initial defaults and inbound snapshots are never echoed as fresh local edits. Local version reservation happens immediately; serialization, local storage, and broadcasts run after a 100ms debounce. Invalid/stale messages, unavailable BroadcastChannel, and restricted local storage are guarded. Cross-tab history resets occur once per accepted changed snapshot. Versions compare `(timestamp, sourceId)` so edits in the same millisecond converge deterministically. Per-tab source IDs are created on mount and stored alongside `aether_canvas_timestamp` as `aether_canvas_source_id`. Legacy messages without a source ID remain supported. An accepted winning draft repairs older shared storage using its original version, without rebroadcasting.
 - **Device styles.** The canvas resolves `mobile` and `tablet` overrides for the measured preview width. The compiler emits media queries targeting element IDs for Preview and export.
@@ -62,9 +84,9 @@ Aether Studio pairs familiar interaction patterns with its own visual design. Se
 
 Text is the first example. A single click selects the block. Double-click uses the browser’s hit-tested text position to place the caret in the plain-text editor. Enter on a focused block and the selected block’s Edit text on canvas action also open it. While typing, the workspace suppresses block highlights and the renderer hides move controls. An inline session keeps draft text local until it is committed as one undoable change. Escape cancels and returns focus to the selected block. A stale session cannot overwrite newer text.
 
-`src/lib/builder-labels.ts` is the source of friendly editor names; stored `CanvasElement.type` values remain unchanged. The desktop and mobile galleries retain their card layout, search, and filters. Text is the sole card under All and Content. Selecting Text in the gallery or through the blank canvas Add block menu uses the same action. The factory creates a root `paragraph` block. Inspector `visual-choice.tsx` provides labeled, pressed-state visual choices without changing style keys or values.
+`state/builder-labels.ts` is the source of friendly editor names; stored `CanvasElement.type` values remain unchanged. The desktop and mobile galleries retain their card layout, search, and filters. Text is the sole card under All and Content. Selecting Text in the gallery or through the blank canvas Add block menu uses the same action. The factory creates a root `paragraph` block. Inspector `visual-choice.tsx` provides labeled, pressed-state visual choices without changing style keys or values.
 
-`usePublishState` reports that the HTML is ready after server or local compilation succeeds. `PublishModal` shows the **Download page** action, and [`download-page.ts`](../src/lib/download-page.ts) saves the file through a temporary Blob URL. Closing an export or starting a newer request invalidates older asynchronous results.
+`usePublishState` reports that the HTML is ready after server or local compilation succeeds. `PublishModal` shows the **Download page** action, and [`download-page.ts`](../src/app/builder/_builder/export/download-page.ts) saves the file through a temporary Blob URL. Closing an export or starting a newer request invalidates older asynchronous results.
 
 The desktop inspector and mobile Tools drawer use the same page and block panels. The page panel shows Defaults and Layout, a Page details disclosure, and separate Page actions. Text shows Typography immediately, followed by independent Spacing and Border disclosures. The panel reuses existing settings controls and anchored popups, while its header identifies the selection and gives access to inline editing and Page settings.
 
@@ -95,11 +117,11 @@ Keep the authored spacing, typography, border, and layout tokens shared between 
 
 ### 3. Shared UI Sub-components via Colocation
 Reusable UI patterns that appear in more than one component **must** be extracted to a shared sub-component rather than copy-pasted:
-- [`FontPicker`](../src/components/builder/right-sidebar/font-picker.tsx) gives Page settings and Text typography the same searchable list and dropdown behavior.
-- Page-specific modals live by their routes. The builder owns the export state and passes it to [`PublishModal`](../src/app/builder/_components/publish-modal.tsx).
+- [`FontPicker`](../src/app/builder/_builder/panels/right-sidebar/font-picker.tsx) gives Page settings and Text typography the same searchable list and dropdown behavior.
+- Page-specific modals live by their routes. The builder owns the export state and passes it to [`PublishModal`](../src/app/builder/_builder/export/publish-modal.tsx).
 
 ### 4. Hook State Helpers
-Use [`useCanvasState`](../src/hooks/use-canvas-state.ts) to dispatch editor actions. The [history reducer](../src/lib/editor-history.ts) restores selection along with the page and blocks during history navigation.
+Use [`useCanvasState`](../src/app/builder/_builder/state/use-canvas-state.ts) to dispatch editor actions. The [history reducer](../src/app/builder/_builder/state/editor-history.ts) restores selection along with the page and blocks during history navigation.
 
 ### 5. Deterministic Text Style Compilation
 
@@ -232,7 +254,7 @@ Tests cover uncapped live history, the capped recovery window, refresh before de
 
 ### Consistent Saved History Names
 
-`src/lib/history-label.ts` is shared by HistoryMenu and persistence. Before trimming a recovery window, persistence derives the first retained entry’s action name from its preceding snapshot and stores it as `startLabel`. Refresh and repeated trimming preserve names such as **Edit text** or **Add text**. Older records without the original name display **Edit page** and retain their history position.
+`state/history-label.ts` is shared by HistoryMenu and persistence. Before trimming a recovery window, persistence derives the first retained entry’s action name from its preceding snapshot and stores it as `startLabel`. Refresh and repeated trimming preserve names such as **Edit text** or **Add text**. Older records without the original name display **Edit page** and retain their history position.
 
 
 ## Drag Card and Single Destination Marker

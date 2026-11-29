@@ -1,6 +1,6 @@
-import { isRecord, readElements, readSettings } from "@/lib/draft-validation";
-import { HISTORY_STORAGE_KEY, parseHistoryRecord, makeHistoryRecord } from "@/lib/history-persistence";
-import type { EditorHistory } from "@/lib/editor-history";
+import { isRecord, readElements, readSettings } from "./draft-validation";
+import { HISTORY_STORAGE_KEY, parseHistoryRecord, makeHistoryRecord } from "./history-persistence";
+import type { EditorHistory } from "../state/editor-history";
 import { useEffect, useRef } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
 

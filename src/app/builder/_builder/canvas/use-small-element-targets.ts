@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import type { MouseEvent, PointerEvent, RefObject } from "react";
-import { findSmallTarget, isSmallTarget } from "@/lib/small-element-target";
+import { findSmallTarget, isSmallTarget } from "./small-element-target";
 import { useCanvasClickSuppressed, useCanvasPointerDrag } from "./use-canvas-drag";
 
 /** Give small blocks extra pointer tolerance without changing their visible bounds. */

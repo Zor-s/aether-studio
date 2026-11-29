@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
-const {findSmallTarget,isSmallTarget,getSmallTargetRect}=load('src/lib/small-element-target.ts');
+const {findSmallTarget,isSmallTarget,getSmallTargetRect}=load('src/app/builder/_builder/canvas/small-element-target.ts');
 const target=(value,left,top,width,height,depth=1)=>({value,rect:{left,top,width,height},depth});
 test('a horizontal divider gains vertical tolerance without expanding its width',()=>{
  const line=target('line',100,100,400,1);

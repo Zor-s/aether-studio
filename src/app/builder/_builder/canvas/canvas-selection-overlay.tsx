@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ButtonHTMLAttributes, RefObject } from "react";
-import { getBlockLabel } from "@/lib/builder-labels";
+import { getBlockLabel } from "../state/builder-labels";
 import { CanvasElement } from "@/types/builder";
 
 interface CanvasSelectionOverlayProps {

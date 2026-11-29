@@ -1,5 +1,5 @@
 import type { CanvasElement, PageSettings } from "@/types/builder";
-import { TEXT_BLOCK_TYPE } from "./element-factory";
+import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

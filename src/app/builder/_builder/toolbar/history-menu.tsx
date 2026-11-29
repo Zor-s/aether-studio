@@ -2,8 +2,8 @@
 
 import React, { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getHistoryActionLabel } from "@/lib/history-label";
-export { getHistoryActionLabel } from "@/lib/history-label";
+import { getHistoryActionLabel } from "../state/history-label";
+export { getHistoryActionLabel } from "../state/history-label";
 import { CanvasElement } from "@/types/builder";
 
 

@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
-const {makeHistoryRecord,parseHistoryRecord}=load('src/lib/history-persistence.ts');
-const {createEditorHistory,editorHistoryReducer:reduce}=load('src/lib/editor-history.ts');
+const {makeHistoryRecord,parseHistoryRecord}=load('src/app/builder/_builder/persistence/history-persistence.ts');
+const {createEditorHistory,editorHistoryReducer:reduce}=load('src/app/builder/_builder/state/editor-history.ts');
 const settings={seoTitle:'Page',seoDescription:'',customJs:'',faviconUrl:'',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
 const element=i=>({id:'text',type:'paragraph',content:String(i),category:'basic',styles:{}});
 const build=()=>{let h=createEditorHistory({elements:[element(0)],settings});for(let i=1;i<=20;i++)h=reduce(h,{type:'update',id:'text',updates:{content:String(i)},time:i*1000});return h;};
@@ -68,7 +68,7 @@ test('older history keeps Text in page order and skips entries that only edit re
 });
 
 test('draft recovery keeps Text under missing or cyclic parents and preserves an empty draft', () => {
-  const { readElements } = load('src/lib/draft-validation.ts');
+  const { readElements } = load('src/app/builder/_builder/persistence/draft-validation.ts');
   const orphan = { ...element('Orphan'), id: 'orphan', parentId: 'missing' };
   const cyclicText = { ...element('Cycle'), id: 'cycle', parentId: 'layout' };
   const layout = { ...element(''), id: 'layout', parentId: 'cycle', category: 'layout', type: 'container' };

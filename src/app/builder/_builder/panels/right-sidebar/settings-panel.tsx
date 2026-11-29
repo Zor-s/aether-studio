@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import sidebarStyles from "../sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 
 export default function SettingsPanel({ children }: { children: ReactNode }) {
   return <div className={`${sidebarStyles.scrollArea} min-w-0 flex-1 pb-4`}>{children}</div>;

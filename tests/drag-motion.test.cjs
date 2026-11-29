@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const load = require('./helpers/load-ts.cjs');
-const { canReorderSiblings, dropCanvasBlock, getCanvasMoveRules, getDropPlacement, reorderSiblingElements } = load('src/lib/drag-utils.ts');
+const { canReorderSiblings, dropCanvasBlock, getCanvasMoveRules, getDropPlacement, reorderSiblingElements } = load('src/app/builder/_builder/state/drag-utils.ts');
 const block = (id, parentId) => ({ id, parentId, type:'paragraph',category:'basic',content:id,styles:{} });
 const ids = elements => elements.map(element => element.id);
 
@@ -57,7 +57,7 @@ function motionHarness() {
   const element={parentElement:parent,point:{left:0,top:100},getBoundingClientRect(){return this.point;},closest:()=>null,animate(frames,options){const animation={frames,options,canceled:false,cancel(){this.canceled=true;},finished:Promise.resolve()};animations.push(animation);return animation;}};
   const media={matches:false,addEventListener(){},removeEventListener(){}};
   const react={useRef:value=>{const i=cursor++;return slots[i]??(slots[i]={current:value});},useLayoutEffect:(fn,deps)=>{const i=cursor++;const old=slots[i];if(!old||deps.some((dep,n)=>dep!==old.deps[n]))pending.push(()=>{old?.cleanup?.();slots[i]={deps,cleanup:fn()};});}};
-  const {useLayoutMotion}=sourceModule('src/hooks/use-layout-motion.ts',{react,'@/lib/layout-motion-snapshot':{consumeLayoutMotion:()=>{const point=captured;captured=undefined;return point;}}},{window:{matchMedia:()=>media},getComputedStyle:()=>({translate:'none'}),ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
+  const {useLayoutMotion}=sourceModule('src/app/builder/_builder/canvas/use-layout-motion.ts',{react,'./layout-motion-snapshot':{consumeLayoutMotion:()=>{const point=captured;captured=undefined;return point;}}},{window:{matchMedia:()=>media},getComputedStyle:()=>({translate:'none'}),ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
   const ref={current:element};
   const render=(key,options={})=>{cursor=0;pending=[];useLayoutMotion({ref,id:'a',layoutKey:key,...options});pending.forEach(fn=>fn());};
   return {element,parent,media,animations,render,capture:point=>{captured=point;},unmount:()=>slots.forEach(slot=>slot.cleanup?.())};
@@ -91,7 +91,7 @@ function providerHarness(initialElements) {
   let hit=null;
   const node={};
   const env={window:{addEventListener(){},removeEventListener(){}},Date,queueMicrotask:fn=>microtasks.push(fn),setTimeout:fn=>{timers.set(++version,fn);return version;},clearTimeout:id=>timers.delete(id)};
-  const api=sourceModule('src/hooks/use-canvas-drag.tsx',{react,'react-dom':{flushSync:fn=>fn()},'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'@/lib/drag-utils':{dropCanvasBlock,getCanvasMoveRules,reorderSiblingElements},'@/lib/layout-motion-snapshot':{captureLayoutMotion:()=>{}},'@/lib/drag-geometry':{captureDragGeometry:()=>({axis:'vertical',resolve:()=>hit})},'@/lib/pointer-drag':{startPointerDrag:(event,source,callbacks)=>{gesture=callbacks;return()=>{}}}},env);
+  const api=sourceModule('src/app/builder/_builder/canvas/use-canvas-drag.tsx',{react,'react-dom':{flushSync:fn=>fn()},'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'../state/drag-utils':{dropCanvasBlock,getCanvasMoveRules,reorderSiblingElements},'./layout-motion-snapshot':{captureLayoutMotion:()=>{}},'./drag-geometry':{captureDragGeometry:()=>({axis:'vertical',resolve:()=>hit})},'./pointer-drag':{startPointerDrag:(event,source,callbacks)=>{gesture=callbacks;return()=>{}}}},env);
   let props={elements:initialElements,onReorder:(...args)=>calls.push(args),children:null};
   const render=patch=>{props={...props,...patch};cursor=0;effects.length=0;const rendered=api.CanvasDragProvider(props);currentValue=rendered.props.value;effects.splice(0).forEach(fn=>fn());};
   const hook=id=>api.useCanvasDrag({element:props.elements.find(el=>el.id===id)||block(id),anchorRef:{current:node}});

@@ -1,6 +1,6 @@
-import { getHistoryActionLabel } from "./history-label";
-import { PERSISTED_HISTORY_LIMIT, type EditorHistory, type EditorSnapshot } from "./editor-history";
-import { valuesEqual } from "./value-equality";
+import { getHistoryActionLabel } from "../state/history-label";
+import { PERSISTED_HISTORY_LIMIT, type EditorHistory, type EditorSnapshot } from "../state/editor-history";
+import { valuesEqual } from "../state/value-equality";
 import { isRecord, readElements, readSettings } from "./draft-validation";
 import type { PageSettings } from "@/types/builder";
 

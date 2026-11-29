@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const load = require('./helpers/load-ts.cjs');
-const {findDragSlot} = load('src/lib/drag-collision.ts');
+const {findDragSlot} = load('src/app/builder/_builder/canvas/drag-collision.ts');
 const rect=(id,left,top,width=200,height=40)=>({id,left,top,width,height});
 const vertical=[rect('a',0,0),rect('b',0,80),rect('c',0,160,100,120)];
 test('gaps and blank aligned space resolve to stable insertion slots',()=>{
@@ -30,7 +30,7 @@ test('captured geometry survives live layout movement and tracks scroll without 
   const parent={children:[a,b],getBoundingClientRect:()=>({left:0,top:0,right:200,bottom:120})};
   a.parentElement=parent;a.closest=()=>viewport;
   const exports={};
-  const code=ts.transpileModule(fs.readFileSync('src/lib/drag-geometry.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const code=ts.transpileModule(fs.readFileSync('src/app/builder/_builder/canvas/drag-geometry.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   vm.runInNewContext(code,{exports,require:()=>({findDragSlot}),HTMLElement:Node,getComputedStyle:n=>n===parent?{display:'flex',flexDirection:'column'}:{translate:'none'}});
   const geometry=exports.captureDragGeometry(a);
   assert.equal(geometry.axis,'vertical');
@@ -45,8 +45,8 @@ test('captured geometry survives live layout movement and tracks scroll without 
 });
 
 test('a drag finds the exact column, the edge of an occupied slot, or a page insertion', () => {
-  const { findCanvasDrop } = load('src/lib/drag-collision.ts');
-  const { getCanvasMoveRules } = load('src/lib/drag-utils.ts');
+  const { findCanvasDrop } = load('src/app/builder/_builder/canvas/drag-collision.ts');
+  const { getCanvasMoveRules } = load('src/app/builder/_builder/state/drag-utils.ts');
   const shapes = [
     { ...rect('content', 155, 210, 100, 30), parentId: 'right', type: 'paragraph', depth: 3, axis: 'vertical' },
     { ...rect('left', 0, 180, 120, 100), parentId: 'grid', type: 'container', depth: 2, axis: 'horizontal' },

@@ -8,9 +8,9 @@ import {
   getResolvedStyles,
 } from "@/lib/compiler/style-utils";
 import { getBlockMarginStyles, getBlockPaddingCSS, getSpacingValues, readExplicitSpacing, formatSpacingDisplay, fillsBlockWidth } from "@/lib/spacing";
-import { TEXT_BLOCK_TYPE } from "@/lib/element-factory";
-import { useCanvasDrag } from "@/hooks/use-canvas-drag";
-import { useLayoutMotion } from "@/hooks/use-layout-motion";
+import { TEXT_BLOCK_TYPE } from "../state/element-factory";
+import { useCanvasDrag } from "./use-canvas-drag";
+import { useLayoutMotion } from "./use-layout-motion";
 import CanvasSelectionOverlay from "./canvas-selection-overlay";
 import InlineTextEditor from "./inline-text-editor";
 

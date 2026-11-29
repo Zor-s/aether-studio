@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { allSides, SPACING_SIDES, type SpacingSides } from "@/lib/spacing";
-import sidebarStyles from "@/components/builder/sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 import CustomSelect from "../custom-select";
 
 export const SPACING_OPTIONS = [

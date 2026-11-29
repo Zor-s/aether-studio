@@ -133,7 +133,7 @@ test('editing a structural choice from Phone updates all sizes and removes only 
 });
 
 test('starter and new text blocks follow page colors while saved block colors still override them', () => {
-  const { INITIAL_ELEMENTS, createTextElement } = load('src/lib/element-factory.ts');
+  const { INITIAL_ELEMENTS, createTextElement } = load('src/app/builder/_builder/state/element-factory.ts');
   const { getInheritedTypography, getStyleProps } = load('src/lib/compiler/style-utils.ts');
   const page = { ...settings, textColor: '#6a1957', fontFamily: 'Lora' };
   const textBlocks = [...INITIAL_ELEMENTS, createTextElement()];
@@ -149,7 +149,7 @@ test('starter and new text blocks follow page colors while saved block colors st
 });
 
 test('starter and new text blocks use page spacing by default', () => {
-  const { INITIAL_ELEMENTS, createTextElement } = load('src/lib/element-factory.ts');
+  const { INITIAL_ELEMENTS, createTextElement } = load('src/app/builder/_builder/state/element-factory.ts');
   const { getSpacingValues } = load('src/lib/spacing.ts');
   const textBlocks = [...INITIAL_ELEMENTS, createTextElement()];
   const zeroSides = Array(4).fill('space-none');
@@ -260,7 +260,7 @@ test('full-width pages with zero edge space reserve no empty scrollbar track', (
 
 test('linked and individual spacing persist, including legacy asymmetric page padding', () => {
   const { allSides, getPagePaddingCSS, getSpacingValues, hasPageSidePadding, readExplicitSpacing } = load('src/lib/spacing.ts');
-  const { readSettings } = load('src/lib/draft-validation.ts');
+  const { readSettings } = load('src/app/builder/_builder/persistence/draft-validation.ts');
   const legacy = getSpacingValues('space-2xl', 'page');
   assert.deepEqual(legacy, { mode: 'sides', sides: ['space-3xl', 'space-2xl', 'space-3xl', 'space-2xl'] });
   assert.equal(getPagePaddingCSS('space-2xl'), '4rem 3rem');

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { getBlockLabel } from "@/lib/builder-labels";
+import { getBlockLabel } from "../state/builder-labels";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import BlockIcon from "@/components/icons/block-icon";
 import DirectionArrow from "@/components/icons/direction-arrow";
@@ -10,7 +10,7 @@ import PageSettingsTab from "./right-sidebar/page-settings-tab";
 import StyleInspectorTab from "./right-sidebar/style-inspector-tab";
 import ContentInspectorTab from "./right-sidebar/content-inspector-tab";
 import type { ResponsiveDevice } from "@/lib/responsive";
-import sidebarStyles from "./sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 
 const ALL_FONTS_STYLESHEET =
   "https://fonts.googleapis.com/css2?family=Inter&family=Roboto&family=Open+Sans&family=Montserrat&family=Lato&family=Poppins&family=Oswald&family=Raleway&family=Nunito&family=Georgia&family=Playfair+Display&family=Lora&family=Merriweather&family=PT+Sans&family=Rubik&family=Ubuntu&family=Outfit&family=Syne&family=Cormorant+Garamond&family=Cabin&family=Archivo&family=Roboto+Mono&family=Source+Code+Pro&family=Courier+Prime&family=Space+Grotesk&display=swap";

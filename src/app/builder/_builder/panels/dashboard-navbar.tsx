@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import sidebarStyles from "./sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 
 interface DashboardNavbarProps {
   isOpen: boolean;

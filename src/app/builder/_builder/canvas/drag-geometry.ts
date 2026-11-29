@@ -1,5 +1,5 @@
 import { findCanvasDrop, findDragSlot, type CanvasDragRect } from "./drag-collision";
-import type { CanvasDrop, DropAxis, getCanvasMoveRules } from "./drag-utils";
+import type { CanvasDrop, DropAxis, getCanvasMoveRules } from "../state/drag-utils";
 
 function readAxis(parent: HTMLElement): DropAxis {
   const style = getComputedStyle(parent);

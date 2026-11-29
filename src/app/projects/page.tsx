@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import SiteHeader from "@/components/site-header";
-import { ProjectCard } from "@/components/builder";
-import type { Project } from "@/components/builder/project-card";
+import ProjectCard, { type Project } from "./_components/project-card";
 import { DomainSettingsModal } from "./_components/domain-settings-modal";
 import { AnalyticsModal } from "./_components/analytics-modal";
 

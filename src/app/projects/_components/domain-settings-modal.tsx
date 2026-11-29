@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { Project } from "@/components/builder/project-card";
+import type { Project } from "./project-card";
 
 interface DomainSettingsModalProps {
   project: Project;

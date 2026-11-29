@@ -1,9 +1,9 @@
-import type { CanvasDropPlacement } from "@/lib/drag-utils";
+import type { CanvasDropPlacement } from "./drag-utils";
 import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
-import { INITIAL_ELEMENTS, createTextElement } from "@/lib/element-factory";
-import { createElementId } from "@/lib/element-id";
-import { createEditorHistory, editorHistoryReducer } from "@/lib/editor-history";
+import { INITIAL_ELEMENTS, createTextElement } from "./element-factory";
+import { createElementId } from "./element-id";
+import { createEditorHistory, editorHistoryReducer } from "./editor-history";
 
 export function useCanvasState(initialSettings: PageSettings) {
   const [activeDevice, setActiveDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
@@ -16,7 +16,7 @@ export function useCanvasState(initialSettings: PageSettings) {
   const history = useMemo(() => editor.entries.map(entry => entry.elements), [editor.entries]);
 
   const setSelectedElement = useCallback((element: CanvasElement | null) => dispatch({ type: "select", id: element?.id ?? null }), []);
-  const restoreHistory = useCallback((history: import("@/lib/editor-history").EditorHistory) => dispatch({ type: "restore-history", history }), []);
+  const restoreHistory = useCallback((history: import("./editor-history").EditorHistory) => dispatch({ type: "restore-history", history }), []);
   const initializeHistory = useCallback((elements: CanvasElement[], settings?: PageSettings) => dispatch({ type: "restore", elements, settings }), []);
   const setCanvasElements = useCallback((elements: CanvasElement[]) => dispatch({ type: "restore", elements }), []);
   const setPageSettings = useCallback((settings: PageSettings) => dispatch({ type: "restore", settings }), []);

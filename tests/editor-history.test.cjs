@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const load = require('./helpers/load-ts.cjs');
-const { createEditorHistory, editorHistoryReducer: reduce } = load('src/lib/editor-history.ts');
-const { getHistoryActionLabel } = load('src/components/builder/history-menu.tsx');
-const { appendToast, MAX_VISIBLE_TOASTS } = load('src/lib/notifications.ts');
-const { createTextElement } = load('src/lib/element-factory.ts');
+const { createEditorHistory, editorHistoryReducer: reduce } = load('src/app/builder/_builder/state/editor-history.ts');
+const { getHistoryActionLabel } = load('src/app/builder/_builder/toolbar/history-menu.tsx');
+const { appendToast, MAX_VISIBLE_TOASTS } = load('src/app/builder/_builder/toolbar/notifications.ts');
+const { createTextElement } = load('src/app/builder/_builder/state/element-factory.ts');
 const block = (id, type='paragraph') => ({ id, type, category:'basic', content:id, styles:{} });
 const settings = {seoTitle:'Page',seoDescription:'Description',customJs:'',faviconUrl:'',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
 const start = () => createEditorHistory({elements:[block('a')],settings});
@@ -111,7 +111,7 @@ test('deleting a grid column removes its subtree, keeps its sibling and grid, an
 test('layers expose delete actions for all text blocks without hovering', () => {
   const React=require('react');
   const {renderToStaticMarkup}=require('react-dom/server');
-  const ComponentTree=load('src/components/builder/component-tree.tsx').default;
+  const ComponentTree=load('src/app/builder/_builder/panels/component-tree.tsx').default;
   const elements = [block('First text'), block('Second text'), block('Third text'), block('Fourth text')];
   const html=renderToStaticMarkup(React.createElement(ComponentTree,{canvasElements:elements,selectedElementId:null,onSelectElement(){},onRenameElement(){},onDuplicateElement(){},onMoveElement(){},onDeleteElement(){}}));
   for(const name of ['First text','Second text','Third text','Fourth text']) assert.ok(html.includes(`aria-label="Delete ${name}"`));
@@ -120,7 +120,7 @@ test('layers expose delete actions for all text blocks without hovering', () => 
 });
 
 test('fresh pages retain the focused starter template and restored drafts have an honest label', () => {
-  const { INITIAL_ELEMENTS } = load('src/lib/element-factory.ts');
+  const { INITIAL_ELEMENTS } = load('src/app/builder/_builder/state/element-factory.ts');
   assert.deepEqual(INITIAL_ELEMENTS.map(el=>el.type),['paragraph']);
   assert.ok(INITIAL_ELEMENTS.every(el=>!el.parentId));
   let state=createEditorHistory({elements:INITIAL_ELEMENTS,settings});
@@ -150,7 +150,7 @@ test('Start blank is atomic, undoable, redoable, and an equivalent blank reset i
 });
 
 test('cross-layout drops move whole subtrees as one undoable change and preserve column structure', () => {
-  const { dropCanvasBlock } = load('src/lib/drag-utils.ts');
+  const { dropCanvasBlock } = load('src/app/builder/_builder/state/drag-utils.ts');
   const shape = (id, type, parentId) => ({ id, type, parentId, styles: {}, content: id });
   const source = shape('group', 'container');
   const nested = shape('quote', 'blockquote', source.id);

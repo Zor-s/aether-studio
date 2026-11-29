@@ -1,4 +1,4 @@
-import { getDropPlacement, type CanvasDrop, type DropAxis, type DropPlacement } from "./drag-utils";
+import { getDropPlacement, type CanvasDrop, type DropAxis, type DropPlacement } from "../state/drag-utils";
 
 export interface DragRect { id: string; left: number; top: number; width: number; height: number }
 interface Point { x: number; y: number }

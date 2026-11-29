@@ -4,11 +4,11 @@ import { flushSync } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, PointerEvent, ReactNode, RefObject } from "react";
 import type { CanvasElement } from "@/types/builder";
-import { dropCanvasBlock, getCanvasMoveRules, reorderSiblingElements } from "@/lib/drag-utils";
-import type { CanvasDropPlacement, DropAxis } from "@/lib/drag-utils";
-import { captureDragGeometry } from "@/lib/drag-geometry";
-import { captureLayoutMotion } from "@/lib/layout-motion-snapshot";
-import { startPointerDrag } from "@/lib/pointer-drag";
+import { dropCanvasBlock, getCanvasMoveRules, reorderSiblingElements } from "../state/drag-utils";
+import type { CanvasDropPlacement, DropAxis } from "../state/drag-utils";
+import { captureDragGeometry } from "./drag-geometry";
+import { captureLayoutMotion } from "./layout-motion-snapshot";
+import { startPointerDrag } from "./pointer-drag";
 
 interface DragSession { sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean }
 interface CanvasDragContextValue {

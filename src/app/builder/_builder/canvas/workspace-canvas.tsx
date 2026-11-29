@@ -11,8 +11,8 @@ import {
   SPACE_MAP,
 } from "@/lib/compiler/style-maps";
 import { getPagePaddingCSS } from "@/lib/spacing";
-import { useCanvasDragActive, useCanvasDragPreview } from "@/hooks/use-canvas-drag";
-import { useSmallElementTargets } from "@/hooks/use-small-element-targets";
+import { useCanvasDragActive, useCanvasDragPreview } from "./use-canvas-drag";
+import { useSmallElementTargets } from "./use-small-element-targets";
 import EmptyLayout from "./empty-layout";
 import CanvasElementRenderer from "./canvas-element-renderer";
 import CanvasDeviceResizer from "./canvas-device-resizer";

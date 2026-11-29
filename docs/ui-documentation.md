@@ -187,32 +187,25 @@ Tablet and Phone frame edges provide pointer resize handles with a live width la
 
 ## 4. Components UI Inventory (Workspace Outline)
 
-To structure our React components before adding active data models or database connections, we split the UI into clear modules:
+The builder's interactive UI starts in `src/app/builder/_builder/builder-workspace.tsx`.
 
 ```
-src/
-├── components/
-│   ├── builder/
-│   │   ├── header.tsx              # Project exit, draft title, viewport, history, and export
-│   │   ├── left-sidebar.tsx        # Add text and Layers panels
-│   │   ├── component-tree.tsx      # Accessible Text layer list and actions
-│   │   ├── right-sidebar.tsx       # Switches between page and Text settings
-│   │   ├── right-sidebar/          # Inspector controls and sections
-│   │   │   ├── custom-select.tsx   # Dropdown menu wrapper
-│   │   │   ├── color-picker.tsx    # Custom HSV portal-based color picker
-│   │   │   ├── page-settings-tab.tsx  # Page style, layout, and details
-│   │   │   ├── style-inspector-tab.tsx # Text spacing, typography, and border controls
-│   │   │   └── content-inspector-tab.tsx # Edit text on canvas action
-│   │   ├── project-card.tsx        # Sample project card
-│   │   └── dashboard-navbar.tsx    # Mobile-responsive slide-out sheet drawer
-├── hooks/                          # Modular state hooks
-│   ├── use-canvas-state.ts         # Handles undo/redo, element CRUD, and shortcut keyboard listeners
-│   ├── use-sync-state.ts           # Handles local storage debounced autosave and tab BroadcastChannel syncing
-│   ├── use-publish-state.ts        # Prepares HTML for export
-│   └── use-toast.ts                # Handles toast alert states
-└── types/
-    └── builder.ts                  # Shared types contracts (CanvasElement, PageSettings, Toast)
+src/app/builder/_builder/
+├── builder-workspace.tsx          # Connects editor actions to the screen
+├── canvas/                       # Page frame, Text, typing, selection, and drag controls
+├── panels/
+│   ├── left-sidebar.tsx           # Add Text and Layers
+│   ├── component-tree.tsx         # Text layer rows and actions
+│   ├── right-sidebar.tsx          # Page and Text settings panels
+│   ├── right-sidebar/             # Inspector sections, dropdowns, and color pickers
+│   └── dashboard-navbar.tsx       # Mobile Tools drawer
+├── toolbar/                      # Header, device controls, history, and notifications
+├── state/                        # Document changes and undo/redo
+├── persistence/                  # Draft saving, recovery, and tab sync
+└── export/                       # HTML preparation and download dialog
 ```
+
+The sample project card and project dialogs live in `src/app/projects/_components/`.
 
 ### A. Consistency Rules (Guarding Layout Quality)
 1. **Layout Wrapper Limits**: Keep the editor frame fixed to the viewport while the canvas owns its scrolling.

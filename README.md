@@ -24,6 +24,7 @@ npx tsc --noEmit
 
 ## Documentation
 
+- [Follow a builder action through the code](docs/architecture.md#follow-a-builder-action)
 - [Architecture and development guide](docs/architecture.md)
 - [Builder UI guide](docs/ui-documentation.md)
 - [Original roadmap for hosting, cloud backups, and other future work](docs/plan.md)

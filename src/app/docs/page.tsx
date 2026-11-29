@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import SiteHeader from "@/components/site-header";
-import sidebarStyles from "@/components/builder/sidebar.module.css";
+import sidebarStyles from "@/components/sidebar.module.css";
 
 export const metadata: Metadata = {
   title: "Builder help | Aether Studio",
