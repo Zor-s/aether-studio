@@ -100,7 +100,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200 flex flex-col">
-      <SiteHeader current="/dashboard/projects" />
+      <SiteHeader current="/projects" />
 
       {/* Main Grid Container */}
       <main id="main-content" tabIndex={-1} className="scroll-mt-28 md:scroll-mt-20 flex-1 p-lg md:p-2xl max-w-[1280px] w-full mx-auto flex flex-col gap-lg overflow-y-auto custom-scrollbar">

@@ -4,7 +4,7 @@ const destinations = [
   { href: "/", label: "Home" },
   { href: "/about", label: "How it works" },
   { href: "/docs", label: "Docs" },
-  { href: "/dashboard/projects", label: "Projects" },
+  { href: "/projects", label: "Projects" },
 ] as const;
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary";
@@ -39,7 +39,7 @@ export default function SiteHeader({ current }: { current: (typeof destinations)
           ))}
         </nav>
 
-        <Link href="/dashboard"
+        <Link href="/builder"
           className={`col-start-2 row-start-1 flex min-h-9 items-center justify-self-end whitespace-nowrap rounded-lg bg-accent-primary px-3 text-xs font-semibold text-accent-foreground hover:bg-accent-primary/90 md:col-start-3 ${focusRing}`}
         >
           Open builder

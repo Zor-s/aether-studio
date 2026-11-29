@@ -86,7 +86,7 @@ export default function AboutPage() {
             <p className="mt-4 max-w-(--container-md) text-base leading-relaxed text-text-muted sm:text-lg">
               Build a page to show your work. Write about your work and style the text as you go.
             </p>
-            <Link href="/dashboard"
+            <Link href="/builder"
               className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent-primary px-4 py-2 text-sm font-semibold text-accent-foreground hover:bg-accent-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
             >
               Open builder

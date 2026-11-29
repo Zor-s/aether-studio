@@ -43,7 +43,7 @@ const INITIAL_PAGE_SETTINGS: PageSettings = {
     gap: "space-lg",
 };
 
-export default function DashboardPage() {
+export default function BuilderPage() {
   const [responsiveDevice, setResponsiveDevice] = useState<ResponsiveDevice>("desktop");
   const [canvasTextEdit, setCanvasTextEdit] = useState<{ id: string; caret?: number } | null>(null);
   const textEdit = useRef<{ id: string; original: string; content: string } | null>(null);

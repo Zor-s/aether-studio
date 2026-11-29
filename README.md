@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open [the builder](http://localhost:3000/dashboard) or [Builder Help](http://localhost:3000/docs). The builder entry is [`src/app/dashboard/page.tsx`](src/app/dashboard/page.tsx), and the home page is [`src/app/page.tsx`](src/app/page.tsx).
+Open [the builder](http://localhost:3000/builder), [Projects](http://localhost:3000/projects), or [Builder Help](http://localhost:3000/docs). The builder entry is [`src/app/builder/page.tsx`](src/app/builder/page.tsx), and the home page is [`src/app/page.tsx`](src/app/page.tsx).
 
 ## Check changes
 

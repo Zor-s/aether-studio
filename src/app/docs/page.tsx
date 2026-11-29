@@ -76,7 +76,7 @@ export default function DocsPage() {
             <GuideSection id="first-edit">
               <p>A Text block is an editable piece of writing on your page.</p>
               <ol className={steps}>
-                <li><Link href="/dashboard" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
+                <li><Link href="/builder" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
                 <li>Double-click the sample text to type directly on the page. Click away to finish or press Escape to cancel. You can also choose <strong>Edit text on canvas</strong> after selecting a block.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
               </ol>

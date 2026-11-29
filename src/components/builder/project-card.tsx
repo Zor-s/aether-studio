@@ -52,7 +52,7 @@ export default function ProjectCard({ project, onOpenSettings, onOpenAnalytics }
         {/* Hover backdrop overlay */}
         <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[1px] gap-sm z-10">
           <Link
-            href="/dashboard"
+            href="/builder"
             className="px-md h-9 rounded-lg bg-accent-primary text-accent-foreground text-xs font-semibold hover:bg-accent-primary/90 flex items-center justify-center shadow-sm transition-transform duration-200 "
           >
             Edit site
@@ -100,7 +100,7 @@ export default function ProjectCard({ project, onOpenSettings, onOpenAnalytics }
           Edited {project.lastModified}
         </span>
         <div className="flex items-center gap-sm">
-          <Link href="/dashboard" className="text-xs font-semibold text-accent-primary hover:underline">Edit site</Link>
+          <Link href="/builder" className="text-xs font-semibold text-accent-primary hover:underline">Edit site</Link>
           {/* Analytics button */}
           <button
             onClick={() => onOpenAnalytics(project)}

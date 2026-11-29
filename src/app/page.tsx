@@ -46,7 +46,7 @@ export default function Home() {
         {/* Hero Actions */}
         <div className="flex flex-col sm:flex-row items-center gap-sm">
           <Link
-            href="/dashboard"
+            href="/builder"
             className="w-full sm:w-auto h-12 px-lg rounded-xl text-sm font-semibold text-accent-foreground bg-accent-primary hover:bg-accent-primary/95 flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer"
           >
             Start designing

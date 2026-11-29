@@ -8,7 +8,7 @@ The [original roadmap](plan.md) records future work such as account and project 
 
 ## 1. Project Directory Structure
 
-- [`src/app/`](../src/app/) contains the App Router pages. `dashboard` holds the builder, `dashboard/projects` shows sample projects, `about` is the walkthrough, and `docs` is Builder Help.
+- [`src/app/`](../src/app/) contains the App Router pages. [`/builder`](../src/app/builder/page.tsx) opens the editor, [`/projects`](../src/app/projects/page.tsx) shows sample projects, `/about` is the walkthrough, and `/docs` is Builder Help.
 - [`src/components/builder/`](../src/components/builder/) contains the canvas, toolbar, Layers, and settings panels.
 - [`src/hooks/`](../src/hooks/) handles editor state, autosave and tab sync, export, and drag interactions.
 - [`src/lib/compiler/`](../src/lib/compiler/) turns a saved page into HTML and shares style tokens with the canvas.
@@ -27,7 +27,8 @@ The [original roadmap](plan.md) records future work such as account and project 
 ## 3. Technology Stack Best Practices
 
 ### A. Next.js 16 App Router & Proxy Boundaries
-- [`src/proxy.ts`](../src/proxy.ts) matches dashboard routes and currently passes requests through. Next.js 16 uses the `proxy.ts` convention for request interception.
+- [`next.config.ts`](../next.config.ts) permanently redirects `/dashboard` to `/builder` and `/dashboard/projects` to `/projects`, preserving query parameters. Browser drafts are scoped to the site origin, so the new builder path can read existing drafts.
+- [`src/proxy.ts`](../src/proxy.ts) matches `/builder` and `/projects` and currently passes requests through. Next.js 16 uses the `proxy.ts` convention for request interception.
 - **Node.js Runtime by Default**: Unlike earlier versions where middleware ran on Edge, Proxy defaults to the Node.js runtime. This allows imports of standard Node modules directly in `proxy.ts`, but care must be taken to keep execution overhead minimal.
 - **Keep Matchers Declarative**: Matchers in the proxy `config` must remain static arrays of strings so they can be parsed at build-time.
 
@@ -51,7 +52,7 @@ The [original roadmap](plan.md) records future work such as account and project 
 
 ### B.1 Shared Application Appearance
 
-`src/components/theme-provider.tsx` owns the document-wide light/black theme. The root layout initializes the saved/system preference before paint, and the client provider subscribes to explicit toggles, cross-tab storage events, and system appearance changes. The dashboard consumes `useTheme()` instead of maintaining a route-local theme effect. Storage failures do not prevent appearance changes.
+`src/components/theme-provider.tsx` owns the document-wide light/black theme. The root layout initializes the saved/system preference before paint, and the client provider subscribes to explicit toggles, cross-tab storage events, and system appearance changes. The builder consumes `useTheme()` instead of maintaining a route-local theme effect. Storage failures do not prevent appearance changes.
 
 Application surfaces use neutral semantic tokens in `globals.css`; authored portfolio brand tokens remain scoped to the device frame and compiler. Tailwind v4 color aliases use `@theme inline`, and type scales use `--text-*`. The workspace backdrop follows application appearance, with `.light` restricted to the authored page content. Do not globally restyle portfolio renderers to match editor chrome.
 
@@ -76,7 +77,7 @@ How it works and Builder Help are static App Router pages with their own metadat
 
 ### C. Sample Projects and Roadmap Scaffolding
 
-Projects displays sample cards, domains, and analytics. Card creation and domain edits are held in that screen’s React state. Each **Edit site** link opens `/dashboard`, which restores the browser’s draft.
+Projects displays sample cards, domains, and analytics. Card creation and domain edits are held in that screen’s React state. Each **Edit site** link opens `/builder`, which restores the browser’s draft.
 
 The [original roadmap](plan.md) describes account storage, cloud backups, uploads, hosting, edge routing, and forms. The upload route, worker entry points, and database, KV, R2, and telemetry modules are scaffolding for that future work.
 
@@ -95,7 +96,7 @@ Keep the authored spacing, typography, border, and layout tokens shared between 
 ### 3. Shared UI Sub-components via Colocation
 Reusable UI patterns that appear in more than one component **must** be extracted to a shared sub-component rather than copy-pasted:
 - [`FontPicker`](../src/components/builder/right-sidebar/font-picker.tsx) gives Page settings and Text typography the same searchable list and dropdown behavior.
-- Page-specific modals live by their routes. The builder owns the export state and passes it to [`PublishModal`](../src/app/dashboard/_components/publish-modal.tsx).
+- Page-specific modals live by their routes. The builder owns the export state and passes it to [`PublishModal`](../src/app/builder/_components/publish-modal.tsx).
 
 ### 4. Hook State Helpers
 Use [`useCanvasState`](../src/hooks/use-canvas-state.ts) to dispatch editor actions. The [history reducer](../src/lib/editor-history.ts) restores selection along with the page and blocks during history navigation.
