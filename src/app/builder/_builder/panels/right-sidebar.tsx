@@ -21,7 +21,7 @@ interface RightSidebarProps {
   selectedElement: CanvasElement | null;
   onEditText: (element: CanvasElement) => void;
   onUpdateElement?: (id: string, updates: Partial<CanvasElement>) => void;
-  pageSettings?: PageSettings;
+  pageSettings: PageSettings;
   onUpdatePageSettings?: (updates: Partial<PageSettings>) => void;
   onStartBlank?: () => void;
   onDeselect?: () => void;
@@ -33,25 +33,7 @@ export default function RightSidebar({
   selectedElement,
   onEditText,
   onUpdateElement = () => {},
-  pageSettings = {
-    seoTitle: "Alex Mercer Portfolio",
-    seoDescription: "Designer and maker. Here’s a little of what I do.",
-    customJs: "",
-    faviconUrl: "",
-    themePalette: {
-      iceBlue: "#d4f0fc",
-      skyBlue: "#89d6fb",
-      cyanActive: "#02a9f7",
-      deepTeal: "#02577a",
-      darkSlate: "#01303f",
-    },
-    backgroundColor: "#ffffff",
-    textColor: "#01303f",
-    fontFamily: "Inter",
-    widthMode: "boxed-md",
-    padding: "space-lg",
-    gap: "space-lg",
-  },
+  pageSettings,
   onUpdatePageSettings = () => {},
   onDeselect,
   onStartBlank,

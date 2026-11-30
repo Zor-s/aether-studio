@@ -31,6 +31,8 @@ export function DomainSettingsModal({
   onSave,
   onClose,
 }: DomainSettingsModalProps) {
+  const isExampleDomain = customDomainInput === "example.com" || customDomainInput.endsWith(".example.com");
+
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-(--layer-dialog) flex items-center justify-center p-md animate-fadeIn">
       <div className="bg-panel border border-panel-border rounded-2xl w-full max-w-[512px] shadow-2xl p-md sm:p-lg flex flex-col gap-md relative overflow-y-auto max-h-[calc(100vh-2rem)] custom-scrollbar">
@@ -66,13 +68,14 @@ export function DomainSettingsModal({
               type="text"
               value={customDomainInput}
               onChange={(e) => onCustomDomainChange(e.target.value.toLowerCase().replace(/[^a-z0-9.-]/g, ""))}
-              placeholder="e.g. portfolio.com"
+              placeholder="e.g. portfolio.example.com"
               className="w-full h-10 px-sm bg-background border border-panel-border rounded-lg text-xs text-foreground focus:outline-none focus:border-accent-primary transition-all"
             />
           </div>
 
           {/* DNS Instructions Guide */}
-          {customDomainInput && (
+          {isExampleDomain && <p className="text-xs text-text-muted">This address is reserved for examples.</p>}
+          {customDomainInput && !isExampleDomain && (
             <div className="flex flex-col gap-xs p-sm bg-background border border-panel-border rounded-xl mt-xs">
               <div className="flex items-center gap-xs text-accent-primary">
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -9,7 +9,7 @@ export interface Project {
   subdomain: string;
   customDomain?: string;
   lastModified: string;
-  isLive: boolean;
+  status: "Demo" | "Draft" | "Live";
   pageViews: string;
   formSubmissions: string;
   cacheHitRatio: string;
@@ -20,6 +20,12 @@ interface ProjectCardProps {
   onOpenSettings: (project: Project) => void;
   onOpenAnalytics: (project: Project) => void;
 }
+
+const statusClasses: Record<Project["status"], string> = {
+  Demo: "bg-accent-soft text-accent-primary border border-panel-border",
+  Draft: "bg-amber-500/10 text-amber-500 border border-amber-500/10",
+  Live: "bg-emerald-500/10 text-emerald-500 border border-emerald-500/10",
+};
 
 export default function ProjectCard({ project, onOpenSettings, onOpenAnalytics }: ProjectCardProps) {
   return (
@@ -66,12 +72,8 @@ export default function ProjectCard({ project, onOpenSettings, onOpenAnalytics }
           <h3 className="min-w-0 text-sm font-semibold text-foreground break-words group-hover:text-accent-primary transition-colors duration-200">
             {project.title}
           </h3>
-          <span className={`text-xs font-semibold px-sm py-[2px] rounded-full shrink-0 ${
-            project.isLive 
-              ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/10" 
-              : "bg-amber-500/10 text-amber-500 border border-amber-500/10"
-          }`}>
-            {project.isLive ? "Live" : "Draft"}
+          <span className={`text-xs font-semibold px-sm py-[2px] rounded-full shrink-0 ${statusClasses[project.status]}`}>
+            {project.status}
           </span>
         </div>
 

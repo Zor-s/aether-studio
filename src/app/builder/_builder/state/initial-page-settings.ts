@@ -1,7 +1,7 @@
 import type { PageSettings } from "@/types/builder";
 
 export const INITIAL_PAGE_SETTINGS: PageSettings = {
-  seoTitle: "Alex Mercer Portfolio",
+  seoTitle: "John Doe — Sample Portfolio",
   seoDescription: "Designer and maker. Here’s a little of what I do.",
   customJs: "",
   faviconUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=80&auto=format&fit=crop",
