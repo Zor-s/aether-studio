@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import { INITIAL_ELEMENTS, createTextElement } from "./element-factory";
 import { createElementId } from "./element-id";
-import { createEditorHistory, editorHistoryReducer } from "./editor-history";
+import { createEditorHistory, editorHistoryReducer, type EditorAction } from "./editor-history";
 
 export function useCanvasState(initialSettings: PageSettings) {
   const [activeDevice, setActiveDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
@@ -48,7 +48,8 @@ export function useCanvasState(initialSettings: PageSettings) {
     if (window.innerWidth < 1024) { setActiveMobileDrawerTab("styles"); setSidebarOpen(true); }
   }, []);
   const handleUpdateElement = useCallback((id: string, updates: Partial<CanvasElement>) => dispatch({ type: "update", id, updates, time: Date.now() }), []);
-  const handleEditText = useCallback((id: string, original: string, content: string) => dispatch({ type: "edit-text", id, original, content }), []);
+  const handleEditText = useCallback((edit: Omit<Extract<EditorAction, { type: "edit-text" }>, "type">) =>
+    dispatch({ type: "edit-text", ...edit }), []);
   const handleAddText = useCallback(() => {
     dispatch({ type: "add-text", element: createTextElement() });
   }, []);

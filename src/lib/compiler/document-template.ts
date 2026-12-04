@@ -1,9 +1,12 @@
 import { getPageScrollbarGutter } from "@/lib/responsive";
 import { formatFontFamily } from "@/lib/style-scope";
 import { getPagePaddingCSS } from "@/lib/spacing";
+import { getTextDefaults, TEXT_LINE_HEIGHTS } from "@/lib/text-presentation";
 import { PageSettings } from "@/types/builder";
 import { mapColor } from "./style-utils";
-import { FONT_SIZE_MAP, PAGE_WIDTH_MAP, SPACE_MAP } from "./style-maps";
+import { FONT_SIZE_MAP, FONT_WEIGHT_MAP, PAGE_WIDTH_MAP, SPACE_MAP } from "./style-maps";
+
+const legacyText = getTextDefaults(undefined);
 
 function escapeHtmlAttr(str: string): string {
   if (!str) return "";
@@ -86,7 +89,17 @@ export function buildDocumentHtml(
       --brand-dark-slate: ${settings.themePalette.darkSlate};
     }
 
-    .text-block-content { white-space: pre-wrap; overflow-wrap: break-word; }
+    .text-block-content {
+      margin: 0;
+      min-width: 0;
+      min-height: 1lh;
+      font-size: ${FONT_SIZE_MAP[legacyText.fontSize]};
+      font-weight: ${FONT_WEIGHT_MAP[legacyText.fontWeight]};
+      line-height: ${TEXT_LINE_HEIGHTS[legacyText.lineHeight].value};
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+    .text-block-content a { color: inherit; text-decoration: underline; }
 
     /* Use the editor's type and gap tokens rather than CDN defaults. */
     ${Object.entries(FONT_SIZE_MAP).map(([token, value]) => `.${token} { font-size: ${value}; }`).join("\n    ")}

@@ -4,12 +4,18 @@ import { getInheritedTypography, getResolvedStyles } from "@/lib/compiler/style-
 import { updateStyleForDevice, type ElementStyleKey } from "@/lib/style-scope";
 import type { ResponsiveDevice } from "@/lib/responsive";
 import type { CanvasElement, PageSettings } from "@/types/builder";
+import {
+  changeTextRole, clearTextTypeOverrides, DEFAULT_TEXT_BORDER_COLOR, getTextDefaults,
+  hasTextTypeOverrides, readTextLineHeight, TEXT_LINE_HEIGHTS,
+} from "@/lib/text-presentation";
+import CustomSelect from "./custom-select";
 import SpacingSection from "./sections/spacing-section";
 import TypographySection from "./sections/typography-section";
-import AppearanceSection, { DEFAULT_BORDER_COLOR } from "./sections/appearance-section";
+import AppearanceSection from "./sections/appearance-section";
 import SettingsPanel, { SettingsSection } from "./settings-panel";
 
 const deviceLabels: Record<ResponsiveDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Phone" };
+const lineHeightOptions = Object.entries(TEXT_LINE_HEIGHTS).map(([value, { label }]) => ({ value, label }));
 
 interface StyleInspectorTabProps {
   activeDevice: ResponsiveDevice;
@@ -40,7 +46,7 @@ export default function StyleInspectorTab({
       nextStyles = updateStyleForDevice(nextStyles, activeDevice, "borderWidth", "1");
     }
     if (enablesBorder && !resolvedStyles.borderColor) {
-      nextStyles = updateStyleForDevice(nextStyles, activeDevice, "borderColor", DEFAULT_BORDER_COLOR);
+      nextStyles = updateStyleForDevice(nextStyles, activeDevice, "borderColor", DEFAULT_TEXT_BORDER_COLOR);
     }
     onUpdateElement(id, { styles: nextStyles });
   };
@@ -91,7 +97,27 @@ export default function StyleInspectorTab({
       </div>
       <SettingsPanel>
         <SettingsSection title="Typography">
-          <TypographySection {...{ inherited, themePalette, getStyleValue, handleStyleChange, renderLabel }} />
+          <TypographySection
+            {...{ inherited, themePalette, getStyleValue, handleStyleChange, renderLabel }}
+            textRole={selectedElement.textRole}
+            onTextRoleChange={value => {
+              const updates = changeTextRole(selectedElement, value);
+              if (updates) onUpdateElement(id, updates);
+            }}
+            onUseTypeDefaults={hasTextTypeOverrides(styles) ? () => onUpdateElement(id, {
+              textRole: selectedElement.textRole ?? "p",
+              styles: clearTextTypeOverrides(styles),
+            }) : undefined}
+          />
+        </SettingsSection>
+        <SettingsSection title="For review" collapsible>
+          {renderLabel("lineHeight", "Line height")}
+          <CustomSelect
+            label="Line height"
+            value={readTextLineHeight(resolvedStyles.lineHeight) ?? getTextDefaults(selectedElement.textRole).lineHeight}
+            onChange={value => handleStyleChange("lineHeight", value)}
+            options={lineHeightOptions}
+          />
         </SettingsSection>
         <SettingsSection title="Spacing" collapsible>
           <SpacingSection {...{ getStyleValue, handleStyleChange, renderLabel }} />

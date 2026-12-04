@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CanvasElement, PageSettings } from "@/types/builder";
+import { CanvasElement, PageSettings, TextContent } from "@/types/builder";
 import { collectPageFonts, formatFontFamily } from "@/lib/style-scope";
 import { mapColor } from "@/lib/compiler/style-utils";
 import { compileLayout } from "@/lib/compiler";
@@ -24,7 +24,7 @@ interface WorkspaceCanvasProps {
   previewMode: boolean;
   canvasTextEdit: { id: string; caret?: number } | null;
   onEditText: (element: CanvasElement, caret?: number) => void;
-  onTextInput: (id: string, content: string) => void;
+  onTextInput: (id: string, draft: TextContent) => void;
   onFinishTextEdit: (id: string, save: boolean) => void;
   canvasElements: CanvasElement[];
   onSelectElement: (element: CanvasElement) => void;

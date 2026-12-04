@@ -15,15 +15,15 @@ interface PageSettingsTabProps {
 export default function PageSettingsTab({ pageSettings, onStartBlank, onUpdatePageSettings }: PageSettingsTabProps) {
   return (
     <SettingsPanel>
+      <SettingsSection title="Layout">
+        <LayoutSettingsSection pageSettings={pageSettings} onUpdatePageSettings={onUpdatePageSettings} />
+      </SettingsSection>
       <SettingsSection title="Defaults">
         <CanvasThemeSection
           pageSettings={pageSettings}
           onUpdatePageSettings={onUpdatePageSettings}
           themePalette={pageSettings.themePalette}
         />
-      </SettingsSection>
-      <SettingsSection title="Layout">
-        <LayoutSettingsSection pageSettings={pageSettings} onUpdatePageSettings={onUpdatePageSettings} />
       </SettingsSection>
       <SettingsSection title="Page details" collapsible>
         <PageDetailsSection pageSettings={pageSettings} onUpdatePageSettings={onUpdatePageSettings} />

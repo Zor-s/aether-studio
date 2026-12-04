@@ -1,6 +1,7 @@
 import React from "react";
 import { BASE_ONLY_STYLE_KEYS, formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
 import { getLayoutTextColor } from "@/lib/color-utils";
+import { DEFAULT_TEXT_BORDER_COLOR, getTextDefaults, readTextLineHeight, TEXT_LINE_HEIGHTS } from "@/lib/text-presentation";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import {
   MIN_HEIGHT_MAP,
@@ -148,6 +149,10 @@ export const getResolvedStyles = (
   if (activeDevice === "desktop") return base;
   const resolved = activeDevice === "mobile" ? { ...base, ...base.tablet, ...base.mobile } : { ...base, ...base.tablet };
   for (const key of BASE_ONLY_STYLE_KEYS) Object.assign(resolved, { [key]: base[key] });
+  if (el.type === "paragraph" && resolved.lineHeight !== undefined) {
+    resolved.lineHeight = readTextLineHeight(resolved.lineHeight)
+      ?? readTextLineHeight(base.tablet?.lineHeight) ?? readTextLineHeight(base.lineHeight);
+  }
   return resolved;
 };
 
@@ -282,6 +287,7 @@ export const getStyleProps = (
 ): React.CSSProperties => {
   const s = getResolvedStyles(el, activeDevice);
   const props: React.CSSProperties = { minWidth: 0, overflowWrap: "anywhere" };
+  const isText = el.type === "paragraph";
 
   if (el.type !== "button" && LAYOUT_ELEMENT_TYPES.has(el.type)) {
     const fill = getLayoutFill(el, activeDevice);
@@ -296,13 +302,20 @@ export const getStyleProps = (
 
   if (s.borderStyle && s.borderStyle !== "none") {
     props.borderStyle = s.borderStyle as React.CSSProperties["borderStyle"];
-    props.borderWidth = `${s.borderWidth || 0}px`;
-    props.borderColor = s.borderColor ? mapColor(s.borderColor, palette) : "var(--panel-border)";
+    props.borderWidth = `${s.borderWidth || (isText ? 1 : 0)}px`;
+    props.borderColor = s.borderColor ? mapColor(s.borderColor, palette) : isText ? DEFAULT_TEXT_BORDER_COLOR : "var(--panel-border)";
   }
 
   if (s.fontFamily !== undefined) props.fontFamily = formatFontFamily(s.fontFamily);
   if (s.fontSize) props.fontSize = FONT_SIZE_MAP[s.fontSize] || s.fontSize;
   if (s.fontWeight) props.fontWeight = FONT_WEIGHT_MAP[s.fontWeight] || s.fontWeight;
+  if (isText) {
+    const defaults = getTextDefaults(el.textRole);
+    props.fontSize ??= FONT_SIZE_MAP[defaults.fontSize];
+    props.fontWeight ??= FONT_WEIGHT_MAP[defaults.fontWeight];
+    props.lineHeight = TEXT_LINE_HEIGHTS[readTextLineHeight(s.lineHeight) ?? defaults.lineHeight].value;
+    if (s.align) props.textAlign = s.align;
+  }
   if (s.letterSpacing) props.letterSpacing = LETTER_SPACING_MAP[s.letterSpacing] || s.letterSpacing;
 
   if (s.minHeight === "screen") props.minHeight = "var(--canvas-viewport-height, 100vh)";

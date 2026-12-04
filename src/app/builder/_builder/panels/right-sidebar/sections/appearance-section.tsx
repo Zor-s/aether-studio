@@ -3,10 +3,9 @@
 import type { ReactNode } from "react";
 import type { PageSettings } from "@/types/builder";
 import type { ElementStyleKey } from "@/lib/style-scope";
+import { DEFAULT_TEXT_BORDER_COLOR } from "@/lib/text-presentation";
 import CustomSelect from "../custom-select";
 import ColorPicker from "../color-picker";
-
-export const DEFAULT_BORDER_COLOR = "#dedee3";
 
 interface AppearanceSectionProps {
   getStyleValue: (key: ElementStyleKey) => string;
@@ -65,7 +64,7 @@ export default function AppearanceSection({
               {renderLabel("borderColor", "Border color")}
               <ColorPicker
                 label="Choose border color"
-                value={getStyleValue("borderColor") || DEFAULT_BORDER_COLOR}
+                value={getStyleValue("borderColor") || DEFAULT_TEXT_BORDER_COLOR}
                 onChange={value => handleStyleChange("borderColor", value)}
                 themePalette={themePalette}
               />

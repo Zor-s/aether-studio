@@ -14,7 +14,8 @@ export default function LayoutSettingsSection({ pageSettings, onUpdatePageSettin
   return (
     <div className="flex flex-col gap-4">
       <SpacingControl
-        label="Padding"
+        label="Page padding"
+        description="Space between the page edges and its content."
         {...getSpacingValues(pageSettings.padding, "page")}
         onChange={padding => onUpdatePageSettings({ padding })}
       />

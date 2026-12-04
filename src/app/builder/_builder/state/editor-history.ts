@@ -1,7 +1,7 @@
 import { dropCanvasBlock, type CanvasDropPlacement } from "./drag-utils";
 import { TEXT_BLOCK_TYPE } from "./element-factory";
 import { valuesEqual } from "./value-equality";
-import type { CanvasElement, PageSettings } from "@/types/builder";
+import type { CanvasElement, PageSettings, TextMark } from "@/types/builder";
 import { deleteElementTree, duplicateElementTree, moveElementTree } from "./tree-utils";
 
 export const PERSISTED_HISTORY_LIMIT = 10;
@@ -16,7 +16,7 @@ export interface EditorHistory {
 }
 export type EditorAction =
   | { type: "update"; id: string; updates: Partial<CanvasElement>; time: number }
-  | { type: "edit-text"; id: string; original: string; content: string }
+  | { type: "edit-text"; id: string; original: string; content: string; originalMarks?: TextMark[]; textMarks?: TextMark[] }
   | { type: "start-blank"; settings: PageSettings }
   | { type: "settings"; updates: Partial<PageSettings>; time: number }
   | { type: "add-text"; element: CanvasElement }
@@ -112,10 +112,14 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       return commit(state, { ...current, elements }, state.selectedId, groupingKey(action.id, fields), action.time);
     }
     case "edit-text": {
-      const { id, original, content } = action;
+      const { id, original, content, originalMarks, textMarks } = action;
       const element = current.elements.find(item => item.id === id);
-      if (element?.type !== TEXT_BLOCK_TYPE || element.content !== original || content === original) return state;
-      const elements = current.elements.map(item => item.id === id ? { ...item, content } : item);
+      if (element?.type !== TEXT_BLOCK_TYPE || element.content !== original ||
+        !valuesEqual(element.textMarks, originalMarks) || (content === original && valuesEqual(textMarks, originalMarks))) return state;
+      const updated = { ...element, content };
+      if (textMarks?.length) updated.textMarks = textMarks;
+      else delete updated.textMarks;
+      const elements = current.elements.map(item => item.id === id ? updated : item);
       return commit(state, { ...current, elements });
     }
     case "add-text": {

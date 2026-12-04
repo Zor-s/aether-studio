@@ -1,9 +1,20 @@
-export interface CanvasElement {
+export type TextRole = "p" | "h1" | "h2" | "h3";
+
+export type TextMark =
+  | { start: number; end: number; kind: "bold" | "italic" }
+  | { start: number; end: number; kind: "link"; href: string };
+
+export interface TextContent {
+  content: string;
+  textMarks?: TextMark[];
+}
+
+export interface CanvasElement extends TextContent {
   id: string;
   name?: string;
   parentId?: string;
   type: string;
-  content: string;
+  textRole?: TextRole;
   category: "layout" | "basic" | "media" | "forms";
   src?: string;
   alt?: string;
@@ -16,6 +27,7 @@ export interface CanvasElement {
     borderRadius?: string;
     align?: "left" | "center" | "right";
     fontWeight?: string;
+    lineHeight?: string;
     letterSpacing?: string;
     borderStyle?: string;
     borderWidth?: string;
@@ -79,6 +91,7 @@ export interface CanvasElement {
       borderRadius?: string;
       align?: "left" | "center" | "right";
       fontWeight?: string;
+      lineHeight?: string;
       letterSpacing?: string;
       borderStyle?: string;
       borderWidth?: string;
@@ -143,6 +156,7 @@ export interface CanvasElement {
       borderRadius?: string;
       align?: "left" | "center" | "right";
       fontWeight?: string;
+      lineHeight?: string;
       letterSpacing?: string;
       borderStyle?: string;
       borderWidth?: string;

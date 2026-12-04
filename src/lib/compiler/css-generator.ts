@@ -2,6 +2,7 @@ import { CanvasElement, PageSettings } from "@/types/builder";
 import { BASE_ONLY_STYLE_KEYS, ElementStyleKey, formatFontFamily, TEXT_COLOR_BLOCKS, usesInheritedTextStyle } from "@/lib/style-scope";
 import { getResolvedStyles, getStyleProps, mapColor } from "./style-utils";
 import { MOBILE_MAX_WIDTH, TABLET_MAX_WIDTH } from "@/lib/responsive";
+import { readTextLineHeight, TEXT_LINE_HEIGHTS } from "@/lib/text-presentation";
 import { getColumnCount, getResponsiveColumnCount } from "@/lib/columns";
 import { fillsBlockWidth, getBlockMarginStyles, getBlockPaddingCSS, getQuotePaddingVariables, readExplicitSpacing, spacingDeclarations } from "@/lib/spacing";
 import {
@@ -62,6 +63,11 @@ export function getCSSDeclaration(
 
   if (key === "fontSize") {
     return `font-size: ${FONT_SIZE_MAP[value] || value} !important;`;
+  }
+
+  if (key === "lineHeight" && elType === "paragraph") {
+    const lineHeight = readTextLineHeight(value);
+    return lineHeight ? `line-height: ${TEXT_LINE_HEIGHTS[lineHeight].value} !important;` : "";
   }
 
   if (key === "align") {
@@ -297,6 +303,15 @@ export function generateResponsiveCSS(
         const selector = `#${el.id}`;
         const marginStyles = getBlockMarginStyles(el.type, resolved, fillsBlockWidth(el.type, resolved));
         targets.set(selector, [...(targets.get(selector) || []), spacingDeclarations(marginStyles, true)]);
+      }
+      if (el.type === "paragraph" && resolved.borderStyle && resolved.borderStyle !== "none" &&
+          ("borderStyle" in overrides || "borderWidth" in overrides || "borderColor" in overrides)) {
+        const selector = `#${el.id}`;
+        const declarations = targets.get(selector) || [];
+        const { borderWidth, borderColor } = getStyleProps(el, device, palette);
+        if (!resolved.borderWidth) declarations.push(`border-width: ${borderWidth} !important;`);
+        if (!resolved.borderColor) declarations.push(`border-color: ${borderColor} !important;`);
+        targets.set(selector, declarations);
       }
       if (el.type !== "button" && LAYOUT_ELEMENT_TYPES.has(el.type) &&
           ("color" in overrides || "backgroundColor" in overrides)) {

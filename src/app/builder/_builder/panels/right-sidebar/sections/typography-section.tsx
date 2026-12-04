@@ -1,15 +1,25 @@
 "use client";
 
 import React from "react";
-import type { CanvasElement, PageSettings } from "@/types/builder";
+import type { CanvasElement, PageSettings, TextRole } from "@/types/builder";
+import { FONT_SIZE_MAP } from "@/lib/compiler/style-maps";
 import type { getInheritedTypography } from "@/lib/compiler/style-utils";
 import { usesInheritedTextStyle } from "@/lib/style-scope";
+import { getTextDefaults, TEXT_ROLE_OPTIONS } from "@/lib/text-presentation";
 import ColorPicker from "../color-picker";
 import CustomSelect from "../custom-select";
 import FontPicker from "../font-picker";
 import VisualChoice from "../visual-choice";
 
+const textSizeOptions = Object.entries(FONT_SIZE_MAP).map(([value, size]) => ({
+  value,
+  label: `${parseFloat(size) * 16} px`,
+}));
+
 interface TypographySectionProps {
+  textRole?: TextRole;
+  onTextRoleChange: (value: string) => void;
+  onUseTypeDefaults?: () => void;
   inherited: ReturnType<typeof getInheritedTypography>;
   themePalette: PageSettings["themePalette"];
   getStyleValue: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">) => string;
@@ -18,6 +28,9 @@ interface TypographySectionProps {
 }
 
 export default function TypographySection({
+  textRole,
+  onTextRoleChange,
+  onUseTypeDefaults,
   inherited,
   themePalette,
   getStyleValue,
@@ -30,9 +43,26 @@ export default function TypographySection({
   const inheritsColor = usesInheritedTextStyle(color);
   const fontSource = inherited.fontSource.toLowerCase();
   const colorSource = inherited.colorSource.toLowerCase();
+  const defaults = getTextDefaults(textRole);
 
   return (
     <div className="space-y-2.5">
+      <div>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+          <p className="text-xs font-semibold text-foreground">Text type</p>
+          {onUseTypeDefaults && (
+            <button
+              type="button"
+              className="rounded-sm text-xs text-accent-primary hover:underline"
+              title="Reset size, weight, and line height on all devices"
+              onClick={onUseTypeDefaults}
+            >
+              Use type defaults
+            </button>
+          )}
+        </div>
+        <CustomSelect label="Text type" value={textRole ?? "p"} onChange={onTextRoleChange} options={TEXT_ROLE_OPTIONS} />
+      </div>
       <div>
         {renderLabel("fontFamily", "Font")}
         <FontPicker
@@ -51,24 +81,16 @@ export default function TypographySection({
           {renderLabel("fontSize", "Size")}
           <CustomSelect
             label="Text size"
-            value={getStyleValue("fontSize") || "text-md"}
+            value={getStyleValue("fontSize") || defaults.fontSize}
             onChange={value => handleStyleChange("fontSize", value)}
-            options={[
-              { value: "text-xs", label: "Tiny" },
-              { value: "text-sm", label: "Small" },
-              { value: "text-md", label: "Medium" },
-              { value: "text-lg", label: "Large" },
-              { value: "text-xl", label: "Larger" },
-              { value: "text-2xl", label: "Extra large" },
-              { value: "text-3xl", label: "Largest" },
-            ]}
+            options={textSizeOptions}
           />
         </div>
         <div className="min-w-0">
           {renderLabel("fontWeight", "Weight")}
           <CustomSelect
             label="Font weight"
-            value={getStyleValue("fontWeight") || "font-medium"}
+            value={getStyleValue("fontWeight") || defaults.fontWeight}
             onChange={value => handleStyleChange("fontWeight", value)}
             options={[
               { value: "font-light", label: "Light" },

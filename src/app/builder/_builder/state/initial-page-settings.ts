@@ -17,5 +17,5 @@ export const INITIAL_PAGE_SETTINGS: PageSettings = {
   fontFamily: "Inter",
   widthMode: "boxed-md",
   padding: "all space-lg",
-  gap: "space-lg",
+  gap: "space-md",
 };

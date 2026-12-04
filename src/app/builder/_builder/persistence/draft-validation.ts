@@ -1,4 +1,6 @@
 import type { CanvasElement, PageSettings } from "@/types/builder";
+import { readTextMarks } from "@/lib/text-marks";
+import { readTextRole } from "@/lib/text-presentation";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,7 +48,13 @@ function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasE
       visited.add(element.id);
       if (element.type === TEXT_BLOCK_TYPE) {
         const { id, name, content, styles } = element;
-        textBlocks.push({ id, ...(typeof name === "string" ? { name } : {}), type: TEXT_BLOCK_TYPE, category: "basic", content, styles });
+        const textRole = readTextRole(element.textRole);
+        const textMarks = readTextMarks(content, element.textMarks);
+        textBlocks.push({
+          id, ...(typeof name === "string" ? { name } : {}), type: TEXT_BLOCK_TYPE, category: "basic", content, styles,
+          ...(textRole ? { textRole } : {}),
+          ...(textMarks.length ? { textMarks } : {}),
+        });
       }
       const nested = children.get(element.id) ?? [];
       for (let index = nested.length - 1; index >= 0; index--) stack.push(nested[index]);
@@ -60,7 +68,8 @@ function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasE
 
 export function readSettings(value: unknown, defaults: PageSettings): PageSettings | null {
   if (!isRecord(value)) return null;
-  const result = { ...defaults, themePalette: { ...defaults.themePalette } };
+  // Drafts from before the gap was saved used 24 px.
+  const result = { ...defaults, gap: "space-lg", themePalette: { ...defaults.themePalette } };
   for (const key of Object.keys(defaults) as (keyof PageSettings)[]) {
     if (key === "themePalette" || value[key] === undefined) continue;
     if (typeof value[key] !== "string") return null;

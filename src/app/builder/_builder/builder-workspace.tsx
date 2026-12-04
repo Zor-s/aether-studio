@@ -5,7 +5,7 @@ import PageFrameIcon from "@/components/icons/page-frame-icon";
 import sidebarStyles from "@/components/sidebar.module.css";
 import { useTheme } from "@/components/theme-provider";
 import type { ResponsiveDevice } from "@/lib/responsive";
-import type { CanvasElement } from "@/types/builder";
+import type { CanvasElement, TextContent } from "@/types/builder";
 import { CanvasDragProvider } from "./canvas/use-canvas-drag";
 import WorkspaceCanvas from "./canvas/workspace-canvas";
 import { downloadPage } from "./export/download-page";
@@ -17,6 +17,7 @@ import RightSidebar from "./panels/right-sidebar";
 import { useSyncState } from "./persistence/use-sync-state";
 import { INITIAL_PAGE_SETTINGS } from "./state/initial-page-settings";
 import { useCanvasState } from "./state/use-canvas-state";
+import { valuesEqual } from "./state/value-equality";
 import Header from "./toolbar/header";
 import ToastContainer from "./toolbar/toast";
 import { useToast } from "./toolbar/use-toast";
@@ -24,7 +25,7 @@ import { useToast } from "./toolbar/use-toast";
 export default function BuilderWorkspace() {
   const [responsiveDevice, setResponsiveDevice] = useState<ResponsiveDevice>("desktop");
   const [canvasTextEdit, setCanvasTextEdit] = useState<{ id: string; caret?: number } | null>(null);
-  const textEdit = useRef<{ id: string; original: string; content: string } | null>(null);
+  const textEdit = useRef<{ id: string; original: TextContent; draft: TextContent } | null>(null);
   const { toasts, showToast, removeToast } = useToast();
   const { theme, toggleTheme: handleThemeToggle } = useTheme();
 
@@ -92,15 +93,21 @@ export default function BuilderWorkspace() {
     if (!edit) return null;
     textEdit.current = null;
     setCanvasTextEdit(null);
-    if (!save || edit.original === edit.content) return null;
-    handleEditText(edit.id, edit.original, edit.content);
+    if (!save || valuesEqual(edit.original, edit.draft)) return null;
+    handleEditText({
+      id: edit.id,
+      original: edit.original.content,
+      originalMarks: edit.original.textMarks,
+      ...edit.draft,
+    });
     return edit;
   };
 
   const startTextEdit = (element: CanvasElement, caret?: number) => {
     if (textEdit.current?.id === element.id) return;
     finishTextEdit(true);
-    textEdit.current = { id: element.id, original: element.content, content: element.content };
+    const original = { content: element.content, textMarks: element.textMarks };
+    textEdit.current = { id: element.id, original, draft: original };
     setSelectedElement(element);
     closeTools();
     setCanvasTextEdit({ id: element.id, caret });
@@ -130,8 +137,9 @@ export default function BuilderWorkspace() {
         redoDisabled={historyIndex === history.length - 1}
         onPublish={() => {
           const edit = finishTextEdit(true);
-          const elements = edit ? canvasElements.map(element => element.id === edit.id && element.content === edit.original
-            ? { ...element, content: edit.content }
+          const elements = edit ? canvasElements.map(element => element.id === edit.id && element.content === edit.original.content &&
+            valuesEqual(element.textMarks, edit.original.textMarks)
+            ? { ...element, ...edit.draft }
             : element) : canvasElements;
           handlePublish(elements, pageSettings);
         }}
@@ -177,8 +185,8 @@ export default function BuilderWorkspace() {
                 onAddText={handleAddText}
                 canvasTextEdit={canvasTextEdit}
                 onEditText={startTextEdit}
-                onTextInput={(id, content) => {
-                  if (textEdit.current?.id === id) textEdit.current.content = content;
+                onTextInput={(id, draft) => {
+                  if (textEdit.current?.id === id) textEdit.current.draft = draft;
                 }}
                 onFinishTextEdit={(id, save) => {
                   if (textEdit.current?.id === id) finishTextEdit(save);

@@ -195,4 +195,9 @@ test('inline text saves are separate undo steps and stale edits cannot replace n
   assert.equal(snapshot(reduce(edited, { type: 'undo' })).elements[0].content, 'First\nline');
   assert.equal(reduce(edited, { type: 'edit-text', id: 'text', original: 'text', content: 'Stale' }), edited);
   assert.equal(reduce(edited, { type: 'edit-text', id: 'text', original: 'Second', content: 'Second' }), edited);
+  const textMarks = [{ kind: 'bold', start: 0, end: 6 }];
+  const formatted = reduce(edited, { type: 'edit-text', id: 'text', original: 'Second', content: 'Second', textMarks });
+  assert.deepEqual(formatted.entries[formatted.index].elements[0].textMarks, textMarks);
+  assert.equal(reduce(formatted, { type: 'edit-text', id: 'text', original: 'Second', content: 'Stale' }), formatted);
+  assert.equal(reduce(formatted, { type: 'undo' }).entries[formatted.index - 1].elements[0].textMarks, undefined);
 });

@@ -77,7 +77,7 @@ export default function DocsPage() {
               <p>A Text block is an editable piece of writing on your page.</p>
               <ol className={steps}>
                 <li><Link href="/builder" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
-                <li>Double-click the sample text to type directly on the page. Click away to finish or press Escape to cancel. You can also choose <strong>Edit text on canvas</strong> after selecting a block.</li>
+                <li>Double-click the sample text to type directly on the page. Select words to make them <strong>Bold</strong> or <strong>Italic</strong> or add a <strong>Link</strong>. Choose <strong>Done</strong> or click away to save. Press Escape to cancel the edit.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
               </ol>
               <p className="mt-5 rounded-lg border border-panel-border bg-background px-4 py-3 text-sm">
@@ -97,11 +97,11 @@ export default function DocsPage() {
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Whole page</dt>
-                  <dd className="mt-1.5">In <strong>Page settings</strong>, use <strong>Defaults</strong> for fonts and colors. Under <strong>Layout</strong>, <strong>Padding</strong> sets the space at the page edges, <strong>Gap between blocks</strong> sets the space between blocks, and <strong>Content area</strong> limits how wide the blocks can spread across the page.</dd>
+                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>Layout</strong> to find <strong>Page padding</strong> for space at the page edges, <strong>Gap between blocks</strong> for space between blocks, and <strong>Content area</strong> for the maximum width. Use <strong>Defaults</strong> for fonts and colors.</dd>
                 </div>
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">One block</dt>
-                  <dd className="mt-1.5">Select the block. Use <strong>Typography</strong> for font size or <strong>Spacing</strong> for padding inside the block and margins around it.</dd>
+                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height on all devices. Open <strong>For review</strong> to adjust line height or <strong>Spacing</strong> to set padding and margins.</dd>
                 </div>
               </dl>
               <p className="mt-4">For padding and margins, use <strong>All sides</strong> for even spacing or <strong>Each side</strong> to adjust the top, right, bottom, and left separately.</p>

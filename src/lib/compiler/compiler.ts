@@ -13,9 +13,11 @@ import {
   ListNode,
   formatHref,
 } from "./style-utils";
-import { FONT_SIZE_MAP, FONT_WEIGHT_MAP, LETTER_SPACING_MAP } from "./style-maps";
+import { LETTER_SPACING_MAP, SPACE_MAP } from "./style-maps";
 import { generateResponsiveCSS, getButtonAppearanceCSS } from "./css-generator";
 import { buildDocumentHtml } from "./document-template";
+import { getTextRuns } from "@/lib/text-marks";
+import { readTextRole } from "@/lib/text-presentation";
 
 import {
   getButtonIconHtml,
@@ -28,6 +30,19 @@ function escapeHtml(str: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function compileTextContent(element: CanvasElement) {
+  const runs = getTextRuns(element.content, element.textMarks);
+  return runs.map(({ text, bold, italic, href }, index) => {
+    let content = escapeHtml(text);
+    if (bold) content = `<strong>${content}</strong>`;
+    if (italic) content = `<em>${content}</em>`;
+    // Keep a single focusable link even if some of its text is also bold or italic.
+    if (href && runs[index - 1]?.href !== href) content = `<a href="${escapeHtml(href)}">${content}`;
+    if (href && runs[index + 1]?.href !== href) content += "</a>";
+    return content;
+  }).join("");
 }
 
 function compileTreeNodesToHtml(
@@ -73,11 +88,13 @@ function compileTreeNodesToHtml(
 function getElementInlineStyles(el: CanvasElement, palette: PageSettings["themePalette"]): string {
   const styles: string[] = [];
   const { padding, margin } = el.styles;
+  const base = getStyleProps(el, "desktop", palette);
+  const isText = el.type === "paragraph";
 
-  if (el.type !== "button" && readExplicitSpacing(margin)) {
+  if (el.type !== "button" && (readExplicitSpacing(margin) || (isText && margin && Object.hasOwn(SPACE_MAP, margin)))) {
     styles.push(spacingDeclarations(getBlockMarginStyles(el.type, el.styles, fillsBlockWidth(el.type, el.styles))).slice(0, -1));
   }
-  if (el.type !== "blockquote" && padding && readExplicitSpacing(padding)) {
+  if (el.type !== "blockquote" && padding && (readExplicitSpacing(padding) || (isText && Object.hasOwn(SPACE_MAP, padding)))) {
     styles.push(`padding: ${getBlockPaddingCSS(padding, el.type === "list" ? "1.25rem" : "")}`);
     if (el.type === "button") styles.push("height: auto");
   }
@@ -85,23 +102,20 @@ function getElementInlineStyles(el: CanvasElement, palette: PageSettings["themeP
   if (el.type === "button") {
     styles.push(getButtonAppearanceCSS(el.styles, palette));
   } else {
-    const { color, backgroundColor } = getStyleProps(el, "desktop", palette);
+    const { color, backgroundColor } = base;
     if (backgroundColor) styles.push(`background-color: ${backgroundColor}`);
     if (color) styles.push(`color: ${color}`);
 
     if (el.styles.borderStyle && el.styles.borderStyle !== "none") {
-      styles.push(`border-style: ${el.styles.borderStyle}`);
-      styles.push(`border-width: ${el.styles.borderWidth || 0}px`);
-      if (el.styles.borderColor) {
-        styles.push(`border-color: ${mapColor(el.styles.borderColor, palette)}`);
-      } else {
-        styles.push(`border-color: var(--panel-border)`);
-      }
+      styles.push(`border-style: ${base.borderStyle}`, `border-width: ${base.borderWidth}`, `border-color: ${base.borderColor}`);
     }
   }
 
-  if (el.styles.fontSize) styles.push(`font-size: ${FONT_SIZE_MAP[el.styles.fontSize] || el.styles.fontSize}`);
-  if (el.styles.fontWeight) styles.push(`font-weight: ${FONT_WEIGHT_MAP[el.styles.fontWeight] || el.styles.fontWeight}`);
+  const hasTextRole = isText && readTextRole(el.textRole);
+  if (el.styles.fontSize || hasTextRole) styles.push(`font-size: ${base.fontSize}`);
+  if (el.styles.fontWeight || hasTextRole) styles.push(`font-weight: ${base.fontWeight}`);
+  if (base.lineHeight && (el.styles.lineHeight || hasTextRole)) styles.push(`line-height: ${base.lineHeight}`);
+  if (base.textAlign) styles.push(`text-align: ${base.textAlign}`);
   if (el.styles.letterSpacing) styles.push(`letter-spacing: ${LETTER_SPACING_MAP[el.styles.letterSpacing] || el.styles.letterSpacing}`);
 
   if (el.styles.fontFamily !== undefined) styles.push(`font-family: ${formatFontFamily(el.styles.fontFamily)}`);
@@ -156,8 +170,10 @@ function compileElement(
     case "headline":
       return `<h2 id="${el.id}" class="font-extrabold tracking-tight leading-tight ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</h2>`;
 
-    case "paragraph":
-      return `<p id="${el.id}" class="text-block-content leading-relaxed opacity-80 ${el.styles.fontWeight ? "" : "font-medium"} ${styleClasses}" ${styleAttr}>${escapeHtml(el.content)}</p>`;
+    case "paragraph": {
+      const tag = readTextRole(el.textRole) ?? "p";
+      return `<${tag} id="${el.id}" class="text-block-content ${styleClasses}" ${styleAttr}>${compileTextContent(el)}</${tag}>`;
+    }
 
     case "button": {
       const variant = el.styles.buttonVariant || "solid";

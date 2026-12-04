@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useRef } from "react";
-import { CanvasElement, PageSettings } from "@/types/builder";
+import { CanvasElement, PageSettings, TextContent } from "@/types/builder";
+import { getTextRuns } from "@/lib/text-marks";
+import { readTextRole } from "@/lib/text-presentation";
 import {
   getStyleClasses,
   getStyleProps,
   getResolvedStyles,
 } from "@/lib/compiler/style-utils";
-import { getBlockMarginStyles, getBlockPaddingCSS, getSpacingValues, readExplicitSpacing, formatSpacingDisplay, fillsBlockWidth } from "@/lib/spacing";
+import { getBlockMarginStyles, getBlockPaddingCSS, getSpacingValues, formatSpacingDisplay } from "@/lib/spacing";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 import { useCanvasDrag } from "./use-canvas-drag";
 import { useLayoutMotion } from "./use-layout-motion";
@@ -22,7 +24,7 @@ interface CanvasElementRendererProps {
   editingText: boolean;
   initialCaret?: number;
   onEditText: (element: CanvasElement, caret?: number) => void;
-  onTextInput: (id: string, content: string) => void;
+  onTextInput: (id: string, draft: TextContent) => void;
   onFinishTextEdit: (id: string, save: boolean) => void;
   onSelectElement: (element: CanvasElement) => void;
   onDeleteElement: (id: string) => void;
@@ -50,7 +52,7 @@ export default function CanvasElementRenderer({
   themePalette,
 }: CanvasElementRendererProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLParagraphElement>(null);
+  const textRef = useRef<HTMLParagraphElement & HTMLHeadingElement>(null);
   const drag = useCanvasDrag({ element: el, anchorRef, disabled: editingText });
   const layoutKey = `${activeDevice}:${drag.layoutKey}`;
   useLayoutMotion({ ref: anchorRef, id: el.id, layoutKey, captureKey: drag.layoutKey, suspend: drag.isDragging, enter: drag.animateEnter });
@@ -59,13 +61,10 @@ export default function CanvasElementRenderer({
   const margin = getSpacingValues(resolvedStyles.margin, "block").sides;
   const isTopEdge = canvasElements[0]?.id === el.id && ["space-none", "space-xs", "space-sm"].includes(margin[0]);
   const style = getStyleProps(el, activeDevice, themePalette);
-  const marginStyles = readExplicitSpacing(resolvedStyles.margin)
-    ? getBlockMarginStyles(TEXT_BLOCK_TYPE, resolvedStyles, fillsBlockWidth(TEXT_BLOCK_TYPE, resolvedStyles))
-    : undefined;
-  const padding = resolvedStyles.padding && readExplicitSpacing(resolvedStyles.padding)
-    ? getBlockPaddingCSS(resolvedStyles.padding)
-    : undefined;
-  const textClass = `min-h-[1lh] whitespace-pre-wrap break-words leading-relaxed opacity-80 ${resolvedStyles.fontWeight ? "" : "font-medium"}`;
+  const marginStyles = getBlockMarginStyles(TEXT_BLOCK_TYPE, resolvedStyles, false);
+  const padding = getBlockPaddingCSS(resolvedStyles.padding ?? "");
+  const textClass = "min-h-[1lh] whitespace-pre-wrap break-words";
+  const textTag = readTextRole(el.textRole) ?? "p";
 
   return (
     <div
@@ -86,13 +85,17 @@ export default function CanvasElementRenderer({
         if (editingText || drag.isAnyDragging) return;
         event.preventDefault();
         event.stopPropagation();
-        const textNode = textRef.current?.firstChild;
         const { clientX: x, clientY: y } = event;
         const position = document.caretPositionFromPoint?.(x, y);
-        const range = position ? null : document.caretRangeFromPoint?.(x, y);
-        const caret = textNode && position?.offsetNode === textNode ? position.offset
-          : textNode && range?.startContainer === textNode ? range.startOffset
-          : undefined;
+        const hit = position ? null : document.caretRangeFromPoint?.(x, y);
+        const node = position?.offsetNode ?? hit?.startContainer;
+        let caret: number | undefined;
+        if (node && textRef.current?.contains(node)) {
+          const range = document.createRange();
+          range.setStart(textRef.current, 0);
+          range.setEnd(node, position?.offset ?? hit?.startOffset ?? 0);
+          caret = range.toString().length;
+        }
         onEditText(el, caret);
       }}
       onKeyDown={event => {
@@ -109,7 +112,7 @@ export default function CanvasElementRenderer({
       style={{
         ...style,
         ...marginStyles,
-        ...(padding ? { padding } : {}),
+        padding,
         order: drag.order,
         ...(drag.isDragging ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
       }}
@@ -152,16 +155,24 @@ export default function CanvasElementRenderer({
       {editingText ? (
         <InlineTextEditor
           content={el.content}
+          textMarks={el.textMarks}
           initialCaret={initialCaret}
           className={textClass}
-          onInput={content => onTextInput(el.id, content)}
+          onInput={draft => onTextInput(el.id, draft)}
           onFinish={(save, restoreFocus) => {
             onFinishTextEdit(el.id, save);
             if (restoreFocus) anchorRef.current?.focus({ preventScroll: true });
           }}
         />
       ) : (
-        <p ref={textRef} className={`select-none ${textClass}`}>{el.content}</p>
+        React.createElement(textTag, { ref: textRef, className: `select-none ${textClass}` },
+          getTextRuns(el.content, el.textMarks).map(({ start, text, bold, italic, href }) => {
+            let content: React.ReactNode = text;
+            if (bold) content = <strong>{content}</strong>;
+            if (italic) content = <em>{content}</em>;
+            return <React.Fragment key={start}>{href ? <span className="underline">{content}</span> : content}</React.Fragment>;
+          })
+        )
       )}
     </div>
   );

@@ -148,8 +148,11 @@ test('starter and new text blocks follow page colors while saved block colors st
   assert.match(compileLayout([custom], page), /<p id="custom"[^>]*style="color: #123456"/);
 });
 
-test('starter and new text blocks use page spacing by default', () => {
+test('starter and new text blocks use body typography and page spacing by default', () => {
   const { INITIAL_ELEMENTS, createTextElement } = load('src/app/builder/_builder/state/element-factory.ts');
+  const { INITIAL_PAGE_SETTINGS } = load('src/app/builder/_builder/state/initial-page-settings.ts');
+  const { readSettings } = load('src/app/builder/_builder/persistence/draft-validation.ts');
+  const { getStyleProps } = load('src/lib/compiler/style-utils.ts');
   const { getSpacingValues } = load('src/lib/spacing.ts');
   const textBlocks = [...INITIAL_ELEMENTS, createTextElement()];
   const zeroSides = Array(4).fill('space-none');
@@ -157,17 +160,177 @@ test('starter and new text blocks use page spacing by default', () => {
   for (const element of textBlocks) {
     for (const device of ['desktop', 'tablet', 'mobile']) {
       const styles = getResolvedStyles(element, device);
+      const css = getStyleProps(element, device);
+      assert.equal(css.fontSize, '1rem');
+      assert.equal(css.fontWeight, '400');
+      assert.equal(styles.align, 'left');
+      assert.equal(styles.borderStyle, undefined);
       assert.deepEqual(getSpacingValues(styles.margin).sides, zeroSides);
       assert.deepEqual(getSpacingValues(styles.padding).sides, zeroSides);
     }
   }
 
-  const saved = block('saved', 'paragraph', { margin: 'all space-sm', padding: 'all space-md' });
+  const fresh = compileLayout(textBlocks, INITIAL_PAGE_SETTINGS);
+  assert.equal([...fresh.matchAll(/<p [^>]*text-left[^>]*style="[^"]*font-size: 1rem; font-weight: 400; line-height: 1.625; text-align: left"/g)].length, textBlocks.length);
+  assert.match(fresh, /body \{[^}]*padding: 1.5rem;/);
+  assert.match(fresh, /\.portfolio-wrapper \{[^}]*max-width: 768px;[^}]*gap: 1rem;/);
+
+  const { gap, ...partialSettings } = settings;
+  assert.equal(readSettings(partialSettings, INITIAL_PAGE_SETTINGS).gap, gap);
+  assert.equal(readSettings({ gap: 'space-none' }, INITIAL_PAGE_SETTINGS).gap, 'space-none');
+
+  const saved = block('saved', 'paragraph', { margin: 'all space-sm', padding: 'all space-md', fontSize: 'text-sm', fontWeight: 'font-bold', align: 'right' });
   const html = compileLayout([...textBlocks, saved], settings);
   assert.equal([...html.matchAll(/<p [^>]*style="margin: 0 0 0 0; padding: 0[;"]/g)].length, textBlocks.length);
-  assert.match(html, /<p id="saved"[^>]*style="margin: 0.5rem 0.5rem 0.5rem 0.5rem; padding: 1rem"/);
+  assert.match(html, /<p id="saved"[^>]*text-right[^>]*style="margin: 0.5rem 0.5rem 0.5rem 0.5rem; padding: 1rem; font-size: 0.90625rem; font-weight: 700; text-align: right"/);
   assert.match(html, /body \{[^}]*padding: 2rem 1.5rem;/);
   assert.match(html, /\.portfolio-wrapper \{[^}]*gap: 1.5rem;/);
+});
+
+test('changing an older starter paragraph applies the heading preset while preserving unrelated settings', () => {
+  const { getStyleProps } = load('src/lib/compiler/style-utils.ts');
+  const { changeTextRole, clearTextTypeOverrides, hasTextTypeOverrides } = load('src/lib/text-presentation.ts');
+  const { createEditorHistory, editorHistoryReducer } = load('src/app/builder/_builder/state/editor-history.ts');
+  const old = { ...block('old', 'paragraph', {
+    fontSize: 'text-md', fontWeight: 'font-normal', align: 'center', padding: 'space-3xl', color: '#123456',
+    tablet: { fontSize: 'text-lg', align: 'right' },
+    mobile: { lineHeight: 'relaxed', margin: 'all space-sm' },
+  }), textMarks: [{ kind: 'bold', start: 0, end: 5 }] };
+  const state = createEditorHistory({ elements: [old], settings });
+  const updates = changeTextRole(old, 'h1');
+  const changed = editorHistoryReducer(state, { type: 'update', id: old.id, updates, time: 0 });
+  const heading = changed.entries[changed.index].elements[0];
+  assert.equal(heading.textRole, 'h1');
+  assert.equal(getStyleProps(heading, 'desktop').fontSize, '1.875rem');
+  assert.equal(getStyleProps(heading, 'desktop').fontWeight, '600');
+  assert.equal(getStyleProps(heading, 'tablet').fontSize, '1.125rem');
+  assert.equal(getStyleProps(heading, 'mobile').lineHeight, '1.625');
+  assert.deepEqual(heading.textMarks, old.textMarks);
+  assert.match(compileLayout([heading], settings), /<h1 id="old"[^>]*padding: 4rem; color: #123456;[^>]*text-align: center">/);
+  assert.equal(editorHistoryReducer(changed, { type: 'undo' }).entries[0].elements[0], old);
+
+  const earlier = block('earlier', 'paragraph', { fontSize: 'text-sm', fontWeight: 'font-bold' });
+  const earlierHeading = { ...earlier, ...changeTextRole(earlier, 'h2') };
+  assert.equal(getStyleProps(earlierHeading, 'desktop').fontSize, '1.5rem');
+  assert.equal(getStyleProps(earlierHeading, 'desktop').fontWeight, '700');
+  const custom = { ...earlier, textRole: 'p' };
+  assert.deepEqual(changeTextRole(custom, 'h2'), { textRole: 'h2' });
+  assert.equal(changeTextRole(custom, 'p'), undefined);
+  assert.equal(changeTextRole(custom, '<invalid>'), undefined);
+  assert.equal(hasTextTypeOverrides(heading.styles), true);
+  const cleared = { ...heading, styles: clearTextTypeOverrides(heading.styles) };
+  assert.equal(hasTextTypeOverrides(cleared.styles), false);
+  assert.deepEqual(cleared.styles, {
+    align: 'center', padding: 'space-3xl', color: '#123456',
+    tablet: { align: 'right' }, mobile: { margin: 'all space-sm' },
+  });
+  assert.equal(getStyleProps(cleared, 'mobile').fontSize, '1.875rem');
+  assert.equal(getStyleProps(cleared, 'mobile').lineHeight, '1.25');
+});
+
+test('Text role, line height and all inline-mark combinations compose with device typography and geometry', () => {
+  const { getStyleProps } = load('src/lib/compiler/style-utils.ts');
+  const { getBlockMarginStyles, getBlockPaddingCSS } = load('src/lib/spacing.ts');
+  const heights = [['tight', '1.25'], ['normal', '1.5'], ['relaxed', '1.625']];
+  const textMarks = [
+    { start: 0, end: 5, kind: 'bold' },
+    { start: 0, end: 5, kind: 'italic' },
+    { start: 0, end: 5, kind: 'link', href: '/work' },
+  ];
+
+  for (const textRole of ['p', 'h1', 'h2', 'h3']) {
+    for (const [index, [lineHeight, height]] of heights.entries()) {
+      const [tabletHeight, tabletCss] = heights[(index + 1) % heights.length];
+      const [mobileHeight, mobileCss] = heights[(index + 2) % heights.length];
+      for (let mask = 0; mask < 8; mask++) {
+        const text = {
+          ...block('matrix', 'paragraph', {
+            fontFamily: 'Lora', fontSize: 'text-lg', fontWeight: 'font-bold', color: '#12345680',
+            align: 'center', lineHeight, margin: 'space-3xl', padding: 'all space-sm', borderStyle: 'solid',
+            tablet: { fontFamily: 'inherit', borderStyle: 'none', color: 'inherit', align: 'left', lineHeight: tabletHeight },
+            mobile: {
+              fontSize: 'text-sm', fontWeight: 'font-light', align: 'right', borderStyle: 'dashed',
+              lineHeight: mobileHeight, padding: 'sides space-xs space-md space-sm space-none', margin: 'all space-none',
+            },
+          }),
+          textRole, textMarks: textMarks.filter((_, bit) => mask & (1 << bit)),
+        };
+        let expectedContent = 'Hello';
+        if (mask & 1) expectedContent = `<strong>${expectedContent}</strong>`;
+        if (mask & 2) expectedContent = `<em>${expectedContent}</em>`;
+        if (mask & 4) expectedContent = `<a href="/work">${expectedContent}</a>`;
+
+        for (const [device, expected] of [
+          ['desktop', ['1.125rem', '700', height, 'center', '#12345680', 'solid']],
+          ['tablet', ['1.125rem', '700', tabletCss, 'left', 'inherit', undefined]],
+          ['mobile', ['0.90625rem', '300', mobileCss, 'right', 'inherit', 'dashed']],
+        ]) {
+          const { fontSize, fontWeight, lineHeight, textAlign, color, borderStyle } = getStyleProps(text, device, settings.themePalette);
+          assert.deepEqual([fontSize, fontWeight, lineHeight, textAlign, color, borderStyle], expected);
+        }
+        const phoneStyles = getResolvedStyles(text, 'mobile');
+        assert.equal(getBlockPaddingCSS(phoneStyles.padding), '0.25rem 1rem 0.5rem 0');
+        assert.equal(getBlockMarginStyles('paragraph', phoneStyles, false).margin, '0 0 0 0');
+
+        const html = compileLayout([text], settings);
+        assert.ok(html.includes(`>${expectedContent}</${textRole}>`));
+        assert.match(html, new RegExp(`<${textRole} id="matrix"[^>]*text-align: center`));
+        assert.ok(html.includes(`line-height: ${tabletCss} !important;`));
+        assert.ok(html.includes(`line-height: ${mobileCss} !important;`));
+        assert.ok(html.includes('border-width: 1px !important; border-color: #dedee3 !important;'));
+        assert.ok(html.includes('padding: 0.25rem 1rem 0.5rem 0 !important;'));
+      }
+    }
+  }
+});
+
+test('Text headings, responsive line height, and formatted links match Preview and export', () => {
+  const { getStyleProps } = load('src/lib/compiler/style-utils.ts');
+  const { readElements } = load('src/app/builder/_builder/persistence/draft-validation.ts');
+  const heading = {
+    ...block('formatted', 'paragraph', { tablet: { lineHeight: 'normal' }, mobile: { lineHeight: 'invalid' } }),
+    content: 'My <work> today',
+    textRole: 'h2',
+    textMarks: [
+      { kind: 'bold', start: 3, end: 9 },
+      { kind: 'italic', start: 4, end: 8 },
+      { kind: 'link', start: 3, end: 15, href: 'example.com/?a=1&b=2' },
+      { kind: 'link', start: 0, end: 2, href: 'javascript:ignored' },
+    ],
+  };
+  assert.equal(getStyleProps(heading, 'desktop').lineHeight, '1.25');
+  assert.equal(getStyleProps(heading, 'tablet').lineHeight, '1.5');
+  assert.equal(getStyleProps(heading, 'mobile').lineHeight, '1.5');
+  assert.equal(getStyleProps(heading, 'desktop').fontSize, '1.5rem');
+  assert.equal(getStyleProps(heading, 'desktop').fontWeight, '600');
+  const [recovered] = readElements([heading]);
+  assert.equal(recovered.textRole, 'h2');
+  assert.equal(recovered.textMarks.length, 3);
+  const invalidRole = { ...heading, id: 'fallback', textRole: '<invalid>', content: 'Older text', textMarks: undefined };
+  assert.equal(readElements([invalidRole])[0].textRole, undefined);
+  for (const editorPreview of [true, false]) {
+    const html = compileLayout([heading, invalidRole], settings, { editorPreview });
+    assert.match(html, /<h2 id="formatted"[^>]*line-height: 1\.25[^>]*>My <a href="https:\/\/example\.com\/\?a=1&amp;b=2"><strong>&lt;<\/strong><em><strong>work<\/strong><\/em><strong>&gt;<\/strong> today<\/a><\/h2>/);
+    assert.match(html, /#formatted \{ line-height: 1\.5 !important; \}/);
+    assert.match(html, /<p id="fallback"[^>]*>Older text<\/p>/);
+    assert.doesNotMatch(html, /javascript:ignored|opacity-80/);
+  }
+});
+
+test('inline marks keep their position through text edits and partially removing a link', () => {
+  const { moveTextMarks, setSelectionMark, getTextRuns, normalizeTextLink } = load('src/lib/text-marks.ts');
+  const link = { kind: 'link', start: 1, end: 5, href: '/work' };
+  const bold = { kind: 'bold', start: 1, end: 3 };
+  const expanded = moveTextMarks('aaaaaa', 'aaaaaaa', [bold, link], 3);
+  assert.deepEqual(expanded, [{ ...bold, end: 4 }, { ...link, end: 6 }]);
+  assert.deepEqual(moveTextMarks('😃!', '😄!', [{ kind: 'italic', start: 0, end: 2 }], 2),
+    [{ kind: 'italic', start: 0, end: 2 }]);
+  const removed = setSelectionMark('aaaaaaa', expanded, { start: 2, end: 5 }, 'link');
+  assert.deepEqual(removed, [{ ...bold, end: 4 }, { ...link, end: 2 }, { ...link, start: 5, end: 6 }]);
+  assert.equal(getTextRuns('aaaaaaa', removed).map(run => run.text).join(''), 'aaaaaaa');
+  assert.equal(normalizeTextLink('java\tscript:ignored'), undefined);
+  assert.equal(normalizeTextLink('//example.com'), undefined);
+  assert.equal(normalizeTextLink('mailto:hello@example.com'), 'mailto:hello@example.com');
 });
 
 test('layout backgrounds and inherited text use the same colors in the canvas and media CSS', () => {
