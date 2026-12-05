@@ -133,7 +133,7 @@ export default function BuilderWorkspace() {
   const pageTitle = pageSettings.seoTitle?.trim() || "Untitled page";
 
   return (
-    <div ref={workspaceRef} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
+    <div ref={workspaceRef} data-builder-cursors className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
       {/* Visual Workspace Top Header */}
       <Header
         theme={theme}

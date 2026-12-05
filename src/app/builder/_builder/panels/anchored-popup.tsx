@@ -137,7 +137,7 @@ export default function AnchoredPopup({
   if (typeof document === "undefined") return null;
   const host = anchor.closest("[data-builder-drawer]") ?? document.body;
   return createPortal(
-    <div ref={panelRef} tabIndex={-1} data-editor-controls data-builder-popup
+    <div ref={panelRef} tabIndex={-1} data-editor-controls data-builder-popup data-builder-cursors
       style={{ position: "fixed", visibility: "hidden" }}
       className={`builder-ui z-(--layer-popup) overflow-y-auto overscroll-contain custom-scrollbar bg-panel border border-panel-border rounded-lg shadow-xl outline-none ${className}`}>
       {children}

@@ -95,12 +95,12 @@ export default function CanvasSelectionOverlay({
   if (typeof document === "undefined") return null;
   const buttonClass = "size-8 inline-flex shrink-0 items-center justify-center rounded-md enabled:hover:bg-accent-soft disabled:opacity-35 pointer-coarse:size-11";
   return createPortal(
-    <div data-editor-controls ref={toolbarRef} role="toolbar" aria-label={`${getBlockLabel(element.type)} actions`}
+    <div data-editor-controls data-builder-cursors ref={toolbarRef} role="toolbar" aria-label={`${getBlockLabel(element.type)} actions`}
       style={{ visibility: "hidden" }}
       className="builder-ui pointer-events-none fixed inset-0 z-(--layer-selection) select-none text-xs text-foreground"
       onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
       <span ref={labelRef} className="pointer-events-auto absolute rounded border border-panel-border bg-panel px-1.5 py-0.5 font-semibold" title={`Outside space: ${marginDisplay}. Inside space: ${paddingDisplay}.`}>{getBlockLabel(element.type)}</span>
-      <button ref={gripRef} type="button" {...dragHandleProps} className={`${buttonClass} pointer-events-auto absolute cursor-grab border border-panel-border bg-panel text-text-muted shadow-sm active:cursor-grabbing`}>
+      <button ref={gripRef} type="button" data-builder-cursor="grab" {...dragHandleProps} className={`${buttonClass} pointer-events-auto absolute border border-panel-border bg-panel text-text-muted shadow-sm`}>
         <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="currentColor">{[8,16].flatMap(x => [5,12,19].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}</svg>
       </button>
       <div ref={railRef} className="pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-lg border border-panel-border bg-panel p-0.5 shadow-sm">

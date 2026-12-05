@@ -302,7 +302,6 @@ html,
 [data-canvas-drop-indicator="after"][data-drop-axis="vertical"] { bottom: -3px; }
 [data-canvas-drop-indicator="before"][data-drop-axis="horizontal"] { left: -3px; }
 [data-canvas-drop-indicator="after"][data-drop-axis="horizontal"] { right: -3px; }
-.canvas-dragging, .canvas-dragging * { cursor: grabbing !important; user-select: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   .canvas-drop-settle { animation: canvas-drop-settle 160ms ease-out; }
 }
@@ -321,6 +320,3 @@ html,
   [data-canvas-highlights="true"]:where(:has([data-canvas-near-hover="true"])) [data-canvas-label] { display: none; }
   [data-canvas-highlights="true"]:where(:not([data-canvas-has-selection])) [data-canvas-near-hover="true"] > [data-canvas-label] { display: flex; }
 }
-
-
-[data-canvas-highlights="true"]:has([data-canvas-near-hover="true"]) { cursor: grab; }

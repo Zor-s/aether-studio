@@ -42,7 +42,6 @@
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.2;
-  cursor: pointer;
 }
 
 .switchButton:hover {

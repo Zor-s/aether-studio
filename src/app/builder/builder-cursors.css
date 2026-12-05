@@ -1,0 +1,83 @@
+@media (any-pointer: fine) {
+  :root {
+    --builder-cursor-arrow: url("/cursors/light/arrow.svg") 4 2, default;
+    --builder-cursor-point: url("/cursors/light/point.svg") 10 3, pointer;
+    --builder-cursor-text: url("/cursors/light/text.svg") 12 12, text;
+    --builder-cursor-grab: url("/cursors/light/grab.png") 12 12, grab;
+    --builder-cursor-grabbing: url("/cursors/light/grabbing.png") 12 12, grabbing;
+    --builder-cursor-resize: url("/cursors/light/resize.svg") 12 12, ew-resize;
+    --builder-cursor-crosshair: url("/cursors/light/crosshair.svg") 12 12, crosshair;
+    --builder-cursor-disabled: url("/cursors/light/disabled.svg") 12 12, not-allowed;
+  }
+
+  :root.dark {
+    --builder-cursor-arrow: url("/cursors/dark/arrow.svg") 4 2, default;
+    --builder-cursor-point: url("/cursors/dark/point.svg") 10 3, pointer;
+    --builder-cursor-text: url("/cursors/dark/text.svg") 12 12, text;
+    --builder-cursor-grab: url("/cursors/dark/grab.png") 12 12, grab;
+    --builder-cursor-grabbing: url("/cursors/dark/grabbing.png") 12 12, grabbing;
+    --builder-cursor-resize: url("/cursors/dark/resize.svg") 12 12, ew-resize;
+    --builder-cursor-crosshair: url("/cursors/dark/crosshair.svg") 12 12, crosshair;
+    --builder-cursor-disabled: url("/cursors/dark/disabled.svg") 12 12, not-allowed;
+  }
+}
+
+@media (forced-colors: active) {
+  :root, :root.dark {
+    --builder-cursor-arrow: initial;
+    --builder-cursor-point: initial;
+    --builder-cursor-text: initial;
+    --builder-cursor-grab: initial;
+    --builder-cursor-grabbing: initial;
+    --builder-cursor-resize: initial;
+    --builder-cursor-crosshair: initial;
+    --builder-cursor-disabled: initial;
+  }
+}
+
+[data-builder-cursors] {
+  cursor: var(--builder-cursor-arrow, default);
+}
+
+:where([data-builder-cursors]) :where(
+  a[href], button, select, summary,
+  input:is([type="button"], [type="checkbox"], [type="radio"], [type="range"], [type="submit"]),
+  [role="treeitem"], [data-builder-cursor="point"]
+) {
+  cursor: var(--builder-cursor-point, pointer);
+}
+
+:where([data-builder-cursors]) :where(
+  textarea, input:not([type]), input:is([type="text"], [type="search"], [type="url"]),
+  [data-inline-text-editor], [data-inline-text-editor] *, [data-builder-cursor="text"]
+) {
+  cursor: var(--builder-cursor-text, text);
+}
+
+:where([data-builder-cursors]) :where(
+  [data-builder-cursor="grab"], [data-canvas-highlights="true"]:has([data-canvas-near-hover="true"])
+) {
+  cursor: var(--builder-cursor-grab, grab);
+}
+
+:where([data-builder-cursors]) :where([data-builder-cursor="grab"]:active) {
+  cursor: var(--builder-cursor-grabbing, grabbing);
+}
+
+:where([data-builder-cursors]) :where([data-builder-cursor="resize"]) {
+  cursor: var(--builder-cursor-resize, ew-resize);
+}
+
+:where([data-builder-cursors]) :where([data-builder-cursor="crosshair"]) {
+  cursor: var(--builder-cursor-crosshair, crosshair);
+}
+
+:where([data-builder-cursors]) :is(:disabled, [aria-disabled="true"]) {
+  cursor: var(--builder-cursor-disabled, not-allowed);
+}
+
+/* The gesture changes the cursor even when it crosses editor controls. */
+.canvas-dragging, .canvas-dragging * {
+  cursor: var(--builder-cursor-grabbing, grabbing) !important;
+  user-select: none !important;
+}

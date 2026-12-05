@@ -119,7 +119,8 @@ export default function CanvasElementRenderer({
         order: drag.order,
         ...(usesDragCard ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
       }}
-      className={`group/item relative min-w-0 ${editingText ? "cursor-text" : "cursor-pointer"} transition-colors duration-200 ${getStyleClasses(el, activeDevice)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
+      data-builder-cursor={editingText ? "text" : "point"}
+      className={`group/item relative min-w-0 transition-colors duration-200 ${getStyleClasses(el, activeDevice)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
     >
       {usesDragCard && drag.showSourceSlot && <div data-canvas-placeholder aria-hidden="true" className="canvas-drop-slot" />}
       {drag.showOpenSlot && <CanvasOpenSlot anchorRef={anchorRef} textRef={textRef} canDrop={drag.hasDropTarget} />}

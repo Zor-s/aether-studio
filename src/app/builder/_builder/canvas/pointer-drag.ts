@@ -16,10 +16,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     ended = true;
     cancelAnimationFrame(frame);
     preview?.remove();
-    if (active) {
-      document.body.classList.remove("canvas-dragging");
-      if (previewType === "slot") document.body.classList.remove("canvas-dragging-open-slot");
-    }
+    if (active) document.body.classList.remove("canvas-dragging");
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", abort);
@@ -57,7 +54,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
       if (previewType === "card") {
         preview = createDragPreview(source, start);
         preview.move(point.x, point.y);
-      } else document.body.classList.add("canvas-dragging-open-slot");
+      }
       callbacks.onStart();
       if (!ended) frame = requestAnimationFrame(tick);
     }

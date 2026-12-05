@@ -32,7 +32,8 @@ export default function CanvasDeviceResizer({
         onPointerDown={handlePointerDown}
         style={{ touchAction: "none" }}
         onDoubleClick={() => setCustomWidth(null)}
-        className="absolute top-0 bottom-0 -left-[6px] w-[12px] cursor-ew-resize group/resizer z-40 flex items-center justify-center"
+        data-builder-cursor="resize"
+        className="absolute top-0 bottom-0 -left-[6px] w-[12px] group/resizer z-40 flex items-center justify-center"
         title="Drag to resize, double-click to reset"
       >
         <div className="w-[4px] h-12 rounded-full bg-accent-primary/40 group-hover/resizer:bg-accent-primary group-hover/resizer:h-20 motion-safe:transition-[height,background-color] motion-safe:duration-200" />
@@ -44,7 +45,8 @@ export default function CanvasDeviceResizer({
         onPointerDown={handlePointerDown}
         style={{ touchAction: "none" }}
         onDoubleClick={() => setCustomWidth(null)}
-        className="absolute top-0 bottom-0 -right-[6px] w-[12px] cursor-ew-resize group/resizer z-40 flex items-center justify-center"
+        data-builder-cursor="resize"
+        className="absolute top-0 bottom-0 -right-[6px] w-[12px] group/resizer z-40 flex items-center justify-center"
         title="Drag to resize, double-click to reset"
       >
         <div className="w-[4px] h-12 rounded-full bg-accent-primary/40 group-hover/resizer:bg-accent-primary group-hover/resizer:h-20 motion-safe:transition-[height,background-color] motion-safe:duration-200" />

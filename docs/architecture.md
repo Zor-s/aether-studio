@@ -273,6 +273,14 @@ Flat Text pages use the Open slot preview. The real block moves to its projected
 
 Legacy nested layouts use the floating card from `drag-preview.ts` while a destination that requires reparenting is indicated separately. The card clips and scales a sanitized clone and never intercepts hit testing. Successful drops use a reduced-motion-aware opacity fade.
 
+### Builder cursor artwork
+
+[`builder-cursors.css`](../src/app/builder/builder-cursors.css) maps the eight roles to the 24 px artwork in [`public/cursors/`](../public/cursors/). Light and dark variants follow the document’s theme class, including the cursor over the authored page in the editor. The `data-builder-cursors` scope covers the workspace, selection toolbar, History menu, and inspector popups. Native cursor keywords provide fallbacks for unavailable artwork, forced-colors mode, and devices without a fine pointer. The Preview iframe and compiler manage their own styling.
+
+Both drag previews use the themed closed hand through the existing `canvas-dragging` class. Pointer release, cancellation, and teardown clear that class. The drop marker communicates placement.
+
+The four drag hand PNGs adapt the [Ubuntu Yaru cursor artwork](https://github.com/ubuntu/yaru/tree/master/icons/src/cursors), © 2018 Sam Hewitt, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Both grip shapes use the pointing hand’s fill and outline palette. Light mode uses a pale fill with a dark outline, and dark mode uses a dark fill with a pale outline. The artwork uses flat tones and keeps the same silhouettes and hotspots.
+
 ### Direction-Independent Drag Motion
 
 Before changing the transient drag order, the provider captures sibling visual positions through `layout-motion-snapshot.ts`. The next layout effect consumes the snapshot only for the matching structural key. This preserves the visible starting point during upward sorting and rapid reversals rather than relying solely on ResizeObserver baselines. Points remain parent-relative to avoid doubled nested motion. Existing cached geometry is the fallback for undo and responsive changes. Tests cover upward/downward offsets, identical durations, in-flight reversals, scroll offsets, single consumption, and rejecting stale keys.

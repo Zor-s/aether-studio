@@ -130,7 +130,8 @@ export default function ColorPickerPopover({
             }
           }}
           style={{ background: `linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, transparent), hsl(${hsva.h}, 100%, 50%)` }}
-          className="relative h-25 w-full touch-none cursor-crosshair rounded-lg select-none"
+          data-builder-cursor="crosshair"
+          className="relative h-25 w-full touch-none rounded-lg select-none"
         >
           <span aria-hidden="true"
             className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_#27272a]"

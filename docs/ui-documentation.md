@@ -250,6 +250,23 @@ Mouse and pen users can drag a block or its left-side grip. Touch dragging uses 
 
 Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block and page spacing is preserved. The editor and compiled HTML use the same spacing tokens.
 
+### Builder cursors
+
+The editor appearance switches all eight cursor shapes between light and dark artwork. Each shape has a native fallback, which the builder uses in forced-colors mode and on devices without a fine pointer.
+
+| Cursor | Where it appears |
+| --- | --- |
+| Arrow | Empty workspace and passive surfaces |
+| Pointing hand | Selectable blocks, links, and enabled controls |
+| I-beam | Text fields and inline text editing |
+| Open hand | The selected block’s grip or the nearby target for a small block |
+| Closed hand | While holding the grip or dragging a block |
+| Horizontal resize | The side handles of the tablet and phone viewport |
+| Crosshair | The two-dimensional color picker |
+| Slashed circle | Disabled controls, including unavailable Undo and Redo |
+
+The pointing, open, and closed hands share the same fill and outline colors in each theme. The open and closed shapes show whether a block is being held. **Drop here** marks a valid destination. Preview pages and downloaded HTML use their own cursor styles.
+
 ---
 
 ## 7. Defensive Coding & Edge Cases Prevention

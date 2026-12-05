@@ -107,6 +107,7 @@ export default function HistoryMenu({ historyStartLabel, historyIndex, historyLe
         <div
           ref={menuRef}
           id={menuId}
+          data-builder-cursors
           role="menu"
           aria-label="Recent changes"
           tabIndex={-1}

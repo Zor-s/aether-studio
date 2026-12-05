@@ -62,12 +62,10 @@ test('open-slot gestures track the pointer and clean up without creating a float
     h.tick();
     assert.equal(h.card, undefined);
     assert.equal(h.document.body.classList.contains('canvas-dragging'), true);
-    assert.equal(h.document.body.classList.contains('canvas-dragging-open-slot'), true);
     assert.deepEqual(h.calls[1], [270, 200]);
     h.send(event);
     assert.equal(h.calls.at(-1), expected);
     assert.equal(h.document.body.classList.contains('canvas-dragging'), false);
-    assert.equal(h.document.body.classList.contains('canvas-dragging-open-slot'), false);
     assert.equal(h.events.size, 0);
     assert.equal(h.frames.size, 0);
   }
