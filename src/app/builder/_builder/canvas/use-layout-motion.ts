@@ -115,7 +115,7 @@ export function useLayoutMotion({ ref, id, layoutKey, captureKey = layoutKey, di
     if (!previous && enter) {
       animation = element.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
         { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" });
-    } else if (previous && previous.key !== layoutKey) {
+    } else if (previous && (captured || previous.key !== layoutKey)) {
       const x = (captured?.x ?? previous.point.x + offset.x) - point.x, y = (captured?.y ?? previous.point.y + offset.y) - point.y;
       if (Math.abs(x) > .5 || Math.abs(y) > .5) animation = element.animate(
         [{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }],

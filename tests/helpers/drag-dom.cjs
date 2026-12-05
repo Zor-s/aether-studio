@@ -3,7 +3,7 @@ const load=require('./load-ts.cjs');
 function createDragHarness({width=700,height=240,type='paragraph',previewType='card'}={}) {
  const events=new Map(),frames=new Map();let serial=0;
  class Node {
-  constructor(tag='div'){this.tagName=tag.toUpperCase();this.attrs=new Map();this.children=[];this.style={setProperty(k,v){this[k]=v;}};this.isConnected=true;}
+  constructor(tag='div'){this.tagName=tag.toUpperCase();this.attrs=new Map();this.children=[];this.style={setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}};this.isConnected=true;}
   get attributes(){return [...this.attrs].map(([name,value])=>({name,value}));}
   get dataset(){return Object.fromEntries([...this.attrs].filter(([k])=>k.startsWith('data-')).map(([k,v])=>[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),v]));}
   setAttribute(k,v){this.attrs.set(k,String(v));}removeAttribute(k){this.attrs.delete(k);}hasAttribute(k){return this.attrs.has(k);}
@@ -14,12 +14,13 @@ function createDragHarness({width=700,height=240,type='paragraph',previewType='c
  }
  const body=new Node('body');const classes=new Set();body.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)};
  const document={body,createElement:tag=>new Node(tag)};
- const scroll={scrollTop:100,scrollLeft:100,getBoundingClientRect:()=>({left:0,right:1000,top:0,bottom:1000})};
+ const scroll={scrollTop:100,scrollLeft:100,scrollHeight:1200,clientHeight:1000,getBoundingClientRect:()=>({left:0,right:1000,top:0,bottom:1000})};
  const source=new Node();source.setAttribute('id','a');source.setAttribute('data-canvas-block-id','a');source.setAttribute('data-canvas-block-type',type);source.setAttribute('data-canvas-selected','true');source.setAttribute('draggable','true');
  const child=new Node(type==='divider'?'hr':'p');child.setAttribute('id','nested');child.setAttribute('data-canvas-block-id','child');child.setAttribute('draggable','true');source.append(child);
  const label=new Node();label.setAttribute('data-canvas-label','');source.append(label);
  source.closest=selector=>selector==='[data-canvas-scroll]'?scroll:null;
- source.getBoundingClientRect=()=>({left:100,top:200,width,height});
+ source.layoutTop=200;
+ source.getBoundingClientRect=()=>({left:100,top:source.layoutTop+(parseFloat(source.style['--canvas-held-y'])||0),width,height});
  const window={innerWidth:1024,innerHeight:768,addEventListener:(k,f)=>events.set(k,f),removeEventListener:k=>events.delete(k)};
  const env={document,window,getComputedStyle:()=>({fontFamily:'Inter',fontSize:'16px',lineHeight:'24px',color:'#01303f',backgroundColor:'transparent',getPropertyValue:()=> '#02a9f7'}),requestAnimationFrame:f=>{frames.set(++serial,f);return serial;},cancelAnimationFrame:id=>frames.delete(id)};
  function module(file,deps){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{...env,exports,require:n=>deps[n]});return exports;}

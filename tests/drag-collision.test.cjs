@@ -1,9 +1,20 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const load = require('./helpers/load-ts.cjs');
-const {findDragSlot} = load('src/app/builder/_builder/canvas/drag-collision.ts');
+const {createVerticalSort, findDragSlot} = load('src/app/builder/_builder/canvas/drag-collision.ts');
 const rect=(id,left,top,width=200,height=40)=>({id,left,top,width,height});
 const vertical=[rect('a',0,0),rect('b',0,80),rect('c',0,160,100,120)];
+test('vertical sorting uses the held center and keeps a stable slot through jitter and reversals', () => {
+  const sort = createVerticalSort(vertical, 'b');
+  assert.equal(sort(123), null);
+  assert.deepEqual(sort(125), { targetId: 'c', placement: 'after' });
+  assert.deepEqual(sort(117), { targetId: 'c', placement: 'after' });
+  assert.equal(sort(115), null);
+  assert.deepEqual(sort(-85), { targetId: 'a', placement: 'before' });
+  assert.deepEqual(sort(-77), { targetId: 'a', placement: 'before' });
+  assert.equal(sort(-75), null);
+  assert.equal(createVerticalSort([vertical[0]], 'a')(200), null);
+});
 test('gaps and blank aligned space resolve to stable insertion slots',()=>{
   assert.deepEqual(findDragSlot(vertical,'a',{x:100,y:65},'vertical'),{targetId:'b',placement:'before'});
   assert.deepEqual(findDragSlot(vertical,'a',{x:180,y:230},'vertical'),{targetId:'c',placement:'after'});

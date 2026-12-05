@@ -10,7 +10,8 @@ import { captureDragGeometry } from "./drag-geometry";
 import { captureLayoutMotion } from "./layout-motion-snapshot";
 import { startPointerDrag } from "./pointer-drag";
 
-interface DragSession { sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean; openSlot: boolean }
+interface DragSession { source: HTMLElement; sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean; openSlot: boolean }
+const orderKey = (elements: CanvasElement[]) => JSON.stringify(elements.map(element => [element.id, element.parentId ?? null]));
 interface CanvasDragContextValue {
   session: DragSession | null;
   settledId: string | null;
@@ -43,24 +44,34 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
 
   const finish = useCallback((commit: boolean, geometry?: ReturnType<typeof captureDragGeometry>) => {
     const active = current.current;
+    const { elements, onReorder, disabled } = props.current;
+    const drop = commit && active?.targetId && active.placement && !disabled
+      ? { targetId: active.targetId, placement: active.placement } : null;
+    const next = active && drop ? dropCanvasBlock(elements, active.sourceId, drop) : elements;
+    const moved = next !== elements;
+    if (active?.openSlot) {
+      // Preserve the held block's last visible position even when the order
+      // already matches the projected slot (or when the drag was a no-op).
+      captureLayoutMotion(active.source.parentElement, orderKey(next), moved || !active.targetId ? active.source : undefined);
+    }
     current.current = null;
     pointerCleanup.current?.(); pointerCleanup.current = null;
-    setSession(null);
     if (active) clickUntil.current = Date.now() + 400;
-    if (commit && active?.targetId && active.placement && !props.current.disabled) {
-      const next = dropCanvasBlock(props.current.elements, active.sourceId, { targetId: active.targetId, placement: active.placement });
-      if (next === props.current.elements) return;
-      const { sourceId, targetId, placement } = active;
-      const complete = () => props.current.onReorder(sourceId, targetId, placement);
-      if (active.transfer && geometry?.keepTargetInView) {
-        geometry.keepTargetInView(targetId, () => flushSync(complete));
-      } else {
-        complete();
-      }
-      setSettledId(active.sourceId);
-      if (settleTimer.current) clearTimeout(settleTimer.current);
-      settleTimer.current = setTimeout(() => { setSettledId(null); settleTimer.current = null; }, 400);
+    const complete = () => {
+      setSession(null);
+      if (active && drop && moved) onReorder(active.sourceId, drop.targetId, drop.placement);
+    };
+    if (active?.openSlot) {
+      flushSync(complete);
+    } else if (active?.transfer && drop && moved && geometry?.keepTargetInView) {
+      geometry.keepTargetInView(drop.targetId, () => flushSync(complete));
+    } else {
+      complete();
     }
+    if (!active || active.openSlot || !moved) return;
+    setSettledId(active.sourceId);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => { setSettledId(null); settleTimer.current = null; }, 400);
   }, []);
   const pointer = useCallback((event: PointerEvent<HTMLElement>, id: string, source: HTMLElement) => {
     if (event.button !== 0 || event.isPrimary === false || props.current.disabled) return;
@@ -68,17 +79,20 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
     finish(false);
     const original = props.current.elements;
     const openSlot = original.every(element => element.type === "paragraph" && !element.parentId);
+    const startY = event.clientY;
     let rules: ReturnType<typeof getCanvasMoveRules>;
     // Measure after the movement threshold, not on every ordinary selection click.
     let geometry: ReturnType<typeof captureDragGeometry> = null;
     pointerCleanup.current = startPointerDrag(event.nativeEvent, source, {
       onStart: () => {
         rules = getCanvasMoveRules(original, id);
-        geometry = captureDragGeometry(source, rules);
+        geometry = captureDragGeometry(source, rules, openSlot ? startY : undefined);
         if (settleTimer.current) clearTimeout(settleTimer.current);
         setSettledId(null);
-        const next: DragSession = { sourceId: id, targetId: null, placement: null, axis: geometry?.axis ?? "vertical", transfer: false, openSlot };
-        current.current = next; setSession(next);
+        const next: DragSession = { source, sourceId: id, targetId: null, placement: null, axis: geometry?.axis ?? "vertical", transfer: false, openSlot };
+        current.current = next;
+        if (openSlot) flushSync(() => setSession(next));
+        else setSession(next);
       },
       onMove: (x, y) => {
         const active = current.current;
@@ -95,7 +109,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
           const order = targetId && placement && placement !== "inside" && !transfer
             ? reorderSiblingElements(original, id, targetId, placement)
             : original;
-          captureLayoutMotion(source.parentElement, JSON.stringify(order.map(element => [element.id, element.parentId ?? null])));
+          captureLayoutMotion(source.parentElement, orderKey(order));
           current.current = next;
           // Commit the visual slot before this animation frame paints, rather than
           // letting concurrent rendering postpone sibling movement until release.
@@ -117,7 +131,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
   const previewElements = useMemo(() => session?.targetId && session.placement && session.placement !== "inside" && !session.transfer
     ? reorderSiblingElements(elements, session.sourceId, session.targetId, session.placement) : elements, [elements, session]);
   const previewOrders = useMemo(() => new Map(previewElements.map((element, index) => [element.id, index])), [previewElements]);
-  const layoutKey = useMemo(() => JSON.stringify(previewElements.map(element => [element.id, element.parentId ?? null])), [previewElements]);
+  const layoutKey = useMemo(() => orderKey(previewElements), [previewElements]);
   const suppressClick = useCallback(() => Date.now() < clickUntil.current, []);
   const value = useMemo(() => ({ session, settledId, initialIds, layoutKey, previewElements, previewOrders, pointer, suppressClick }), [session, settledId, initialIds, layoutKey, previewElements, previewOrders, pointer, suppressClick]);
   return <DragContext.Provider value={value}>{children}</DragContext.Provider>;

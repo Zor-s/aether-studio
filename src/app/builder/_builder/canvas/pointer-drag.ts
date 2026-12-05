@@ -11,11 +11,16 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   let point = start, active = false, ended = false, frame = 0;
   let preview: ReturnType<typeof createDragPreview> | null = null;
   const scrollArea = source.closest<HTMLElement>('[data-canvas-scroll]');
+  let lastPoint: typeof point | undefined;
+  let lastScrollX: number | undefined, lastScrollY: number | undefined;
+  let heldTop = 0, translation = 0;
+  let scrollLimit = Infinity;
   const cleanup = () => {
     if (ended) return;
     ended = true;
     cancelAnimationFrame(frame);
     preview?.remove();
+    if (active && previewType === "slot") source.style.removeProperty("--canvas-held-y");
     if (active) document.body.classList.remove("canvas-dragging");
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
@@ -24,23 +29,41 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     window.removeEventListener("blur", abort);
     window.removeEventListener("dragstart", preventNativeDrag, true);
   };
-  const cancel = () => { if (!ended) { cleanup(); callbacks.onCancel(); } };
+  const cancel = () => { if (!ended) { callbacks.onCancel(); cleanup(); } };
+  const update = () => {
+    const scrollX = scrollArea?.scrollLeft, scrollY = scrollArea?.scrollTop;
+    if (lastPoint?.x === point.x && lastPoint.y === point.y && lastScrollX === scrollX && lastScrollY === scrollY) return;
+    lastPoint = point;
+    lastScrollX = scrollX;
+    lastScrollY = scrollY;
+    preview?.move(point.x, point.y);
+    callbacks.onMove(point.x, point.y);
+    if (ended || previewType !== "slot") return;
+    // A slot change can move the source's layout box in this frame. Offset the
+    // new box so the visible block keeps the same grab point through the swap.
+    const next = heldTop + point.y - start.y - (source.getBoundingClientRect().top - translation);
+    if (next !== translation) {
+      translation = next;
+      source.style.setProperty("--canvas-held-y", `${next}px`);
+    }
+  };
   const tick = () => {
     if (!active || ended) return;
     if (source.isConnected === false) { cancel(); return; }
-    preview?.move(point.x, point.y);
     if (scrollArea) {
       const rect = scrollArea.getBoundingClientRect();
       if (point.x >= rect.left && point.x <= rect.right) {
         if (point.y > rect.top && point.y < rect.top + 36) scrollArea.scrollTop -= 10;
-        else if (point.y < rect.bottom && point.y > rect.bottom - 36) scrollArea.scrollTop += 10;
+        else if (point.y < rect.bottom && point.y > rect.bottom - 36 && scrollArea.scrollTop < scrollLimit) {
+          scrollArea.scrollTop = Math.min(scrollArea.scrollTop + 10, scrollLimit);
+        }
       }
-      if (point.y >= rect.top && point.y <= rect.bottom) {
+      if (previewType === "card" && point.y >= rect.top && point.y <= rect.bottom) {
         if (point.x > rect.left && point.x < rect.left + 36) scrollArea.scrollLeft -= 10;
         else if (point.x < rect.right && point.x > rect.right - 36) scrollArea.scrollLeft += 10;
       }
     }
-    callbacks.onMove(point.x, point.y);
+    update();
     if (!ended) frame = requestAnimationFrame(tick);
   };
   const move = (next: PointerEvent) => {
@@ -48,12 +71,16 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     // Some browsers lose the release event when the pointer leaves the window.
     if (next.pointerType === "mouse" && next.buttons === 0) { cancel(); return; }
     point = { x: next.clientX, y: next.clientY };
-    if (!active && Math.hypot(point.x - start.x, point.y - start.y) >= 6) {
+    const distance = previewType === "slot" ? Math.abs(point.y - start.y) : Math.hypot(point.x - start.x, point.y - start.y);
+    if (!active && distance >= 6) {
       active = true;
       document.body.classList.add("canvas-dragging");
       if (previewType === "card") {
         preview = createDragPreview(source, start);
         preview.move(point.x, point.y);
+      } else {
+        heldTop = source.getBoundingClientRect().top;
+        if (scrollArea) scrollLimit = scrollArea.scrollHeight - scrollArea.clientHeight;
       }
       callbacks.onStart();
       if (!ended) frame = requestAnimationFrame(tick);
@@ -62,9 +89,12 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   };
   const end = (next: PointerEvent) => {
     if (next.pointerId !== event.pointerId || ended) return;
-    if (active) callbacks.onMove(next.clientX, next.clientY);
+    if (active) {
+      point = { x: next.clientX, y: next.clientY };
+      update();
+      if (!ended) callbacks.onEnd();
+    }
     cleanup();
-    if (active) callbacks.onEnd();
   };
   const abort = (next: Event) => {
     if ("pointerId" in next && next.pointerId !== event.pointerId) return;

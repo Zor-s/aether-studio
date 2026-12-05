@@ -246,7 +246,7 @@ The sample project card and project dialogs live in `src/app/projects/_component
 
 Text blocks form one vertical stack. **Add text** inserts after the selected block or at the end of the page. **Move up** and **Move down** in Layers reorder the stack.
 
-Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. While you drag, the Open slot shows the actual Text block inside a pale blue dashed frame with a left-side grip. **Drop here** marks a valid destination. The preview order stays outside autosave and history while the gesture is active. Releasing at a new position creates one undo step. A cancelled drop restores the original order.
+Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. The Text block follows your grab point up and down, and neighboring blocks make room as its center passes theirs. **Drop here** appears on the held block when releasing will change its position. Releasing moves the block into the open space and creates one undo step. Press Escape or release outside the canvas to return it to its original position.
 
 Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block and page spacing is preserved. The editor and compiled HTML use the same spacing tokens.
 
@@ -317,7 +317,7 @@ Saved history uses the same action names throughout the list, including the firs
 
 ### Drag Presentation
 
-A drag card follows the pointer and preserves the Text block’s appearance. A single marker shows its proposed position. Neighboring blocks move while the pointer is held. Undo restores the order after a completed move.
+The held Text block keeps its width and wrapping. A pale blue dashed frame follows it while neighboring blocks animate into their projected positions. With reduced motion enabled, the held block still follows the pointer and the neighbors move immediately into position.
 
 ### Selecting Thin and Tiny Components
 

@@ -65,10 +65,27 @@ test('open-slot gestures track the pointer and clean up without creating a float
     assert.deepEqual(h.calls[1], [270, 200]);
     h.send(event);
     assert.equal(h.calls.at(-1), expected);
+    assert.equal(h.source.style['--canvas-held-y'], undefined);
     assert.equal(h.document.body.classList.contains('canvas-dragging'), false);
     assert.equal(h.events.size, 0);
     assert.equal(h.frames.size, 0);
   }
+});
+test('held Text keeps its grab offset when its layout slot shifts and only updates on movement', () => {
+  const h = harness({ previewType: 'slot' });
+  h.send('pointermove', { clientX: 295, clientY: 182 });
+  assert.deepEqual(h.calls, []);
+  h.send('pointermove');
+  h.tick();
+  assert.equal(h.source.getBoundingClientRect().top, 220);
+  h.tick();
+  assert.equal(h.calls.length, 2);
+  h.source.layoutTop = 350;
+  h.send('pointermove', { clientY: 240 });
+  h.tick();
+  assert.equal(h.source.getBoundingClientRect().top, 260);
+  h.send('pointerup', { clientY: 250 });
+  assert.deepEqual(h.calls.slice(-2), [[270, 250], 'end']);
 });
 test('thumbnail metrics handle narrow screens, tall blocks and invalid geometry',()=>{
  const {getDragPreviewMetrics:metrics}=harness().previewApi;

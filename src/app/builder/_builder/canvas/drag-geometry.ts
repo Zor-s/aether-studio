@@ -1,4 +1,4 @@
-import { findCanvasDrop, findDragSlot, type CanvasDragRect } from "./drag-collision";
+import { createVerticalSort, findCanvasDrop, findDragSlot, type CanvasDragRect } from "./drag-collision";
 import type { CanvasDrop, DropAxis, getCanvasMoveRules } from "../state/drag-utils";
 
 function readAxis(parent: HTMLElement): DropAxis {
@@ -8,7 +8,7 @@ function readAxis(parent: HTMLElement): DropAxis {
 }
 
 /** Capture once so live sorting and animations cannot move the pointer's targets. */
-export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<typeof getCanvasMoveRules>) {
+export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<typeof getCanvasMoveRules>, flatStartY?: number) {
   const parent = source.parentElement;
   const viewport = source.closest<HTMLElement>('[data-canvas-scroll]');
   if (!parent || !viewport) return null;
@@ -34,11 +34,12 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
   };
   const siblings = Array.from(parent.children).flatMap(node =>
     node instanceof HTMLElement && node.dataset.canvasBlockId ? [readRect(node, axis)] : []);
+  const verticalSort = flatStartY !== undefined ? createVerticalSort(siblings, source.dataset.canvasBlockId ?? "") : null;
   const all: CanvasDragRect[] = [];
   const children = new Map<string | undefined, CanvasDragRect[]>();
   const axes = new Map<string, DropAxis>();
   const nodes = new Map<string, HTMLElement>();
-  const page = rules && !rules.columnOnly ? viewport.querySelector<HTMLElement>(".portfolio-wrapper") : null;
+  const page = !verticalSort && rules && !rules.columnOnly ? viewport.querySelector<HTMLElement>(".portfolio-wrapper") : null;
   const pageBounds = page?.getBoundingClientRect();
   if (page) {
     const parentAxes = new Map<HTMLElement, DropAxis>([[parent, axis]]);
@@ -82,6 +83,7 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
       const clip = viewport.getBoundingClientRect();
       if (!source.isConnected || x < clip.left || x > clip.right || y < clip.top || y > clip.bottom) return null;
       const point = { x: x + viewport.scrollLeft - startScroll.x, y: y + viewport.scrollTop - startScroll.y };
+      if (verticalSort && flatStartY !== undefined) return verticalSort(point.y - flatStartY);
       const withinParent = point.x >= bounds.left - 12 && point.x <= bounds.right + 12 && point.y >= bounds.top - 12 && point.y <= bounds.bottom + 12;
       const siblingSlot = withinParent ? findDragSlot(siblings, sourceId, point, axis) : null;
       if (!rules || rules.columnOnly || !pageBounds) return siblingSlot && accepts(siblingSlot) ? siblingSlot : null;

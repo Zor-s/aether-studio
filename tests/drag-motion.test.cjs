@@ -111,7 +111,7 @@ test('body and handle use the same pointer preview; history commits once on rele
     assert.equal(h.hook('a').showOpenSlot,true);assert.equal(h.hook('b').showOpenSlot,false);
     h.over('c');assert.equal(ids(h.value.previewElements).join(','),'b,c,a');assert.equal(h.calls.length,0);
     h.over('b','before');assert.equal(ids(h.value.previewElements).join(','),'a,b,c');
-    h.over('c');h.end();assert.deepEqual(h.calls,[['a','c','after']]);assert.equal(h.value.session,null);assert.equal(h.hook('a').isSettling,true);
+    h.over('c');h.end();assert.deepEqual(h.calls,[['a','c','after']]);assert.equal(h.value.session,null);assert.equal(h.hook('a').isSettling,false);
     const click=h.pointerEvent();h.hook('a').nativeHandlers.onClickCapture(click);assert.equal(click.prevented,true);
     h.end();assert.equal(h.calls.length,1);h.unmount();
   }
@@ -155,6 +155,15 @@ test('rapid reversal starts from the captured visual position rather than a stal
  assert.equal(h.animations.at(-1).frames[0].translate,'0px 100px');
  h.element.point={left:0,top:200};h.capture({x:0,y:40});h.render('reverse');
  assert.equal(h.animations.at(-1).frames[0].translate,'0px -160px');h.unmount();
+});
+
+test('the held block lands from its captured position when the projected order is already correct', () => {
+  const h = motionHarness();
+  h.render('projected', { suspend: true });
+  h.capture({ x: 0, y: 135 });
+  h.render('projected');
+  assert.equal(h.animations.at(-1).frames[0].translate, '0px 35px');
+  h.unmount();
 });
 
 test('held sorting changes sibling visual order while keeping committed DOM input stable',()=>{

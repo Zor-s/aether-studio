@@ -1,5 +1,7 @@
 :global([data-canvas-open-slot]):has(> .chrome) {
   --slot-blue: var(--accent-primary, #0875ae);
+  translate: 0 var(--canvas-held-y, 0px);
+  z-index: 1;
 }
 
 .chrome {
