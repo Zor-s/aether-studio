@@ -1,4 +1,4 @@
-import { createElementId } from "./element-id";
+import { createElementId, getDuplicateElementId } from "./element-id";
 import { CanvasElement } from "@/types/builder";
 
 /**
@@ -70,7 +70,7 @@ export function duplicateElementTree(elements: CanvasElement[], id: string, idSe
   let cloneCounter = 0;
 
   const cloneElement = (el: CanvasElement, newParentId?: string): CanvasElement => {
-    const newId = `${idSeed}-${cloneCounter++}`;
+    const newId = getDuplicateElementId(idSeed, cloneCounter++);
     cloneIdMap.set(el.id, newId);
     return {
       ...el,

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),ts=require('typescript'),vm=require('node:vm');
 const load=require('./load-ts.cjs');
-function createDragHarness({width=700,height=240,type='paragraph'}={}) {
+function createDragHarness({width=700,height=240,type='paragraph',previewType='card'}={}) {
  const events=new Map(),frames=new Map();let serial=0;
  class Node {
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.attrs=new Map();this.children=[];this.style={setProperty(k,v){this[k]=v;}};this.isConnected=true;}
@@ -26,7 +26,7 @@ function createDragHarness({width=700,height=240,type='paragraph'}={}) {
  const previewApi=module('src/app/builder/_builder/canvas/drag-preview.ts',{'../state/builder-labels':load('src/app/builder/_builder/state/builder-labels.ts')});
  const pointerApi=module('src/app/builder/_builder/canvas/pointer-drag.ts',{'./drag-preview':previewApi});
  const calls=[];
- const cleanup=pointerApi.startPointerDrag({pointerId:4,clientX:250,clientY:180},source,{onStart:()=>calls.push('start'),onMove:(x,y)=>calls.push([x,y]),onEnd:()=>calls.push('end'),onCancel:()=>calls.push('cancel')});
+ const cleanup=pointerApi.startPointerDrag({pointerId:4,clientX:250,clientY:180},source,{onStart:()=>calls.push('start'),onMove:(x,y)=>calls.push([x,y]),onEnd:()=>calls.push('end'),onCancel:()=>calls.push('cancel')},previewType);
  const send=(type,extras={})=>{const e={pointerId:4,clientX:270,clientY:200,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extras};events.get(type)?.(e);return e;};
  const tick=()=>{const work=[...frames.values()];frames.clear();work.forEach(f=>f());};
  return {source,child,scroll,events,frames,calls,send,tick,cleanup,document,previewApi,get card(){return body.children[0]},get content(){return body.children[0]?.children[1]?.children[0]}};

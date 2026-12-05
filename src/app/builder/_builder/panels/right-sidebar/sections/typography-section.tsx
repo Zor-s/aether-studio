@@ -87,9 +87,9 @@ export default function TypographySection({
           />
         </div>
         <div className="min-w-0">
-          {renderLabel("fontWeight", "Weight")}
+          {renderLabel("fontWeight", "Block font weight")}
           <CustomSelect
-            label="Font weight"
+            label="Block font weight"
             value={getStyleValue("fontWeight") || defaults.fontWeight}
             onChange={value => handleStyleChange("fontWeight", value)}
             options={[

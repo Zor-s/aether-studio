@@ -4,13 +4,13 @@ const {createDragHarness:harness}=require('./helpers/drag-dom.cjs');
 
 test('drag card scales content without reflow and keeps the preview bounded',()=>{
   const h=harness();h.send('pointermove');
-  assert.equal(h.card.style.width,'480px');assert.equal(h.content.style.width,'700px');
-  assert.match(h.content.style.transform,/scale\(0\.65/);
+  assert.equal(h.card.style.width,'360px');assert.equal(h.content.style.width,'700px');
+  assert.equal(h.content.style.transform,'scale(0.48)');
   assert.equal(h.card.style.outline,'none');assert.equal(h.content.style.outline,'none');
   assert.equal(h.card.children[0].children[1].textContent,'Text');
   h.send('pointermove',{clientX:4000,clientY:4000});h.tick();
   const parts=h.card.style.transform.match(/[\d.]+px/g).map(parseFloat);
-  assert.ok(parts[0]+480<=1024);assert.ok(parts[1]+parseFloat(h.card.style.height)<=768);
+  assert.ok(parts[0]+360<=1024);assert.ok(parts[1]+parseFloat(h.card.style.height)<=768);
   assert.equal(h.document.body.classList.contains('canvas-dragging'),true);h.cleanup();
   assert.equal(h.document.body.classList.contains('canvas-dragging'),false);
 });
@@ -54,6 +54,23 @@ test('horizontal edge scrolling keeps a wide canvas reachable',()=>{
 test('a tap below the movement threshold neither creates a card nor starts a drag',()=>{
  const h=harness();h.send('pointermove',{clientX:253,clientY:182});h.send('pointerup',{clientX:253,clientY:182});
  assert.equal(h.card,undefined);assert.deepEqual(h.calls,[]);assert.equal(h.events.size,0);
+});
+test('open-slot gestures track the pointer and clean up without creating a floating card', () => {
+  for (const [event, expected] of [['pointerup', 'end'], ['pointercancel', 'cancel']]) {
+    const h = harness({ previewType: 'slot' });
+    h.send('pointermove');
+    h.tick();
+    assert.equal(h.card, undefined);
+    assert.equal(h.document.body.classList.contains('canvas-dragging'), true);
+    assert.equal(h.document.body.classList.contains('canvas-dragging-open-slot'), true);
+    assert.deepEqual(h.calls[1], [270, 200]);
+    h.send(event);
+    assert.equal(h.calls.at(-1), expected);
+    assert.equal(h.document.body.classList.contains('canvas-dragging'), false);
+    assert.equal(h.document.body.classList.contains('canvas-dragging-open-slot'), false);
+    assert.equal(h.events.size, 0);
+    assert.equal(h.frames.size, 0);
+  }
 });
 test('thumbnail metrics handle narrow screens, tall blocks and invalid geometry',()=>{
  const {getDragPreviewMetrics:metrics}=harness().previewApi;

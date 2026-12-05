@@ -2,7 +2,7 @@ import type { CanvasDropPlacement } from "./drag-utils";
 import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import { INITIAL_ELEMENTS, createTextElement } from "./element-factory";
-import { createElementId } from "./element-id";
+import { createElementId, getDuplicateElementId } from "./element-id";
 import { createEditorHistory, editorHistoryReducer, type EditorAction } from "./editor-history";
 
 export function useCanvasState(initialSettings: PageSettings) {
@@ -55,7 +55,11 @@ export function useCanvasState(initialSettings: PageSettings) {
   }, []);
   const handleDeleteElement = useCallback((id: string) => dispatch({ type: "delete", id }), []);
   const handleRenameElement = useCallback((id: string, name: string) => dispatch({ type: "rename", id, name }), []);
-  const handleDuplicateElement = useCallback((id: string) => dispatch({ type: "duplicate", id, idSeed: createElementId() }), []);
+  const handleDuplicateElement = useCallback((id: string) => {
+    const idSeed = createElementId();
+    dispatch({ type: "duplicate", id, idSeed });
+    return getDuplicateElementId(idSeed, 0);
+  }, []);
   const handleMoveElement = useCallback((id: string, direction: "up" | "down") => dispatch({ type: "move", id, direction }), []);
   const handleReorderElements = useCallback((sourceId: string, targetId: string, placement?: CanvasDropPlacement) => dispatch({ type: "reorder", sourceId, targetId, placement }), []);
 

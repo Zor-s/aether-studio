@@ -10,7 +10,7 @@ import { captureDragGeometry } from "./drag-geometry";
 import { captureLayoutMotion } from "./layout-motion-snapshot";
 import { startPointerDrag } from "./pointer-drag";
 
-interface DragSession { sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean }
+interface DragSession { sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean; openSlot: boolean }
 interface CanvasDragContextValue {
   session: DragSession | null;
   settledId: string | null;
@@ -67,6 +67,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
     event.preventDefault(); event.stopPropagation();
     finish(false);
     const original = props.current.elements;
+    const openSlot = original.every(element => element.type === "paragraph" && !element.parentId);
     let rules: ReturnType<typeof getCanvasMoveRules>;
     // Measure after the movement threshold, not on every ordinary selection click.
     let geometry: ReturnType<typeof captureDragGeometry> = null;
@@ -76,7 +77,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
         geometry = captureDragGeometry(source, rules);
         if (settleTimer.current) clearTimeout(settleTimer.current);
         setSettledId(null);
-        const next: DragSession = { sourceId: id, targetId: null, placement: null, axis: geometry?.axis ?? "vertical", transfer: false };
+        const next: DragSession = { sourceId: id, targetId: null, placement: null, axis: geometry?.axis ?? "vertical", transfer: false, openSlot };
         current.current = next; setSession(next);
       },
       onMove: (x, y) => {
@@ -102,7 +103,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
         }
       },
       onEnd: () => finish(true, geometry), onCancel: () => finish(false),
-    });
+    }, openSlot ? "slot" : "card");
   }, [finish]);
   useEffect(() => {
     const cancel = () => finish(false);
@@ -160,6 +161,8 @@ export function useCanvasDrag({ element, anchorRef, disabled = false }: { elemen
     order: context.session ? context.previewOrders.get(element.id) : undefined,
     dragHandleProps: { onPointerDown: (event: PointerEvent<HTMLElement>) => { if (!disabled && anchorRef.current) context.pointer(event, element.id, anchorRef.current); }, style: { touchAction: "none" as const }, "aria-label": "Drag block", title: "Drag to move this block" },
     isDragging: context.session?.sourceId === element.id,
+    showOpenSlot: context.session?.sourceId === element.id && context.session.openSlot,
+    hasDropTarget: context.session?.targetId != null,
     isAnyDragging: context.session !== null,
     isSettling: context.settledId === element.id,
     showSourceSlot: context.session?.sourceId === element.id && !context.session.transfer,

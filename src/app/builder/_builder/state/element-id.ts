@@ -4,3 +4,7 @@ let sequence = 0;
 export function createElementId(): string {
   return `el-${Date.now()}-${sequence++}`;
 }
+
+export function getDuplicateElementId(seed: string, index: number): string {
+  return `${seed}-${index}`;
+}

@@ -108,6 +108,7 @@ test('body and handle use the same pointer preview; history commits once on rele
   for(const handle of [false,true]) {
     const h=providerHarness([block('a'),block('b'),block('c')]);
     h.start('a',handle);assert.equal(h.hook('a').isDragging,true);
+    assert.equal(h.hook('a').showOpenSlot,true);assert.equal(h.hook('b').showOpenSlot,false);
     h.over('c');assert.equal(ids(h.value.previewElements).join(','),'b,c,a');assert.equal(h.calls.length,0);
     h.over('b','before');assert.equal(ids(h.value.previewElements).join(','),'a,b,c');
     h.over('c');h.end();assert.deepEqual(h.calls,[['a','c','after']]);assert.equal(h.value.session,null);assert.equal(h.hook('a').isSettling,true);
@@ -174,6 +175,7 @@ test('a cross-layout drag previews a destination without reparenting until relea
   h.over(col.id, 'inside');
   assert.equal(h.hook(col.id).dropPlacement, 'inside');
   assert.equal(h.hook('quote').showSourceSlot, false);
+  assert.equal(h.hook('quote').showOpenSlot, false);
   assert.equal(h.value.previewElements, elements);
   assert.equal(h.calls.length, 0);
   h.cancel();

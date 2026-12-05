@@ -77,7 +77,7 @@ export default function DocsPage() {
               <p>A Text block is an editable piece of writing on your page.</p>
               <ol className={steps}>
                 <li><Link href="/builder" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
-                <li>Double-click the sample text to type directly on the page. Select words to make them <strong>Bold</strong> or <strong>Italic</strong> or add a <strong>Link</strong>. Choose <strong>Done</strong> or click away to save. Press Escape to cancel the edit.</li>
+                <li>Double-click the sample text to type directly on the page. Select words to open the formatting toolbar with <strong>Bold</strong>, <strong>Italic</strong>, and <strong>Link</strong>. Formatting appears as you edit. Click outside the editor or press Ctrl+Enter or Command+Enter to save. Press Escape to cancel the edit.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
               </ol>
               <p className="mt-5 rounded-lg border border-panel-border bg-background px-4 py-3 text-sm">
@@ -87,7 +87,7 @@ export default function DocsPage() {
 
             <GuideSection id="arrange-blocks">
               <ul className="list-disc space-y-3.5 pl-5 marker:text-accent-primary [&>li]:pl-1">
-                <li>With a mouse or pen, drag a block up or down. Release it when the space opens where you want it to go.</li>
+                <li>With a mouse or pen, drag a block up or down. An outlined preview shows how the block fits at the new position. Release it there to move the block.</li>
                 <li>On a touchscreen, tap the block to select it, then pull its <strong>Drag block</strong> handle.</li>
               </ul>
               <p className="mt-5">Open <strong>Layers</strong> to select text blocks, move them up or down, or delete them with the trash button.</p>
@@ -101,7 +101,7 @@ export default function DocsPage() {
                 </div>
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">One block</dt>
-                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height on all devices. Open <strong>For review</strong> to adjust line height or <strong>Spacing</strong> to set padding and margins.</dd>
+                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong> and set the overall weight with <strong>Block font weight</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height on all devices. Open <strong>For review</strong> to adjust line height or <strong>Spacing</strong> to set padding and margins.</dd>
                 </div>
               </dl>
               <p className="mt-4">For padding and margins, use <strong>All sides</strong> for even spacing or <strong>Each side</strong> to adjust the top, right, bottom, and left separately.</p>

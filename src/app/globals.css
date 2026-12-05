@@ -202,6 +202,33 @@ html,
 
 ::selection { background: var(--accent-highlight); }
 
+[data-inline-text-editor]::highlight(aether-text-selection) {
+  background-color: var(--accent-highlight);
+}
+
+[data-inline-formatting-toolbar]:is([data-placement="above"], [data-placement="below"])::after {
+  position: absolute;
+  left: var(--format-arrow-x);
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--panel-bg);
+}
+
+[data-inline-formatting-toolbar][data-placement="above"]::after {
+  bottom: -4px;
+  border-right: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+[data-inline-formatting-toolbar][data-placement="below"]::after {
+  top: -4px;
+  border-left: 1px solid var(--panel-border);
+  border-top: 1px solid var(--panel-border);
+}
+
 [data-inline-text-editor]:focus-visible {
   outline: none;
 }
@@ -233,7 +260,7 @@ html,
   }
 }
 
-/* One destination slot, with the lifted content painted only in the drag card. */
+/* Only the floating-card preview hides the original block's contents. */
 [data-canvas-drag-source="true"] > :not([data-canvas-placeholder]) { visibility: hidden; }
 .canvas-drop-slot {
   position: absolute;
@@ -254,6 +281,17 @@ html,
   left: 0;
   right: 0;
   height: 2px;
+}
+[data-canvas-drop-indicator]:not([data-canvas-drop-indicator="inside"])[data-drop-axis="vertical"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: inherit;
 }
 [data-canvas-drop-indicator]:not([data-canvas-drop-indicator="inside"])[data-drop-axis="horizontal"] {
   top: 0;

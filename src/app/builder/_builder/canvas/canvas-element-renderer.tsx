@@ -14,6 +14,7 @@ import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 import { useCanvasDrag } from "./use-canvas-drag";
 import { useLayoutMotion } from "./use-layout-motion";
 import CanvasSelectionOverlay from "./canvas-selection-overlay";
+import CanvasOpenSlot from "./canvas-open-slot";
 import InlineTextEditor from "./inline-text-editor";
 
 interface CanvasElementRendererProps {
@@ -54,6 +55,7 @@ export default function CanvasElementRenderer({
   const anchorRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement & HTMLHeadingElement>(null);
   const drag = useCanvasDrag({ element: el, anchorRef, disabled: editingText });
+  const usesDragCard = drag.isDragging && !drag.showOpenSlot;
   const layoutKey = `${activeDevice}:${drag.layoutKey}`;
   useLayoutMotion({ ref: anchorRef, id: el.id, layoutKey, captureKey: drag.layoutKey, suspend: drag.isDragging, enter: drag.animateEnter });
   const isSelected = selectedElementId === el.id;
@@ -72,7 +74,8 @@ export default function CanvasElementRenderer({
       data-canvas-block-id={el.id}
       data-canvas-block-type={TEXT_BLOCK_TYPE}
       data-canvas-block-name={el.name || "Text"}
-      data-canvas-drag-source={drag.isDragging || undefined}
+      data-canvas-drag-source={usesDragCard || undefined}
+      data-canvas-open-slot={drag.showOpenSlot || undefined}
       data-canvas-selected={isSelected && !editingText || undefined}
       tabIndex={editingText ? -1 : 0}
       {...drag.nativeHandlers}
@@ -114,11 +117,12 @@ export default function CanvasElementRenderer({
         ...marginStyles,
         padding,
         order: drag.order,
-        ...(drag.isDragging ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
+        ...(usesDragCard ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
       }}
       className={`group/item relative min-w-0 ${editingText ? "cursor-text" : "cursor-pointer"} transition-colors duration-200 ${getStyleClasses(el, activeDevice)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
     >
-      {drag.showSourceSlot && <div data-canvas-placeholder aria-hidden="true" className="canvas-drop-slot" />}
+      {usesDragCard && drag.showSourceSlot && <div data-canvas-placeholder aria-hidden="true" className="canvas-drop-slot" />}
+      {drag.showOpenSlot && <CanvasOpenSlot anchorRef={anchorRef} textRef={textRef} canDrop={drag.hasDropTarget} />}
       {drag.dropPlacement && (
         <div data-editor-controls data-canvas-drop-indicator={drag.dropPlacement} data-drop-axis={drag.dropAxis} aria-hidden="true" />
       )}
@@ -142,6 +146,7 @@ export default function CanvasElementRenderer({
           layoutKey={layoutKey}
           dragHandleProps={drag.dragHandleProps}
           element={el}
+          elements={canvasElements}
           anchorRef={anchorRef}
           onMoveElement={onMoveElement}
           onDuplicateElement={onDuplicateElement}

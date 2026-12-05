@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import PageFrameIcon from "@/components/icons/page-frame-icon";
 import sidebarStyles from "@/components/sidebar.module.css";
 import { useTheme } from "@/components/theme-provider";
@@ -26,6 +26,8 @@ export default function BuilderWorkspace() {
   const [responsiveDevice, setResponsiveDevice] = useState<ResponsiveDevice>("desktop");
   const [canvasTextEdit, setCanvasTextEdit] = useState<{ id: string; caret?: number } | null>(null);
   const textEdit = useRef<{ id: string; original: TextContent; draft: TextContent } | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const pendingDuplicate = useRef<{ id: string; focusCanvas: boolean } | null>(null);
   const { toasts, showToast, removeToast } = useToast();
   const { theme, toggleTheme: handleThemeToggle } = useTheme();
 
@@ -65,6 +67,21 @@ export default function BuilderWorkspace() {
     handleMoveElement,
     handleReorderElements,
   } = useCanvasState(INITIAL_PAGE_SETTINGS);
+
+  const selectedId = selectedElement?.id;
+  useLayoutEffect(() => {
+    const duplicate = pendingDuplicate.current;
+    pendingDuplicate.current = null;
+    if (!duplicate || duplicate.id !== selectedId) return;
+    const copy = workspaceRef.current?.querySelector<HTMLElement>("[data-canvas-selected]");
+    if (copy?.dataset.canvasBlockId !== duplicate.id) return;
+    copy.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (duplicate.focusCanvas) copy.focus({ preventScroll: true });
+  }, [selectedId]);
+
+  const duplicateBlock = (id: string, focusCanvas = false) => {
+    pendingDuplicate.current = { id: handleDuplicateElement(id), focusCanvas };
+  };
 
   // Sync state across storage & BroadcastChannel
   useSyncState({
@@ -116,7 +133,7 @@ export default function BuilderWorkspace() {
   const pageTitle = pageSettings.seoTitle?.trim() || "Untitled page";
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
+    <div ref={workspaceRef} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
       {/* Visual Workspace Top Header */}
       <Header
         theme={theme}
@@ -165,7 +182,7 @@ export default function BuilderWorkspace() {
                 if (element) handleSelectElement(element);
               }}
               onRenameElement={handleRenameElement}
-              onDuplicateElement={handleDuplicateElement}
+              onDuplicateElement={duplicateBlock}
               onMoveElement={handleMoveElement}
               onDeleteElement={handleDeleteElement}
             />
@@ -202,7 +219,7 @@ export default function BuilderWorkspace() {
                 canvasElements={canvasElements}
                 onSelectElement={handleSelectElement}
                 onDeleteElement={handleDeleteElement}
-                onDuplicateElement={handleDuplicateElement}
+                onDuplicateElement={id => duplicateBlock(id, true)}
                 onMoveElement={handleMoveElement}
                 pageSettings={pageSettings}
               />
@@ -263,7 +280,7 @@ export default function BuilderWorkspace() {
                     if (element) handleSelectElement(element);
                   }}
                   onRenameElement={handleRenameElement}
-                  onDuplicateElement={handleDuplicateElement}
+                  onDuplicateElement={duplicateBlock}
                   onMoveElement={handleMoveElement}
                   onDeleteElement={handleDeleteElement}
                 />

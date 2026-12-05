@@ -9,8 +9,9 @@ export function getDragPreviewMetrics(width: number, height: number, grabX: numb
   const sourceWidth = Number.isFinite(width) && width > 0 ? width : 1;
   const sourceHeight = Number.isFinite(height) && height > 0 ? height : 1;
   const thin = type === "divider" || sourceHeight < 24;
+  const maximumWidth = thin ? 220 : type === "paragraph" ? 360 : 480;
   const available = Math.max(64, Math.min(480, (Number.isFinite(viewportWidth) ? viewportWidth : 320) - 24));
-  const cardWidth = Math.min(available, Math.max(thin ? 220 : 180, Math.min(sourceWidth + PADDING * 2, thin ? 220 : 480)));
+  const cardWidth = Math.min(available, Math.max(thin ? 220 : 180, Math.min(sourceWidth + PADDING * 2, maximumWidth)));
   const scale = Math.min(1, Math.max(1, cardWidth - PADDING * 2) / sourceWidth);
   const mediaHeight = clamp(sourceHeight * scale, 20, 180);
   return { width: cardWidth, height: HEADER + PADDING * 2 + mediaHeight, mediaHeight, scale,
@@ -56,7 +57,6 @@ export function createDragPreview(source: HTMLElement, grab: { x: number; y: num
   Object.assign(media.style, { position: "relative", overflow: "hidden", margin: `${PADDING}px`, height: `${metrics.mediaHeight}px`,
     borderRadius: "4px", background: pageBackground, pointerEvents: "none" });
   media.append(content); card.append(media); document.body.append(card);
-  document.body.classList.add("canvas-dragging");
   let removed = false;
   return {
     move(x: number, y: number) {
@@ -64,6 +64,6 @@ export function createDragPreview(source: HTMLElement, grab: { x: number; y: num
       const top = clamp(y - metrics.offsetY, 8, Math.max(8, window.innerHeight - metrics.height - 8));
       card.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     },
-    remove() { if (removed) return; removed = true; card.remove(); document.body.classList.remove("canvas-dragging"); },
+    remove() { if (removed) return; removed = true; card.remove(); },
   };
 }

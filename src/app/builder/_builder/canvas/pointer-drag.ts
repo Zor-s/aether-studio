@@ -6,7 +6,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   onMove: (x: number, y: number) => void;
   onEnd: () => void;
   onCancel: () => void;
-}): () => void {
+}, previewType: "card" | "slot" = "card"): () => void {
   const start = { x: event.clientX, y: event.clientY };
   let point = start, active = false, ended = false, frame = 0;
   let preview: ReturnType<typeof createDragPreview> | null = null;
@@ -16,6 +16,10 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     ended = true;
     cancelAnimationFrame(frame);
     preview?.remove();
+    if (active) {
+      document.body.classList.remove("canvas-dragging");
+      if (previewType === "slot") document.body.classList.remove("canvas-dragging-open-slot");
+    }
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", abort);
@@ -49,8 +53,11 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     point = { x: next.clientX, y: next.clientY };
     if (!active && Math.hypot(point.x - start.x, point.y - start.y) >= 6) {
       active = true;
-      preview = createDragPreview(source, start);
-      preview.move(point.x, point.y);
+      document.body.classList.add("canvas-dragging");
+      if (previewType === "card") {
+        preview = createDragPreview(source, start);
+        preview.move(point.x, point.y);
+      } else document.body.classList.add("canvas-dragging-open-slot");
       callbacks.onStart();
       if (!ended) frame = requestAnimationFrame(tick);
     }
