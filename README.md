@@ -1,6 +1,6 @@
 # Aether Studio
 
-Aether Studio is a page builder in development. The current focus is Text blocks. You can edit and style text on the canvas, preview the page at different screen sizes, and download it as HTML. Drafts save in your browser.
+Aether Studio is a page builder in development. You can edit and style Text, add images from public HTTPS URLs, and arrange blocks on the canvas. Drafts save in your browser.
 
 ## Run locally
 

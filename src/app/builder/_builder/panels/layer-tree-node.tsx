@@ -4,6 +4,7 @@ import BlockIcon from "@/components/icons/block-icon";
 import { useState } from "react";
 import type { CanvasElement } from "@/types/builder";
 import type { ComponentTreeProps } from "./component-tree";
+import { getBlockLabel } from "../state/builder-labels";
 
 interface ComponentTreeNodeProps extends Omit<ComponentTreeProps, "canvasElements"> {
   element: CanvasElement;
@@ -12,7 +13,7 @@ interface ComponentTreeNodeProps extends Omit<ComponentTreeProps, "canvasElement
 function getNodeName(element: CanvasElement) {
   if (element.name?.trim()) return element.name.trim();
   if (element.content?.trim()) return element.content.trim().slice(0, 32);
-  return "Text";
+  return getBlockLabel(element.type);
 }
 
 export default function LayerTreeNode({
@@ -71,7 +72,7 @@ export default function LayerTreeNode({
       >
         <div className="flex h-9 items-center gap-xs">
         <span className="w-4 shrink-0" aria-hidden="true" />
-        <BlockIcon className="size-4 shrink-0" />
+        <BlockIcon type={element.type} className="size-4 shrink-0" />
 
         {isRenaming ? (
           <input

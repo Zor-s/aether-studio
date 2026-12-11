@@ -35,15 +35,6 @@ const STEPS = [
       </svg>
     ),
   },
-  {
-    title: "Take a look",
-    description: "Use Preview to try your page, then check how it looks on smaller screens.",
-    icon: (
-      <svg className="w-14 h-14 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
-      </svg>
-    ),
-  },
 ];
 
 export default function OnboardingWizard({ isOpen, onClose }: OnboardingWizardProps) {

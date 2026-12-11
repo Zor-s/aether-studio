@@ -1,12 +1,4 @@
-/**
- * style-maps.ts
- *
- * Centralized design-scale lookup maps for the Aether compiler and style
- * utilities. Both `compiler.ts` (static HTML generation) and `style-utils.ts`
- * (live canvas rendering) import from here.
- *
- * Never re-declare a spacing/scale Record inline elsewhere — update this file.
- */
+/** Design-scale tokens for the builder canvas and inspector. */
 
 /** Maps space-* token → CSS value string */
 export const SPACE_MAP: Record<string, string> = {

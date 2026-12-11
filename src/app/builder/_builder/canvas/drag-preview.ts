@@ -45,7 +45,7 @@ export function createDragPreview(source: HTMLElement, grab: { x: number; y: num
     for (const attr of [...node.attributes]) if (attr.name === "id" || attr.name === "draggable" || attr.name.startsWith("data-canvas-")) node.removeAttribute(attr.name);
   }
   const computed = getComputedStyle(source);
-  const page = source.closest<HTMLElement>("[data-responsive-device]");
+  const page = source.closest<HTMLElement>("[data-canvas-scroll]");
   const pageBackground = page ? getComputedStyle(page).backgroundColor : "#fff";
   Object.assign(content.style, { position: "absolute", left: "0", top: `${Math.max(0, (metrics.mediaHeight - rect.height * metrics.scale) / 2)}px`,
     margin: "0", width: `${rect.width}px`, height: `${rect.height}px`, maxWidth: "none", maxHeight: "none", boxSizing: "border-box",

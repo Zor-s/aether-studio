@@ -52,20 +52,12 @@ export function changeTextRole(element: CanvasElement, value: string): Pick<Canv
 }
 
 export function hasTextTypeOverrides(styles: TextStyles) {
-  return [styles, styles.tablet, styles.mobile].some(scope =>
-    scope && typeStyleKeys.some(key => scope[key] !== undefined));
+  return typeStyleKeys.some(key => styles[key] !== undefined);
 }
 
 export function clearTextTypeOverrides(styles: TextStyles): TextStyles {
   const cleared = { ...styles };
   for (const key of typeStyleKeys) delete cleared[key];
-  for (const device of ["tablet", "mobile"] as const) {
-    if (!cleared[device]) continue;
-    const overrides = { ...cleared[device] };
-    for (const key of typeStyleKeys) delete overrides[key];
-    if (Object.keys(overrides).length) cleared[device] = overrides;
-    else delete cleared[device];
-  }
   return cleared;
 }
 

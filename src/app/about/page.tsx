@@ -6,7 +6,7 @@ import SiteHeader from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: "How it works | Aether Studio",
-  description: "Start with a sample portfolio, make it yours, and download your finished page.",
+  description: "Start with a sample portfolio and make it yours in the Aether Studio builder.",
 };
 
 const steps = [
@@ -27,16 +27,6 @@ const steps = [
       <>
         Double-click the sample text to edit it on the page. Choose <strong>Text</strong> under <strong>Add blocks</strong> to write more.
         Drag text blocks on the page to rearrange them.
-      </>
-    ),
-  },
-  {
-    title: "Preview and download",
-    icon: "M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4",
-    instructions: (
-      <>
-        Choose <strong>Preview</strong> and check your page on desktop, tablet, and phone. When you’re ready,
-        choose <strong>Export</strong> then <strong>Download page</strong>.
       </>
     ),
   },
@@ -122,7 +112,6 @@ export default function AboutPage() {
           <h2 id="draft-heading" className="font-semibold">Where your work goes</h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-text-muted">
             Aether Studio saves your draft as you work. Reopen the builder in the same browser to continue editing.
-            You can open your downloaded page in a browser. To put it online, use a hosting service.
           </p>
           <Link href="/docs"
             className="mt-3 inline-flex min-h-9 items-center rounded-md text-sm font-semibold text-accent-primary underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"

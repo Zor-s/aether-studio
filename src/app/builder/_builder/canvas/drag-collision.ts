@@ -3,8 +3,8 @@ import { getDropPlacement, type CanvasDrop, type DropAxis, type DropPlacement } 
 export interface DragRect { id: string; left: number; top: number; width: number; height: number }
 interface Point { x: number; y: number }
 
-/** Use the held block's center so grabbing its top, bottom, or grip feels the same. */
-export function createVerticalSort(rects: DragRect[], sourceId: string) {
+/** Text sorts by its center. An image can extend beyond the viewport, so it sorts by the grab point. */
+export function createVerticalSort(rects: DragRect[], sourceId: string, grabY?: number) {
   const originalIndex = rects.findIndex(rect => rect.id === sourceId);
   const source = rects[originalIndex];
   const siblings = rects.filter(rect => rect.id !== sourceId);
@@ -12,10 +12,10 @@ export function createVerticalSort(rects: DragRect[], sourceId: string) {
   let index = originalIndex;
   return (deltaY: number): CanvasDrop | null => {
     if (!source || !Number.isFinite(deltaY)) return null;
-    const center = source.top + source.height / 2 + deltaY;
+    const position = (grabY ?? source.top + source.height / 2) + deltaY;
     // A small dead zone keeps an in-flight swap stable under pointer jitter.
-    while (index < centers.length && center > centers[index] + 4) index++;
-    while (index > 0 && center < centers[index - 1] - 4) index--;
+    while (index < centers.length && position > centers[index] + 4) index++;
+    while (index > 0 && position < centers[index - 1] - 4) index--;
     if (index < originalIndex) return { targetId: siblings[index].id, placement: "before" };
     if (index > originalIndex) return { targetId: siblings[index - 1].id, placement: "after" };
     return null;

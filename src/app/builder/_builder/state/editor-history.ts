@@ -1,5 +1,6 @@
 import { dropCanvasBlock, type CanvasDropPlacement } from "./drag-utils";
-import { TEXT_BLOCK_TYPE } from "./element-factory";
+import { isUrlImage } from "@/lib/image-block";
+import { isBuilderBlock, TEXT_BLOCK_TYPE } from "./element-factory";
 import { valuesEqual } from "./value-equality";
 import type { CanvasElement, PageSettings, TextMark } from "@/types/builder";
 import { deleteElementTree, duplicateElementTree, moveElementTree } from "./tree-utils";
@@ -19,7 +20,7 @@ export type EditorAction =
   | { type: "edit-text"; id: string; original: string; content: string; originalMarks?: TextMark[]; textMarks?: TextMark[] }
   | { type: "start-blank"; settings: PageSettings }
   | { type: "settings"; updates: Partial<PageSettings>; time: number }
-  | { type: "add-text"; element: CanvasElement }
+  | { type: "add-block"; element: CanvasElement }
   | { type: "delete"; id: string }
   | { type: "duplicate"; id: string; idSeed: string }
   | { type: "rename"; id: string; name: string }
@@ -41,7 +42,7 @@ function changedFields(before: object, patch: object, prefix = ""): string[] {
   return Object.entries(patch).flatMap(([key, value]) => {
     if (valuesEqual(original[key], value)) return [];
     const path = `${prefix}${key}`;
-    if (["styles", "mobile", "tablet", "themePalette"].includes(key) && value && typeof value === "object") {
+    if (["styles", "themePalette"].includes(key) && value && typeof value === "object") {
       const old = original[key] && typeof original[key] === "object" ? original[key] as object : {};
       // A style object replaces its prior value, including removed overrides.
       const complete = { ...Object.fromEntries(Object.keys(old).map(k => [k, undefined])), ...value };
@@ -54,7 +55,7 @@ function changedFields(before: object, patch: object, prefix = ""): string[] {
 function groupingKey(prefix: string, fields: string[]): string | undefined {
   const field = fields[0];
   if (fields.length !== 1) return;
-  return /^(content|src|alt|caption|link|seoTitle|seoDescription|faviconUrl|customJs)$/.test(field)
+  return /^(content|src|alt|caption|link|seoTitle)$/.test(field)
     || /(?:^|\.)(?:color|\w*Color)$/.test(field) || field.startsWith("themePalette.") ? `${prefix}:${field}` : undefined;
 }
 
@@ -109,7 +110,7 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       const fields = changedFields(original, action.updates);
       if (!fields.length) return state;
       const elements = current.elements.map(el => el.id === action.id ? { ...el, ...action.updates, id: el.id } : el);
-      return commit(state, { ...current, elements }, state.selectedId, groupingKey(action.id, fields), action.time);
+      return commit(state, { ...current, elements }, state.selectedId, isUrlImage(original) ? undefined : groupingKey(action.id, fields), action.time);
     }
     case "edit-text": {
       const { id, original, content, originalMarks, textMarks } = action;
@@ -122,9 +123,9 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       const elements = current.elements.map(item => item.id === id ? updated : item);
       return commit(state, { ...current, elements });
     }
-    case "add-text": {
+    case "add-block": {
       const { element } = action;
-      if (element.type !== TEXT_BLOCK_TYPE || element.parentId || current.elements.some(el => el.id === element.id)) return state;
+      if (!isBuilderBlock(element) || element.parentId || current.elements.some(el => el.id === element.id)) return state;
       const selectedIndex = current.elements.findIndex(el => el.id === state.selectedId);
       const index = selectedIndex === -1 ? current.elements.length : selectedIndex + 1;
       const elements = [...current.elements.slice(0, index), element, ...current.elements.slice(index)];

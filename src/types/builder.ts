@@ -1,3 +1,6 @@
+export type ImageWidthPercentage = `${number}%`;
+type ImageWidth = ImageWidthPercentage | "full" | "3/4" | "1/2" | "1/3" | "auto";
+
 export type TextRole = "p" | "h1" | "h2" | "h3";
 
 export type TextMark =
@@ -19,6 +22,8 @@ export interface CanvasElement extends TextContent {
   src?: string;
   alt?: string;
   caption?: string;
+  imageMode?: "url";
+  imageLinkLabel?: string;
   styles: {
     padding?: string;
     margin?: string;
@@ -77,142 +82,14 @@ export interface CanvasElement extends TextContent {
     iconPosition?: "left" | "right";
     hoverEffect?: "none" | "lift" | "scale" | "glow" | "shine";
     buttonState?: "normal" | "disabled" | "loading";
-    imageWidth?: "full" | "3/4" | "1/2" | "1/3" | "auto";
+    imageWidth?: ImageWidth;
     aspectRatio?: "auto" | "16/9" | "4/3" | "1/1" | "3/4" | "21/9";
     objectFit?: "cover" | "contain" | "fill" | "none" | "scale-down";
     imageShadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "glow";
     imageHover?: "none" | "zoom" | "lift" | "glow" | "grayscale" | "opacity";
     loading?: "lazy" | "eager";
-    mobile?: {
-      padding?: string;
-      margin?: string;
-      fontSize?: string;
-      color?: string;
-      borderRadius?: string;
-      align?: "left" | "center" | "right";
-      fontWeight?: string;
-      lineHeight?: string;
-      letterSpacing?: string;
-      borderStyle?: string;
-      borderWidth?: string;
-      borderColor?: string;
-      fontFamily?: string;
-      direction?: string;
-      justify?: string;
-      alignItems?: string;
-      gap?: string;
-      widthMode?: string;
-      minHeight?: string;
-      quoteLineColor?: string;
-      quoteVariant?: "classic" | "callout" | "elegant" | "banner";
-      backgroundColor?: string;
-      listStyleType?:
-        | "disc"
-        | "circle"
-        | "square"
-        | "decimal"
-        | "decimal-leading-zero"
-        | "lower-alpha"
-        | "upper-alpha"
-        | "lower-roman"
-        | "upper-roman"
-        | "checkmark"
-        | "dash"
-        | "none";
-      itemSpacing?: string;
-      markerColor?: string;
-      startNumber?: number;
-      buttonVariant?: "solid" | "outline" | "ghost" | "soft" | "glass";
-      buttonSize?: "sm" | "md" | "lg" | "xl";
-      buttonWidth?: "auto" | "full";
-      buttonIcon?:
-        | "none"
-        | "arrow-right"
-        | "external-link"
-        | "download"
-        | "mail"
-        | "play"
-        | "star"
-        | "heart"
-        | "check"
-        | "plus"
-        | "search"
-        | "github";
-      iconPosition?: "left" | "right";
-      hoverEffect?: "none" | "lift" | "scale" | "glow" | "shine";
-      buttonState?: "normal" | "disabled" | "loading";
-      imageWidth?: "full" | "3/4" | "1/2" | "1/3" | "auto";
-      aspectRatio?: "auto" | "16/9" | "4/3" | "1/1" | "3/4" | "21/9";
-      objectFit?: "cover" | "contain" | "fill" | "none" | "scale-down";
-      imageShadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "glow";
-      imageHover?: "none" | "zoom" | "lift" | "glow" | "grayscale" | "opacity";
-      loading?: "lazy" | "eager";
-    };
-    tablet?: {
-      padding?: string;
-      margin?: string;
-      fontSize?: string;
-      color?: string;
-      borderRadius?: string;
-      align?: "left" | "center" | "right";
-      fontWeight?: string;
-      lineHeight?: string;
-      letterSpacing?: string;
-      borderStyle?: string;
-      borderWidth?: string;
-      borderColor?: string;
-      fontFamily?: string;
-      direction?: string;
-      justify?: string;
-      alignItems?: string;
-      gap?: string;
-      widthMode?: string;
-      minHeight?: string;
-      quoteLineColor?: string;
-      quoteVariant?: "classic" | "callout" | "elegant" | "banner";
-      backgroundColor?: string;
-      listStyleType?:
-        | "disc"
-        | "circle"
-        | "square"
-        | "decimal"
-        | "decimal-leading-zero"
-        | "lower-alpha"
-        | "upper-alpha"
-        | "lower-roman"
-        | "upper-roman"
-        | "checkmark"
-        | "dash"
-        | "none";
-      itemSpacing?: string;
-      markerColor?: string;
-      startNumber?: number;
-      buttonVariant?: "solid" | "outline" | "ghost" | "soft" | "glass";
-      buttonSize?: "sm" | "md" | "lg" | "xl";
-      buttonWidth?: "auto" | "full";
-      buttonIcon?:
-        | "none"
-        | "arrow-right"
-        | "external-link"
-        | "download"
-        | "mail"
-        | "play"
-        | "star"
-        | "heart"
-        | "check"
-        | "plus"
-        | "search"
-        | "github";
-      iconPosition?: "left" | "right";
-      hoverEffect?: "none" | "lift" | "scale" | "glow" | "shine";
-      buttonState?: "normal" | "disabled" | "loading";
-      imageWidth?: "full" | "3/4" | "1/2" | "1/3" | "auto";
-      aspectRatio?: "auto" | "16/9" | "4/3" | "1/1" | "3/4" | "21/9";
-      objectFit?: "cover" | "contain" | "fill" | "none" | "scale-down";
-      imageShadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "glow";
-      imageHover?: "none" | "zoom" | "lift" | "glow" | "grayscale" | "opacity";
-      loading?: "lazy" | "eager";
-    };
+    captionAlign?: "left" | "center" | "right";
+    captionColor?: string;
   };
   link?: string;
   linkTarget?: "_self" | "_blank";
@@ -220,9 +97,6 @@ export interface CanvasElement extends TextContent {
 
 export interface PageSettings {
   seoTitle: string;
-  seoDescription: string;
-  customJs: string;
-  faviconUrl: string;
   themePalette: {
     iceBlue: string;
     skyBlue: string;

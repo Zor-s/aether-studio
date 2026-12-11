@@ -87,6 +87,20 @@ test('held Text keeps its grab offset when its layout slot shifts and only updat
   h.send('pointerup', { clientY: 250 });
   assert.deepEqual(h.calls.slice(-2), [[270, 250], 'end']);
 });
+test('a stationary open-slot drag stays under the pointer when content above it grows', () => {
+  const h = harness({ previewType: 'slot' });
+  h.send('pointermove');
+  h.tick();
+  const position = h.source.getBoundingClientRect().top;
+  h.source.layoutTop += 120;
+  h.resize();
+  assert.equal(h.source.getBoundingClientRect().top, position);
+  assert.deepEqual(h.calls.at(-1), [270, 200]);
+  h.send('pointerup');
+  const callCount = h.calls.length;
+  h.resize();
+  assert.equal(h.calls.length, callCount);
+});
 test('thumbnail metrics handle narrow screens, tall blocks and invalid geometry',()=>{
  const {getDragPreviewMetrics:metrics}=harness().previewApi;
  for(const [w,h,x,y,t,v] of [[900,1800,450,1500,'section',320],[100,10,-20,-20,'divider',160],[Infinity,NaN,NaN,NaN,'paragraph',NaN]]){

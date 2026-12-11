@@ -39,7 +39,7 @@ export default function Home() {
             <span className="text-accent-primary">Your way.</span>
           </h1>
           <p className="text-sm md:text-md text-text-muted leading-relaxed mt-sm">
-            Bring your work together with a simple visual editor. Add your content, make it yours, and preview every screen.
+            Bring your work together with a simple visual editor. Add text and images, then arrange and style them on the canvas.
           </p>
         </div>
 
@@ -83,12 +83,12 @@ export default function Home() {
           <div className="border border-panel-border bg-panel rounded-2xl p-lg md:p-xl flex flex-col items-start text-left gap-md shadow-sm hover:shadow-sm hover:border-accent-primary/45 transition-all duration-200">
             <div className="w-10 h-10 rounded-xl bg-accent-soft text-text-muted flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18v12H3zM8 20h8M12 16v4" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Preview</h3>
+            <h3 className="text-sm font-semibold text-foreground">Style</h3>
             <p className="text-sm text-text-muted leading-relaxed">
-              See how your page looks on desktop, tablet, and phone.
+              Adjust fonts, colors, and spacing as you work.
             </p>
           </div>
 
@@ -96,12 +96,12 @@ export default function Home() {
           <div className="border border-panel-border bg-panel rounded-2xl p-lg md:p-xl flex flex-col items-start text-left gap-md shadow-sm hover:shadow-sm hover:border-accent-primary/45 transition-all duration-200">
             <div className="w-10 h-10 rounded-xl bg-accent-soft text-text-muted flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m-4-4 4 4 4-4M5 15v6h14v-6" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4h13l3 3v13H4zM8 4v5h8V4M8 20v-6h8v6" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Export</h3>
+            <h3 className="text-sm font-semibold text-foreground">Save your draft</h3>
             <p className="text-sm text-text-muted leading-relaxed">
-              Save your page as HTML when you are ready.
+              Pick up where you left off in the same browser.
             </p>
           </div>
 

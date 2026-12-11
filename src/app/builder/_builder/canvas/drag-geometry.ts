@@ -32,9 +32,31 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
       depth, axis,
     };
   };
-  const siblings = Array.from(parent.children).flatMap(node =>
-    node instanceof HTMLElement && node.dataset.canvasBlockId ? [readRect(node, axis)] : []);
-  const verticalSort = flatStartY !== undefined ? createVerticalSort(siblings, source.dataset.canvasBlockId ?? "") : null;
+  const siblingNodes = Array.from(parent.children).filter((node): node is HTMLElement =>
+    node instanceof HTMLElement && !!node.dataset.canvasBlockId);
+  const siblings = siblingNodes.map(node => readRect(node, axis));
+  const heldId = source.dataset.canvasBlockId ?? "";
+  const heldIndex = siblings.findIndex(rect => rect.id === heldId);
+  const heldTop = flatStartY === undefined ? 0 : source.getBoundingClientRect().top;
+  const makeVerticalSort = (rects: CanvasDragRect[]) => createVerticalSort(
+    rects, heldId, source.dataset.canvasBlockType === "image" ? flatStartY : heldTop + (rects[heldIndex]?.height ?? 0) / 2,
+  );
+  let verticalSort = flatStartY === undefined ? null : makeVerticalSort(siblings);
+  let heights = siblings.map(rect => rect.height);
+  const refreshVerticalSort = () => {
+    const nextHeights = siblingNodes.map(node => node.getBoundingClientRect().height);
+    if (nextHeights.every((height, index) => height === heights[index])) return;
+    heights = nextHeights;
+    // Keep the starting order and gaps, since the DOM is showing projected slots.
+    let growth = 0;
+    const resized = siblings.map((rect, index) => {
+      const height = heights[index];
+      const top = rect.top + growth;
+      growth += height - rect.height;
+      return { ...rect, top, height };
+    });
+    verticalSort = makeVerticalSort(resized);
+  };
   const all: CanvasDragRect[] = [];
   const children = new Map<string | undefined, CanvasDragRect[]>();
   const axes = new Map<string, DropAxis>();
@@ -79,7 +101,8 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
       commit();
       if (target.isConnected) viewport.scrollTop += readRect(target, axis).top - top;
     },
-    resolve(sourceId: string, x: number, y: number): CanvasDrop | null {
+    resolve(sourceId: string, x: number, y: number, checkLayout = false): CanvasDrop | null {
+      if (verticalSort && checkLayout) refreshVerticalSort();
       const clip = viewport.getBoundingClientRect();
       if (!source.isConnected || x < clip.left || x > clip.right || y < clip.top || y > clip.bottom) return null;
       const point = { x: x + viewport.scrollLeft - startScroll.x, y: y + viewport.scrollTop - startScroll.y };

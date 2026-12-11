@@ -25,17 +25,17 @@ export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings,
       </div>
       <div className="flex flex-col gap-2">
         <ColorPicker
-          label="Page background"
-          showLabel
-          value={pageSettings.backgroundColor || "#ffffff"}
-          onChange={(backgroundColor) => onUpdatePageSettings({ backgroundColor })}
-          themePalette={themePalette}
-        />
-        <ColorPicker
           label="Default text color"
           showLabel
           value={pageSettings.textColor || "#01303f"}
           onChange={(textColor) => onUpdatePageSettings({ textColor })}
+          themePalette={themePalette}
+        />
+        <ColorPicker
+          label="Page background"
+          showLabel
+          value={pageSettings.backgroundColor || "#ffffff"}
+          onChange={(backgroundColor) => onUpdatePageSettings({ backgroundColor })}
           themePalette={themePalette}
         />
       </div>

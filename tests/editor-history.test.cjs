@@ -4,16 +4,16 @@ const load = require('./helpers/load-ts.cjs');
 const { createEditorHistory, editorHistoryReducer: reduce } = load('src/app/builder/_builder/state/editor-history.ts');
 const { getHistoryActionLabel } = load('src/app/builder/_builder/toolbar/history-menu.tsx');
 const { appendToast, MAX_VISIBLE_TOASTS } = load('src/app/builder/_builder/toolbar/notifications.ts');
-const { createTextElement } = load('src/app/builder/_builder/state/element-factory.ts');
+const { createBuilderElement } = load('src/app/builder/_builder/state/element-factory.ts');
 const block = (id, type='paragraph') => ({ id, type, category:'basic', content:id, styles:{} });
-const settings = {seoTitle:'Page',seoDescription:'Description',customJs:'',faviconUrl:'',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
+const settings = {seoTitle:'Page',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
 const start = () => createEditorHistory({elements:[block('a')],settings});
 const snapshot = state => state.entries[state.index];
 const edit = (state, content, time) => reduce(state,{type:'update',id:'a',updates:{content},time});
 
 test('rapid consecutive actions use current state, not a stale render', () => {
   let state=start();
-  for(let i=0;i<10;i++) state=reduce(state,{type:'add-text',element:block(`b${i}`)});
+  for(let i=0;i<10;i++) state=reduce(state,{type:'add-block',element:block(`b${i}`)});
   assert.equal(snapshot(state).elements.length,11);
   for(let i=0;i<10;i++) state=reduce(state,{type:'undo'});
   assert.equal(snapshot(state).elements.length,1);
@@ -79,14 +79,14 @@ test('remote restore creates one atomic baseline, equivalent restore preserves l
 test('deterministic duplicate actions and rapid creation cannot collide', () => {
   const initial=start(), action={type:'duplicate',id:'a',idSeed:'copy-1'};
   assert.deepEqual(reduce(initial,action),reduce(initial,action));
-  const ids=new Set(Array.from({length:1000},()=>createTextElement().id));assert.equal(ids.size,1000);
+  const ids=new Set(Array.from({length:1000},()=>createBuilderElement('paragraph').id));assert.equal(ids.size,1000);
 });
 test('history labels handle page edits, moves, nested edits, add, and delete', () => {
   const a=[block('a'),block('b','button')];
   assert.equal(getHistoryActionLabel(undefined,a),'Starting page');assert.equal(getHistoryActionLabel(a,a),'Edit page');
   assert.equal(getHistoryActionLabel(a,[...a,block('c','image')]),'Add image');
   assert.equal(getHistoryActionLabel(a,[a[0]]),'Delete button');assert.equal(getHistoryActionLabel(a,[a[1],a[0]]),'Move blocks');
-  assert.equal(getHistoryActionLabel(a,[{...a[0],styles:{mobile:{color:'#f00'}}},a[1]]),'Edit text');
+  assert.equal(getHistoryActionLabel(a,[{...a[0],styles:{color:'#f00'}},a[1]]),'Edit text');
 });
 test('notifications are bounded and duplicates refresh instead of piling up', () => {
   let toasts=[];for(let i=0;i<30;i++)toasts=appendToast(toasts,{id:String(i),message:`Message ${i}`,type:'info'});
@@ -133,8 +133,8 @@ test('fresh pages retain the focused starter template and restored drafts have a
   assert.equal(reduce(state,{type:'undo'}),state);
 });
 test('Start blank is atomic, undoable, redoable, and an equivalent blank reset is a no-op', () => {
-  const blankSettings={...settings,seoTitle:'Untitled page',seoDescription:'',customJs:'',faviconUrl:''};
-  let state=createEditorHistory({elements:[block('group','container'),{...block('child'),parentId:'group'}],settings:{...settings,customJs:'old script',seoTitle:'Old page'}});
+  const blankSettings={...settings,seoTitle:'Untitled page'};
+  let state=createEditorHistory({elements:[block('group','container'),{...block('child'),parentId:'group'}],settings:{...settings,seoTitle:'Old page'}});
   state=reduce(state,{type:'select',id:'child'});
   const before=snapshot(state);
   state=reduce(state,{type:'start-blank',settings:blankSettings});
@@ -179,9 +179,9 @@ test('add text inserts after selection and rejects old block types and duplicate
   const initial = createEditorHistory({ elements: [block('first'), block('last')], settings });
   const selected = reduce(initial, { type: 'select', id: 'first' });
   for (const rejected of [block('image', 'image'), block('first'), { ...block('nested'), parentId: 'first' }]) {
-    assert.equal(reduce(selected, { type: 'add-text', element: rejected }), selected);
+    assert.equal(reduce(selected, { type: 'add-block', element: rejected }), selected);
   }
-  const added = reduce(selected, { type: 'add-text', element: block('new') });
+  const added = reduce(selected, { type: 'add-block', element: block('new') });
   assert.deepEqual(snapshot(added).elements.map(element => element.id), ['first', 'new', 'last']);
   assert.equal(added.selectedId, 'new');
   assert.equal(snapshot(reduce(added, { type: 'undo' })), snapshot(initial));

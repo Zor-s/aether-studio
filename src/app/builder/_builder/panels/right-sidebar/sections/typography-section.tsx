@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import type { CanvasElement, PageSettings, TextRole } from "@/types/builder";
-import { FONT_SIZE_MAP } from "@/lib/compiler/style-maps";
-import type { getInheritedTypography } from "@/lib/compiler/style-utils";
-import { usesInheritedTextStyle } from "@/lib/style-scope";
-import { getTextDefaults, TEXT_ROLE_OPTIONS } from "@/lib/text-presentation";
+import type { PageSettings, TextRole } from "@/types/builder";
+import { FONT_SIZE_MAP } from "@/lib/styles/style-maps";
+import type { getInheritedTypography } from "@/lib/styles/style-utils";
+import { usesInheritedTextStyle, type ElementStyleKey } from "@/lib/style-scope";
+import { getTextDefaults, readTextLineHeight, TEXT_LINE_HEIGHTS, TEXT_ROLE_OPTIONS } from "@/lib/text-presentation";
 import ColorPicker from "../color-picker";
 import CustomSelect from "../custom-select";
 import FontPicker from "../font-picker";
@@ -15,6 +15,7 @@ const textSizeOptions = Object.entries(FONT_SIZE_MAP).map(([value, size]) => ({
   value,
   label: `${parseFloat(size) * 16} px`,
 }));
+const lineHeightOptions = Object.entries(TEXT_LINE_HEIGHTS).map(([value, { label }]) => ({ value, label }));
 
 interface TypographySectionProps {
   textRole?: TextRole;
@@ -22,9 +23,9 @@ interface TypographySectionProps {
   onUseTypeDefaults?: () => void;
   inherited: ReturnType<typeof getInheritedTypography>;
   themePalette: PageSettings["themePalette"];
-  getStyleValue: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">) => string;
-  handleStyleChange: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">, value: string) => void;
-  renderLabel: (key: Exclude<keyof NonNullable<CanvasElement["styles"]>, "mobile" | "tablet">, label: string) => React.ReactNode;
+  getStyleValue: (key: ElementStyleKey) => string;
+  handleStyleChange: (key: ElementStyleKey, value: string) => void;
+  renderLabel: (key: ElementStyleKey, label: string) => React.ReactNode;
 }
 
 export default function TypographySection({
@@ -102,6 +103,16 @@ export default function TypographySection({
             ]}
           />
         </div>
+      </div>
+
+      <div>
+        {renderLabel("lineHeight", "Line height")}
+        <CustomSelect
+          label="Line height"
+          value={readTextLineHeight(getStyleValue("lineHeight")) ?? defaults.lineHeight}
+          onChange={value => handleStyleChange("lineHeight", value)}
+          options={lineHeightOptions}
+        />
       </div>
 
       <div>

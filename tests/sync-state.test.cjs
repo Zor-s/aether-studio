@@ -6,7 +6,7 @@ const source = ts.transpileModule(fs.readFileSync('src/app/builder/_builder/pers
 const load=require('./helpers/load-ts.cjs');
 const {createEditorHistory,editorHistoryReducer:reduce}=load('src/app/builder/_builder/state/editor-history.ts');
 const {HISTORY_STORAGE_KEY}=load('src/app/builder/_builder/persistence/history-persistence.ts');
-const settings={seoTitle:'My page',seoDescription:'Hello',customJs:'',faviconUrl:'',themePalette:{iceBlue:'#fff',skyBlue:'#ddd',cyanActive:'#00f',deepTeal:'#555',darkSlate:'#111'},backgroundColor:'#fff',textColor:'#111',fontFamily:'Inter',widthMode:'boxed-md',padding:'space-lg',gap:'space-lg'};
+const settings={seoTitle:'My page',themePalette:{iceBlue:'#fff',skyBlue:'#ddd',cyanActive:'#00f',deepTeal:'#555',darkSlate:'#111'},backgroundColor:'#fff',textColor:'#111',fontFamily:'Inter',widthMode:'boxed-md',padding:'space-lg',gap:'space-lg'};
 const el = text => [{id:'a',type:'paragraph',content:text,category:'basic',styles:{}}];
 let tasks, nextTimer, channels, store, posts, writes, deliveries, deferMessages, nextSourceId;
 function reset(){ tasks=new Map();nextTimer=0;channels=[];store=new Map();posts=0;writes=0;deliveries=[];deferMessages=false;nextSourceId=0; }

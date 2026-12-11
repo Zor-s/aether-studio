@@ -3,7 +3,7 @@ import { createDragPreview } from "./drag-preview";
 /** A pointer gesture owns its preview and listeners until release or cancellation. */
 export function startPointerDrag(event: PointerEvent, source: HTMLElement, callbacks: {
   onStart: () => void;
-  onMove: (x: number, y: number) => void;
+  onMove: (x: number, y: number, checkLayout: boolean) => void;
   onEnd: () => void;
   onCancel: () => void;
 }, previewType: "card" | "slot" = "card"): () => void {
@@ -11,6 +11,9 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   let point = start, active = false, ended = false, frame = 0;
   let preview: ReturnType<typeof createDragPreview> | null = null;
   const scrollArea = source.closest<HTMLElement>('[data-canvas-scroll]');
+  const stack = previewType === "slot" ? source.parentElement : null;
+  let resizeObserver: ResizeObserver | null = null;
+  let stackHeight = 0;
   let lastPoint: typeof point | undefined;
   let lastScrollX: number | undefined, lastScrollY: number | undefined;
   let heldTop = 0, translation = 0;
@@ -19,6 +22,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     if (ended) return;
     ended = true;
     cancelAnimationFrame(frame);
+    resizeObserver?.disconnect();
     preview?.remove();
     if (active && previewType === "slot") source.style.removeProperty("--canvas-held-y");
     if (active) document.body.classList.remove("canvas-dragging");
@@ -30,14 +34,25 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     window.removeEventListener("dragstart", preventNativeDrag, true);
   };
   const cancel = () => { if (!ended) { callbacks.onCancel(); cleanup(); } };
-  const update = () => {
+  const update = (checkLayout = false) => {
+    if (ended) return;
+    if (checkLayout && scrollArea && stack) {
+      const height = stack.getBoundingClientRect().height;
+      if (height !== stackHeight) {
+        stackHeight = height;
+        // Measure the new scroll range without counting the held translation.
+        source.style.removeProperty("--canvas-held-y");
+        scrollLimit = scrollArea.scrollHeight - scrollArea.clientHeight;
+        if (translation) source.style.setProperty("--canvas-held-y", `${translation}px`);
+      }
+    }
     const scrollX = scrollArea?.scrollLeft, scrollY = scrollArea?.scrollTop;
-    if (lastPoint?.x === point.x && lastPoint.y === point.y && lastScrollX === scrollX && lastScrollY === scrollY) return;
+    if (!checkLayout && lastPoint?.x === point.x && lastPoint.y === point.y && lastScrollX === scrollX && lastScrollY === scrollY) return;
     lastPoint = point;
     lastScrollX = scrollX;
     lastScrollY = scrollY;
     preview?.move(point.x, point.y);
-    callbacks.onMove(point.x, point.y);
+    callbacks.onMove(point.x, point.y, checkLayout);
     if (ended || previewType !== "slot") return;
     // A slot change can move the source's layout box in this frame. Offset the
     // new box so the visible block keeps the same grab point through the swap.
@@ -83,6 +98,13 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
         if (scrollArea) scrollLimit = scrollArea.scrollHeight - scrollArea.clientHeight;
       }
       callbacks.onStart();
+      if (!ended && stack && typeof ResizeObserver !== "undefined") {
+        stackHeight = stack.getBoundingClientRect().height;
+        resizeObserver = new ResizeObserver(() => update(true));
+        for (const node of stack.children) {
+          if (node.hasAttribute("data-canvas-block-id")) resizeObserver.observe(node, { box: "border-box" });
+        }
+      }
       if (!ended) frame = requestAnimationFrame(tick);
     }
     if (active) next.preventDefault();
@@ -91,7 +113,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     if (next.pointerId !== event.pointerId || ended) return;
     if (active) {
       point = { x: next.clientX, y: next.clientY };
-      update();
+      update(previewType === "slot");
       if (!ended) callbacks.onEnd();
     }
     cleanup();

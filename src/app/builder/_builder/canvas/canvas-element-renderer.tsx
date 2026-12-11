@@ -7,10 +7,12 @@ import { readTextRole } from "@/lib/text-presentation";
 import {
   getStyleClasses,
   getStyleProps,
-  getResolvedStyles,
-} from "@/lib/compiler/style-utils";
+} from "@/lib/styles/style-utils";
 import { getBlockMarginStyles, getBlockPaddingCSS, getSpacingValues, formatSpacingDisplay } from "@/lib/spacing";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
+import { getBlockLabel } from "../state/builder-labels";
+import { isUrlImage } from "@/lib/image-block";
+import CanvasImage from "./canvas-image";
 import { useCanvasDrag } from "./use-canvas-drag";
 import { useLayoutMotion } from "./use-layout-motion";
 import CanvasSelectionOverlay from "./canvas-selection-overlay";
@@ -20,7 +22,6 @@ import InlineTextEditor from "./inline-text-editor";
 interface CanvasElementRendererProps {
   element: CanvasElement;
   canvasElements: CanvasElement[];
-  activeDevice: "desktop" | "tablet" | "mobile";
   selectedElementId: string | null;
   editingText: boolean;
   initialCaret?: number;
@@ -38,7 +39,6 @@ interface CanvasElementRendererProps {
 export default function CanvasElementRenderer({
   element: el,
   canvasElements,
-  activeDevice,
   selectedElementId,
   editingText,
   initialCaret,
@@ -56,14 +56,16 @@ export default function CanvasElementRenderer({
   const textRef = useRef<HTMLParagraphElement & HTMLHeadingElement>(null);
   const drag = useCanvasDrag({ element: el, anchorRef, disabled: editingText });
   const usesDragCard = drag.isDragging && !drag.showOpenSlot;
-  const layoutKey = `${activeDevice}:${drag.layoutKey}`;
+  const layoutKey = drag.layoutKey;
   useLayoutMotion({ ref: anchorRef, id: el.id, layoutKey, captureKey: drag.layoutKey, suspend: drag.isDragging, enter: drag.animateEnter });
   const isSelected = selectedElementId === el.id;
-  const resolvedStyles = getResolvedStyles(el, activeDevice);
+  const isText = el.type === TEXT_BLOCK_TYPE;
+  const label = getBlockLabel(el.type);
+  const resolvedStyles = el.styles;
   const margin = getSpacingValues(resolvedStyles.margin, "block").sides;
   const isTopEdge = canvasElements[0]?.id === el.id && ["space-none", "space-xs", "space-sm"].includes(margin[0]);
-  const style = getStyleProps(el, activeDevice, themePalette);
-  const marginStyles = getBlockMarginStyles(TEXT_BLOCK_TYPE, resolvedStyles, false);
+  const style = isUrlImage(el) ? {} : getStyleProps(el, themePalette);
+  const marginStyles = getBlockMarginStyles(el.type, resolvedStyles, false);
   const padding = getBlockPaddingCSS(resolvedStyles.padding ?? "");
   const textClass = "min-h-[1lh] whitespace-pre-wrap break-words";
   const textTag = readTextRole(el.textRole) ?? "p";
@@ -72,8 +74,8 @@ export default function CanvasElementRenderer({
     <div
       ref={anchorRef}
       data-canvas-block-id={el.id}
-      data-canvas-block-type={TEXT_BLOCK_TYPE}
-      data-canvas-block-name={el.name || "Text"}
+      data-canvas-block-type={el.type}
+      data-canvas-block-name={el.name || label}
       data-canvas-drag-source={usesDragCard || undefined}
       data-canvas-open-slot={drag.showOpenSlot || undefined}
       data-canvas-selected={isSelected && !editingText || undefined}
@@ -85,7 +87,7 @@ export default function CanvasElementRenderer({
         onSelectElement(el);
       }}
       onDoubleClick={event => {
-        if (editingText || drag.isAnyDragging) return;
+        if (!isText || editingText || drag.isAnyDragging) return;
         event.preventDefault();
         event.stopPropagation();
         const { clientX: x, clientY: y } = event;
@@ -105,7 +107,8 @@ export default function CanvasElementRenderer({
         if (event.target !== event.currentTarget || editingText || drag.isAnyDragging) return;
         if (event.key === "Enter") {
           event.preventDefault();
-          onEditText(el);
+          if (isText) onEditText(el);
+          else onSelectElement(el);
         } else if (event.key === "Escape" && isSelected) {
           event.stopPropagation();
           setSelectedElementId(null);
@@ -120,7 +123,7 @@ export default function CanvasElementRenderer({
         ...(usesDragCard ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
       }}
       data-builder-cursor={editingText ? "text" : "point"}
-      className={`group/item relative min-w-0 transition-colors duration-200 ${getStyleClasses(el, activeDevice)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
+      className={`group/item relative min-w-0 transition-colors duration-200 ${isUrlImage(el) ? "" : getStyleClasses(el)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
     >
       {usesDragCard && drag.showSourceSlot && <div data-canvas-placeholder aria-hidden="true" className="canvas-drop-slot" />}
       {drag.showOpenSlot && <CanvasOpenSlot anchorRef={anchorRef} textRef={textRef} canDrop={drag.hasDropTarget} />}
@@ -136,7 +139,7 @@ export default function CanvasElementRenderer({
           } items-center pointer-events-none z-30 select-none px-0.5`}
         >
           <div className="bg-panel text-foreground text-xs font-medium rounded-md shadow-sm px-sm py-xs border border-panel-border">
-            Text
+            {label}
           </div>
         </div>
       )}
@@ -158,7 +161,7 @@ export default function CanvasElementRenderer({
         />
       )}
 
-      {editingText ? (
+      {!isText ? <CanvasImage element={el} themePalette={themePalette} /> : editingText ? (
         <InlineTextEditor
           content={el.content}
           textMarks={el.textMarks}

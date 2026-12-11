@@ -1,5 +1,5 @@
 import React from "react";
-import { BASE_ONLY_STYLE_KEYS, formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
+import { formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
 import { getLayoutTextColor } from "@/lib/color-utils";
 import { DEFAULT_TEXT_BORDER_COLOR, getTextDefaults, readTextLineHeight, TEXT_LINE_HEIGHTS } from "@/lib/text-presentation";
 import { CanvasElement, PageSettings } from "@/types/builder";
@@ -10,163 +10,6 @@ import {
   LETTER_SPACING_MAP,
   LAYOUT_ELEMENT_TYPES,
 } from "./style-maps";
-
-export const ORDERED_LIST_TYPES = new Set([
-  "decimal",
-  "decimal-leading-zero",
-  "lower-alpha",
-  "upper-alpha",
-  "lower-roman",
-  "upper-roman",
-]);
-
-export function isOrderedListType(type?: string): boolean {
-  return !!type && ORDERED_LIST_TYPES.has(type);
-}
-
-export function formatHref(link?: string): string {
-  if (!link || !link.trim()) return "#";
-  const trimmed = link.trim();
-  if (trimmed.match(/^(https?:\/\/|\/|#|mailto:|tel:)/i)) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-}
-
-export interface NestedListItem {
-  text: string;
-  level: number;
-}
-
-export function parseNestedListItems(content: string): NestedListItem[] {
-  if (content === undefined || content === null) return [];
-  const lines = content.split("\n");
-  const result: NestedListItem[] = [];
-  let prevLevel = 0;
-
-  for (let idx = 0; idx < lines.length; idx++) {
-    const line = lines[idx];
-
-    let indentCount = 0;
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === "\t") {
-        indentCount += 2;
-      } else if (char === " ") {
-        indentCount += 1;
-      } else {
-        break;
-      }
-    }
-
-    const rawLevel = Math.floor(indentCount / 2);
-    const clampedLevel = idx === 0 ? 0 : Math.min(rawLevel, prevLevel + 1);
-    const level = Math.max(0, clampedLevel);
-
-    result.push({
-      text: line.trim(),
-      level,
-    });
-    prevLevel = level;
-  }
-
-  return result;
-}
-
-export function normalizeItemLevels(items: NestedListItem[]): NestedListItem[] {
-  if (items.length === 0) return [];
-  let prevLevel = 0;
-  return items.map((item, idx) => {
-    const rawLevel = Math.max(0, item.level);
-    const clampedLevel = idx === 0 ? 0 : Math.min(rawLevel, prevLevel + 1);
-    prevLevel = clampedLevel;
-    return {
-      ...item,
-      level: clampedLevel,
-    };
-  });
-}
-
-export function serializeNestedListItems(items: NestedListItem[]): string {
-  const normalized = normalizeItemLevels(items);
-  return normalized
-    .map((item) => `${"  ".repeat(item.level)}${item.text}`)
-    .join("\n");
-}
-
-export interface ListNode {
-  text: string;
-  level: number;
-  children: ListNode[];
-}
-
-export function buildListTree(items: NestedListItem[]): ListNode[] {
-  const normalized = normalizeItemLevels(items);
-  const root: ListNode[] = [];
-  const stack: { node: ListNode; level: number }[] = [];
-
-  for (const item of normalized) {
-    const newNode: ListNode = {
-      text: item.text,
-      level: item.level,
-      children: [],
-    };
-
-    while (stack.length > 0 && stack[stack.length - 1].level >= item.level) {
-      stack.pop();
-    }
-
-    if (stack.length === 0) {
-      root.push(newNode);
-    } else {
-      stack[stack.length - 1].node.children.push(newNode);
-    }
-
-    stack.push({ node: newNode, level: item.level });
-  }
-
-  return root;
-}
-
-export function getNestedMarkerType(rootType: string, level: number): string {
-  if (level === 0) return rootType || "disc";
-  if (rootType === "checkmark" || rootType === "dash" || rootType === "none") return rootType;
-
-  if (isOrderedListType(rootType)) {
-    if (level === 1) return "lower-alpha";
-    return "lower-roman";
-  }
-
-  if (level === 1) return rootType === "circle" ? "square" : "circle";
-  return "square";
-}
-
-export const getResolvedStyles = (
-  el: CanvasElement,
-  activeDevice: "desktop" | "tablet" | "mobile"
-) => {
-  const base = el.styles;
-  if (activeDevice === "desktop") return base;
-  const resolved = activeDevice === "mobile" ? { ...base, ...base.tablet, ...base.mobile } : { ...base, ...base.tablet };
-  for (const key of BASE_ONLY_STYLE_KEYS) Object.assign(resolved, { [key]: base[key] });
-  if (el.type === "paragraph" && resolved.lineHeight !== undefined) {
-    resolved.lineHeight = readTextLineHeight(resolved.lineHeight)
-      ?? readTextLineHeight(base.tablet?.lineHeight) ?? readTextLineHeight(base.lineHeight);
-  }
-  return resolved;
-};
-
-/** Layout backgrounds have two saved keys. The closest device setting wins. */
-export function getLayoutFill(element: CanvasElement, device: "desktop" | "tablet" | "mobile"): string {
-  const { styles } = element;
-  const levels = device === "mobile" ? [styles.mobile, styles.tablet, styles]
-    : device === "tablet" ? [styles.tablet, styles] : [styles];
-  for (const level of levels) {
-    const fill = level?.backgroundColor ?? level?.color;
-    if (fill !== undefined) return fill;
-  }
-  return "";
-}
 
 export const mapColor = (
   colorVal: string,
@@ -215,10 +58,9 @@ export function getLayoutDefaults(isColumn: boolean, pageGap?: string) {
 
 export const getStyleClasses = (
   el: CanvasElement,
-  activeDevice: "desktop" | "tablet" | "mobile",
   { isColumn = false, pageGap }: { isColumn?: boolean; pageGap?: string } = {},
 ): string => {
-  const s = getResolvedStyles(el, activeDevice);
+  const s = el.styles;
   const classes: string[] = ["min-w-0"];
   const isLayoutComponent = LAYOUT_ELEMENT_TYPES.has(el.type);
 
@@ -282,15 +124,14 @@ export const getStyleClasses = (
 
 export const getStyleProps = (
   el: CanvasElement,
-  activeDevice: "desktop" | "tablet" | "mobile",
   palette?: PageSettings["themePalette"]
 ): React.CSSProperties => {
-  const s = getResolvedStyles(el, activeDevice);
+  const s = el.styles;
   const props: React.CSSProperties = { minWidth: 0, overflowWrap: "anywhere" };
   const isText = el.type === "paragraph";
 
   if (el.type !== "button" && LAYOUT_ELEMENT_TYPES.has(el.type)) {
-    const fill = getLayoutFill(el, activeDevice);
+    const fill = s.backgroundColor ?? s.color;
     if (fill) {
       props.backgroundColor = mapColor(fill, palette);
       props.color = getLayoutTextColor(props.backgroundColor, palette);
@@ -331,7 +172,6 @@ export const getStyleProps = (
 export function getInheritedTypography(
   element: CanvasElement,
   elements: CanvasElement[],
-  device: "desktop" | "tablet" | "mobile",
   page: PageSettings,
 ) {
   let inheritedColor: string | undefined;
@@ -342,8 +182,8 @@ export function getInheritedTypography(
 
   while (parent && !visited.has(parent.id) && (!inheritedColor || !inheritedFont)) {
     visited.add(parent.id);
-    const styles = getResolvedStyles(parent, device);
-    const foreground = getStyleProps(parent, device, page.themePalette).color;
+    const { styles } = parent;
+    const foreground = getStyleProps(parent, page.themePalette).color;
     if (!inheritedColor && !usesInheritedTextStyle(foreground)) inheritedColor = foreground;
     if (!inheritedFont && !usesInheritedTextStyle(styles.fontFamily)) inheritedFont = styles.fontFamily;
     parent = parent.parentId ? byId.get(parent.parentId) : undefined;

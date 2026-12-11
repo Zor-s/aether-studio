@@ -33,23 +33,23 @@ The builder toggle changes the document theme immediately and persists the exist
 
 ### C. Workspace Canvas Isolation
 
-The workspace backdrop and device/browser frame follow the editor appearance. The page content container has `.light`, while its authored background, text, font, and `--brand-*` values still come from page settings. This keeps the actual page faithful in both editor themes. Compiled preview HTML remains independent of application styling.
+The workspace backdrop and canvas frame follow the editor appearance. The page content container has `.light`, while its authored background, text, font, and `--brand-*` values still come from page settings. This keeps the actual page faithful in both editor themes.
 
 The canvas and desktop inspector share a rounded workspace with a page title bar. The canvas sits within a plain backdrop and its own rounded frame. The Add text and Layers panel stays to the left. The inspector places the selected block title and category controls directly above the editable fields. A selected block shows a drag grip on the left and a vertical rail on the right with grouped move arrows, Duplicate, and Delete.
 
-Desktop frames shrink to the available workspace width. Tablet and phone frames center when room permits and scroll from the start when wider than the canvas area.
+The canvas frame fills the available workspace width.
 
 ### C.1 Visual Standards Across Routes
 
 - Use restrained neutral cards and separators, with fewer gradients, colored shadows, glows, and uppercase labels.
-- At the 64rem desktop breakpoint, the builder toolbar, sidebar panels, title bar, and overlays use `.builder-ui` for a modest increase in label and icon sizes. Small labels are 13.5px and sidebar titles are 16px at the default browser font setting. The public site and narrow builder layouts keep their original sizing. Canvas text and the exported page use authored styles.
-- The How it works and Docs introductions and the Export dialog reference Tailwind's `--container-*` width tokens directly. The project spacing tokens share names such as `md` and `xl` and take precedence in abbreviated maximum-width utilities.
-- Builder sidebars use the shared 288px width token. The builder toolbar shows a Projects exit, viewport and history controls, Preview, and Export. The draft title sits above the editing area and moves into the toolbar in Preview. Narrow screens put Tools, device controls, and History on a second row. The History menu remains available on phones, with separate Undo and Redo buttons on wider screens. Preview keeps the device controls, Export, and the Edit action. Outside the builder, Home, How it works, Docs, and Projects share the same navigation in the same order. The current page is highlighted. The Open builder action stays visible, including on narrow screens where the page links sit on a second row.
+- At the 64rem desktop breakpoint, the builder toolbar, sidebar panels, title bar, and overlays use `.builder-ui` for a modest increase in label and icon sizes. Small labels are 13.5px and sidebar titles are 16px at the default browser font setting. The public site and narrow builder layouts keep their original sizing. Canvas text uses authored styles.
+- The How it works and Docs introductions reference Tailwind's `--container-*` width tokens directly. The project spacing tokens share names such as `md` and `xl` and take precedence in abbreviated maximum-width utilities.
+- Builder sidebars share a 288px width token. The toolbar shows Projects, History, and a theme toggle. The draft title stays above the canvas. Narrow screens put Tools and History on a second row. The History menu remains available on phones, and wider screens also show Undo and Redo. Outside the builder, Home, How it works, Docs, and Projects share consistent navigation, with the current page highlighted.
 - Public headers wrap on narrow viewports. The builder starts with **John Doe — Sample Portfolio**, and Projects labels the matching example card **Demo**. Its example address is `portfolio.example.com`, and its stats dialog labels the figures **Sample data**. Each **Edit site** link opens the same browser draft. Long domain values wrap, and modal inputs can shrink.
 - Projects, the return to Page settings, the walkthrough's Open builder link, and list item move controls use the shared `DirectionArrow` icon. Text or an accessible name identifies each action.
-- Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers shows Text blocks in page order.
+- Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers shows Text and Image blocks in page order.
 - Sidebars, menus, and other scroll panels share a thin scrollbar with a transparent track and a thumb colored by the nearest theme. Sidebar gutters keep fields aligned when content overflows. Chromium scrollbar arrows are hidden. Interactive controls receive visible keyboard focus. Reduced-motion preferences disable decorative animation and transitions.
-- The onboarding flow, Export dialog, domain settings, analytics, and inspector popovers use the same surface, border, and text tokens as the rest of the application.
+- The onboarding flow, domain settings, analytics, and inspector popovers use the same surface, border, and text tokens as the rest of the application.
 - How it works illustrates a selected Text block and the **Edit text on canvas** action. The figure caption explains how to edit a block, and the illustration stays out of keyboard navigation.
 - Docs opens Builder help. Jump to links sit above the guide on narrow screens and in a sticky sidebar on wide screens. Headings stay visible below the public header when linked. Common questions use keyboard-accessible disclosures.
 
@@ -58,16 +58,15 @@ Desktop frames shrink to the available workspace width. Tablet and phone frames 
 The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. On an empty canvas, choose Add block and then Text. Choose Layers to browse the text in page order.
 
 - **Direct editing**. A single click selects a Text block. Double-click the text to place the caret, press Enter on a focused block, or choose **Edit text on canvas**. Select words to open the floating **Bold**, **Italic**, and **Link** toolbar beside them. The toolbar and link editor follow the builder’s light or dark appearance. Choose **Link** on linked text to change or remove its address. If the address is invalid, the form keeps the typed value and selected text so you can correct the link and apply it again. While typing, Ctrl+Z or Command+Z undoes an edit within the block. Enter inserts a line break, and paste brings in plain text. Click or tap outside the editor, or press Ctrl+Enter or Command+Enter to save the text and formatting as one page history step. Escape closes the link input first if open, then cancels the edit, then clears block selection.
-- **Text settings** display Typography first. **Text type** offers Paragraph and Heading 1–3 for the entire block on all devices. **Block font weight** sets the base weight of the entire block at the active device size. The first type change on older paragraphs adopts the new type’s size if the block carries an older starter size. Other custom typography and device overrides continue to apply. **Use type defaults** restores the current type’s size, weight, and line height on all devices and keeps the block’s text, formatting, and other styles. New paragraphs use 16 px regular weight, left alignment, relaxed line height, and the page font and color. Text uses the chosen color opacity. **For review** starts collapsed and contains the optional per-device **Line height** control, with Tight, Normal, and Relaxed choices. Spacing and Border open independently below.
-- **Page settings** show Layout first, followed by Defaults for the page font and colors. Expand Page details for the title and description, or use Start blank under Page actions. Click empty canvas space or use the Page settings return link to leave a block’s settings.
-- **Export:** The primary action is Export (download icon). The existing compilation endpoint prepares HTML; the dialog offers Download page as its single export action. There are no simulated upload/cache steps, demo live URL, or live-publishing success claims. Failed preparation closes the modal with a plain error; local compilation remains the network fallback. Download uses a sanitized, nonempty filename and revokes its temporary object URL. Live hosting is still unconnected.
-- **Public copy:** Home and onboarding introduce the builder. How it works follows a sample portfolio through editing, preview, and download. Builder help uses the labels visitors see in the editor and covers first edits, arranging blocks, page and block settings, switching between Preview and Edit, downloading, and restoring work. Both pages explain that drafts are saved in the browser and online sharing requires hosting. Projects use short action names and identify sample stats.
+- **Text settings** display Typography first. **Text type** offers Paragraph and Heading 1–3 for the entire block. **Block font weight** sets the base weight of the entire block. The first type change on older paragraphs adopts the new type’s size if the block carries an older starter size. Other custom typography continue to apply. **Use type defaults** restores the current type’s size, weight, and line height and keeps the block’s text, formatting, and other styles. New paragraphs use 16 px regular weight, left alignment, relaxed line height, and the page font and color. Text uses the chosen color opacity. **Line height** appears below size and weight in Typography, with Tight, Normal, and Relaxed choices. Spacing and Border open independently below.
+- **Page settings** show Content area, Page padding, and Gap between blocks under Layout. Defaults puts the font and text color together, then shows the page background. Expand Page details for the title, or use Start blank under Page actions. Click empty canvas space or use the Page settings return link to leave a block’s settings.
+- **Public copy:** Home and onboarding introduce the builder. How it works follows a sample portfolio through editing. Builder Help covers editing, arranging blocks, settings, and recovering drafts saved in the browser. Projects use short action names and identify sample stats.
 
 ### C.3 History and Quiet Feedback
 
 - Undo/redo and choosing a past state update the page and History counter without pop-up notifications, including when a shortcut reaches the beginning/end.
 - Continuous typing or color dragging in one field forms one undo step until a 750ms pause, another field, a selection change, or history navigation. Structural actions remain distinct. History is unlimited while the editor stays open; at most 10 states (including the current state) are saved across refresh/reopening. the first entry identifies Starting page, Blank page, or Saved draft. When the saved window omits older states, its first entry keeps the original action name, such as Edit text.
-- Page appearance, colors, layout, and search settings participate in the same history as blocks. A changed incoming draft from another tab establishes a fresh local baseline; recent history is restored across reloads. Saved draft indicates a loaded draft with no earlier available history, such as a legacy save. Simultaneous edits use a deterministic per-tab tie-breaker so open tabs and the saved draft converge without repeated notifications or resets.
+- Page appearance, colors, layout, and the page title participate in the same history as blocks. A changed incoming draft from another tab establishes a fresh local baseline; recent history is restored across reloads. Saved draft indicates a loaded draft with no earlier available history, such as a legacy save. Simultaneous edits use a deterministic per-tab tie-breaker so open tabs and the saved draft converge without repeated notifications or resets.
 - The Recent changes menu uses a viewport-positioned body portal above the canvas frame. The selected state is marked, arrow keys/Home/End move focus, Escape returns focus to the trigger, and outside clicks/Tab dismiss it. Long histories scroll inside the menu.
 - Routine feedback is quiet. Other notifications show at most three messages, refresh duplicates, expire automatically, fit phone widths, and can be dismissed. Only warnings use interrupting alert semantics.
 
@@ -80,11 +79,11 @@ The builder starts with one sample Text block. Choose Text in the existing Add b
 
 ### D. Saved Theme Colors
 
-Defaults provides direct background and text color pickers. The swatches in the pickers use the draft's palette, including any custom brand colors saved by older drafts. The canvas and HTML export apply the saved palette as CSS variables so blocks can share those colors.
+Defaults provides direct background and text color pickers. The swatches in the pickers use the draft's palette, including any custom brand colors saved by older drafts. The canvas applies the saved palette as CSS variables so blocks can share those colors.
 
 ### E. Global Page Styles & Layout Customization
 
-Aether Studio supports page-level style overrides and layout alignment configurations that apply globally to the compiled document and align edit-mode workspace visual frames in a true WYSIWYG experience:
+Page settings control the canvas background, page typography, and block layout.
 
 1. **Global Canvas Styles**:
    - **`fontFamily`**: Sets the global font for the body element (searchable from the Google Fonts API registry).
@@ -96,7 +95,7 @@ Aether Studio supports page-level style overrides and layout alignment configura
    - **Gap between blocks** (`gap`) sets the vertical space between neighboring blocks on the page. New pages start at 16 px.
    - **Content area** (`widthMode`) limits how wide the centered block stack can grow. The presets are Up to 768 px (default), Up to 1,024 px, Up to 1,280 px, and Full width. The stack shrinks to fit smaller screens.
 
-3. **Block settings** include Padding inside the block and Margin around it under Spacing. Each has an All sides control for even spacing and an Each side control for top, right, bottom, and left. Page padding uses the same controls. All sides is the default for new spacing settings. Switching back to All sides applies the top value to all four sides. Older unequal spacing opens in Each side and keeps its values. Block spacing can be adjusted at different preview sizes. Reset returns to the wider layout’s value.
+3. **Block settings** include Padding inside the block and Margin around it under Spacing. Each has an All sides control for even spacing and an Each side control for top, right, bottom, and left. Page padding uses the same controls. All sides is the default for new spacing settings. Switching back to All sides applies the top value to all four sides. Older unequal spacing opens in Each side and keeps its values.
 
 
 ---
@@ -137,8 +136,7 @@ To support brand personalization while maintaining edge performance limits, Aeth
 
 1. **Supported Registry**: A curated set of 25 popular Google Fonts is available out-of-the-box (e.g. *Inter, Roboto, Poppins, Outfit, Montserrat, Playfair Display, Lora, Georgia, Space Grotesk, Syne, Roboto Mono*, etc.).
 2. **On-Demand Font Previews**: The style inspector dropdown pre-fetches and previews the fonts in real time using a combined Google Fonts stylesheet.
-3. **Workspace Canvas Invalidation**: The canvas dynamically scans active elements, filters unique custom fonts, and loads only the required families in the device view frame.
-4. The HTML compiler adds an `@import` for each custom font family used by the page.
+3. **Workspace Canvas Invalidation**: The canvas dynamically scans active elements, filters unique custom fonts, and loads only the required families in the canvas.
 
 ### D. Standard Component Heights & Widths (Layout Constants)
 Sidebar panels and components must lock to strict pixel sizes to prevent layout shifting on viewport changes:
@@ -164,7 +162,7 @@ To ensure proper vertical rhythm and readability throughout the dashboard interf
 
 ## 3. Mobile-First & Responsive Canvas Strategy
 
-The builder interface responds to the browser window size. The canvas device controls set the width used to preview the page being built.
+The builder interface responds to the browser window size.
 
 ### A. Responsive Dashboard Layout Adaptability
 | Viewport | Screen Width | Layout Adjustment |
@@ -172,16 +170,9 @@ The builder interface responds to the browser window size. The canvas device con
 | **Narrow editor** | Below `64rem` | Both sidebars move into **Tools**. Choose **Build** for Add blocks and Layers or **Edit** for page and block settings. |
 | **Desktop editor** | `64rem` and above | Add blocks and Layers appear on the left. Page and block settings appear on the right. |
 
-### B. The Canvas Frame (Responsive Preview Engine)
-Edit mode renders selectable React blocks; Preview renders compiled HTML in a scrolling iframe at the same frame width and height. Desktop fills the available workspace and displays its actual page width. Tablet starts at 768px and Phone at 375px, excluding device borders. Larger frames remain horizontally scrollable on small screens. Both editor and export reserve a stable, standard scrollbar gutter.
+### B. The Canvas Frame
 
-`src/lib/responsive.ts` defines the authored page breakpoints: Mobile at <=640px, Tablet at <=1024px, Desktop above 1024px. A ResizeObserver measures the page viewport before page padding. The renderer uses this measured breakpoint, including when a fluid Desktop frame is narrower than 1025px. The toolbar shows which device the inspector edits. The inspector shows a device message only when the measured canvas breakpoint differs from the selected device. Host browser media classes must not control authored block layouts. Page padding, width, gaps, and Text typography share values with the compiler. The editor and Preview use thin scrollbars. An edge-to-edge page leaves the full viewport available when scrolling is unnecessary.
-
-### C. Device-Specific Style Breakpoint Overrides
-Styles cascade from Desktop through Tablet to Phone. The selected toolbar device sets the editing scope. Inherited settings identify their source, and Reset clears the selected device’s override. Text spacing, colors, and typography can vary by breakpoint.
-
-### D. Resizing and Scrolling
-Tablet and Phone frame edges provide pointer resize handles with a live width label; double-click restores the preset. Phone widths are bounded to 320–640px and Tablet to 480–1280px. Pointer capture, cancellation, device/mode changes, and unmount clean up listeners. Resize uses the initial width and pointer delta so changing geometry does not feed back into the gesture. The outer workspace scrolls horizontally; the page or preview iframe owns vertical scrolling.
+The canvas fits the available workspace and displays the same block styles at every width. It owns page scrolling. A full-width page with no side padding leaves the scrollbar gutter available for content when scrolling is unnecessary.
 
 ---
 
@@ -194,15 +185,14 @@ src/app/builder/_builder/
 ├── builder-workspace.tsx          # Connects editor actions to the screen
 ├── canvas/                       # Page frame, Text, typing, selection, and drag controls
 ├── panels/
-│   ├── left-sidebar.tsx           # Add Text and Layers
-│   ├── component-tree.tsx         # Text layer rows and actions
+│   ├── left-sidebar.tsx           # Add blocks and Layers
+│   ├── component-tree.tsx         # Layer rows and actions
 │   ├── right-sidebar.tsx          # Page and Text settings panels
 │   ├── right-sidebar/             # Inspector sections, dropdowns, and color pickers
 │   └── dashboard-navbar.tsx       # Mobile Tools drawer
-├── toolbar/                      # Header, device controls, history, and notifications
+├── toolbar/                      # Header, history, theme, and notifications
 ├── state/                        # Document changes and undo/redo
-├── persistence/                  # Draft saving, recovery, and tab sync
-└── export/                       # HTML preparation and download dialog
+└── persistence/                  # Draft saving, recovery, and tab sync
 ```
 
 The sample project card and project dialogs live in `src/app/projects/_components/`.
@@ -210,12 +200,12 @@ The sample project card and project dialogs live in `src/app/projects/_component
 ### A. Consistency Rules (Guarding Layout Quality)
 1. **Layout Wrapper Limits**: Keep the editor frame fixed to the viewport while the canvas owns its scrolling.
 2. **Interactive States**: Use visible hover and keyboard focus cues on controls.
-3. **Canvas Outlines**: A solid outline identifies the selected Text block. A dashed hover outline can suggest a target before selection. During inline editing, one quieter outline marks the writable area inside the block padding. Outlines are hidden during dragging, resizing, and Preview.
+3. **Canvas Outlines**: A solid outline identifies the selected block. A dashed hover outline can suggest a target before selection. During inline editing, one quieter outline marks the writable area inside the block padding. Outlines are hidden during dragging.
 
 4. **History Stack Dropdown**: Integrated directly into the top header navbar adjacent to the Undo/Redo buttons. Renders a compact state selector pill (`History (X/Y)`) that stays visible across all history stack lengths and opens an overlay dropdown menu containing scrollable time-travel steps dynamically labeled based on elements added, deleted, edited, or reordered. Automatically synchronized during `localStorage` hydration and `BroadcastChannel` multi-tab state sync.
-5. **Add blocks**: The gallery retains its card layout, search, and category filters. Text is the only card. Layout, Media, and unmatched searches display the existing empty state.
-6. **Layers Panel**: Rows follow the order of Text on the page. Select, rename, duplicate, move, or delete a block from Layers.
-7. **Dropdowns and pickers**: Style dropdowns, the font picker, and color pickers open above the canvas and inspector, including inside the narrow-window drawer. Menus flip upward when there is more room above and scroll when space is limited. Clicking outside dismisses the popup. Escape closes the popup and returns focus to its trigger. A second Escape closes the drawer. Export and project dialogs sit above editor menus.
+5. **Add blocks**: The gallery retains its card layout, search, and category filters. Choose **Content** for Text or **Media** for Image. The empty state appears when the selected category or search has no matches.
+6. **Layers Panel**: Rows follow block order on the page. Select, rename, duplicate, move, or delete a block from Layers.
+7. **Dropdowns and pickers**: Style dropdowns, the font picker, and color pickers open above the canvas and inspector, including inside the narrow-window drawer. Menus flip upward when there is more room above and scroll when space is limited. Clicking outside dismisses the popup. Escape closes the popup and returns focus to its trigger. A second Escape closes the drawer. Project dialogs sit above editor menus.
 8. **Color pickers** use the same controls for page backgrounds, page text, block text, and borders. The saturation and brightness handle stays visible at the edges. Hue and opacity have separate keyboard-operable sliders. The opacity track uses the current color. Named swatches mark the active color, and the format selector changes how the color is displayed. Type a HEX, RGB, or HSL value and press Enter or Apply to commit it. Invalid input leaves the canvas color unchanged.
 9. **Action Icons Visual Clarity**: To ensure toolbars and action controls are highly intuitive and visually distinct, icons representing duplicate actions must use overlapping offset rectangles (representing cloning or copying) rather than aligned overlapping boundaries that risk visual blending or merging.
 
@@ -242,17 +232,17 @@ The sample project card and project dialogs live in `src/app/projects/_component
 
 ---
 
-## 6. Arranging Text Blocks
+## 6. Arranging Blocks
 
-Text blocks form one vertical stack. **Add text** inserts after the selected block or at the end of the page. **Move up** and **Move down** in Layers reorder the stack.
+Text and Image blocks share a vertical stack. New blocks appear after the selection, or at the end of the page when nothing is selected. **Move up** and **Move down** in Layers reorder the stack.
 
-Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. The Text block follows your grab point up and down, and neighboring blocks make room as its center passes theirs. **Drop here** appears on the held block when releasing will change its position. Releasing moves the block into the open space and creates one undo step. Press Escape or release outside the canvas to return it to its original position.
+Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. The block follows your grab point up and down. Neighbors make room when the center of a Text block or the grab point of an Image block passes theirs. **Drop here** appears on the held block when releasing will change its position. Releasing moves the block into the open space and creates one undo step. Press Escape or release outside the canvas to return it to its original position.
 
-Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block and page spacing is preserved. The editor and compiled HTML use the same spacing tokens.
+Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block and page spacing is preserved.
 
 ### Builder cursors
 
-The editor appearance switches all eight cursor shapes between light and dark artwork. Each shape has a native fallback, which the builder uses in forced-colors mode and on devices without a fine pointer.
+The editor appearance switches all seven cursor shapes between light and dark artwork. Each shape has a native fallback, which the builder uses in forced-colors mode and on devices without a fine pointer.
 
 | Cursor | Where it appears |
 | --- | --- |
@@ -261,17 +251,16 @@ The editor appearance switches all eight cursor shapes between light and dark ar
 | I-beam | Text fields and inline text editing |
 | Open hand | The selected block’s grip or the nearby target for a small block |
 | Closed hand | While holding the grip or dragging a block |
-| Horizontal resize | The side handles of the tablet and phone viewport |
 | Crosshair | The two-dimensional color picker |
 | Slashed circle | Disabled controls, including unavailable Undo and Redo |
 
-The pointing, open, and closed hands share the same fill and outline colors in each theme. The open and closed shapes show whether a block is being held. **Drop here** marks a valid destination. Preview pages and downloaded HTML use their own cursor styles.
+The pointing, open, and closed hands share the same fill and outline colors in each theme. The open and closed shapes show whether a block is being held. **Drop here** marks a valid destination.
 
 ---
 
 ## 7. Defensive Coding & Edge Cases Prevention
 
-To guarantee builder stability and compiled page security under draft restoration, user-entered content, and local state persistence, the system implements the following defensive coding constraints:
+To guarantee builder stability under draft restoration, user-entered content, and local state persistence, the system implements the following defensive coding constraints:
 
 ### A. LocalStorage & Multi-Tab State Integrity
 - **SSR-Hydration Safety for LocalStorage**: Never evaluate `localStorage` inside `useState` initializers using `typeof window !== "undefined"` checks, as this causes server/client hydration mismatches (server renders `false` while client renders `true`). Instead, initialize component state to a deterministic default (matching SSR output) and synchronize `localStorage` state inside a post-hydration `useEffect` hook.
@@ -286,24 +275,28 @@ The saturation and brightness area uses pointer capture and arrow-key input. Hue
 
 ### C. Recovery of Older Drafts
 
-The builder keeps existing Text blocks, including those previously inside a layout, in their page order. Other block types are omitted from the canvas and from undo history. A draft with no Text opens empty.
+The builder restores Text and URL Image blocks in page order. Text from inside older layouts appears directly on the page. Older tablet and phone styles are skipped, and base styles carry forward.
 
-### D. Security & Injection Guards in Compiled Pages
-- **HTML Character Escaping**: User settings directly compiled into document head metadata tags (e.g., `<title>`, `<meta name="description">`, `<link rel="icon">`) are passed through HTML character escapes to prevent tag breakout and arbitrary script injections.
-- **Script Tag Closures**: User-supplied Header Javascript scripts (`customJs`) are verified to prevent premature closure of script tags (`</script>`).
-
-### E. Touch Accessibility & Portal Positioning Synchronization
+### D. Touch Accessibility & Portal Positioning Synchronization
 - **Touch support**: The color plane uses Pointer Events for mouse, pen, and touch. Hue and opacity use native range controls.
 - **Capture-Phase Window Listeners**: Window-level event bindings (such as `scroll`) must utilize capture propagation (`{ capture: true }`) to correctly intercept scrolling events from nested containers like sidebars, allowing accurate re-alignments of absolute-positioned Portal components.
 - **Draggable Handle Transitions**: Draggable elements (like the saturation-value pointer and slider handles) must not use CSS transitions (`transition-all`) while active to prevent cursor lag.
 
-### F. Text Styling
+### E. Text Styling
 
-Text inherits the page font and text color by default. The **Typography** section offers font, size, color, alignment, and weight. The **Use page color** control returns to the page’s color, while Reset on a breakpoint restores the wider style. The **Border** section controls border style, thickness, and color.
+Text inherits the page font and text color by default. The **Typography** section offers font, size, color, alignment, and weight. The **Use page color** control returns to the page’s color. The **Border** section controls border style, thickness, and color.
+
+### F. Image Content & Styling
+
+Choose **Add blocks → Media → Image**, then paste a public HTTPS image URL in **Image content**. **Image description** and **Caption** are optional. Open **Add link** just below **Image URL** and enter a **Destination** to save a link with the block. The **Image loading** defaults to Lazy. Choose Eager to load the image right away. If the image description is blank, enter a **Link description**. **Open in new tab** is optional. Existing links appear under **Image link**. URL fields validate on blur. Click the image on the canvas to select it.
+
+Use **Layout & sizing** (width, alignment, aspect ratio, image fit), **Spacing** (padding and margin), **Appearance** (border, corner radius, shadow, hover effect), and **Caption style** (alignment and color) to style the image. **Caption style** is directly below the caption field. The editor shows a placeholder before you set the URL and a message if the image fails to load.
+
+Under **Width**, choose a preset or select **Percentage** to enter a custom value from 1% to 100% of the available content width. Press Enter or leave the field to apply the value. An older image saved with automatic sizing keeps its natural width until you choose a new width option.
 
 ## Starter Template and Draft Recovery
 
-New drafts start with one Text block. **Page settings → Page actions → Start blank** clears the page in one undoable action, and the empty canvas shows **Add block → Text**. Drafts saved before the Text-only builder keep their existing Text blocks and Text settings. The remaining text is placed directly on the page.
+New drafts start with one Text block. **Page settings → Page actions → Start blank** clears the page in one undoable action, and the empty canvas offers **Text** and **Image** under **Add block**.
 
 ### History After Refresh
 
@@ -317,10 +310,12 @@ Saved history uses the same action names throughout the list, including the firs
 
 ### Drag Presentation
 
-The held Text block keeps its width and wrapping. A pale blue dashed frame follows it while neighboring blocks animate into their projected positions. With reduced motion enabled, the held block still follows the pointer and the neighbors move immediately into position.
+The held block keeps its width. Text also keeps its wrapping. A pale blue dashed frame follows it while neighboring blocks animate into their projected positions. On release, the block settles from where you let go, whether it moved up, moved down, or returned to its original slot. With reduced motion enabled, the held block still follows the pointer and blocks move immediately into position when released.
+
+If an image loads during a drag, the held block stays under the pointer and the available drop positions update to match the new layout. You can also pick up a Text block while it is settling and continue dragging from its visible position.
 
 ### Selecting Thin and Tiny Components
 
-In edit mode, components narrower or shorter than 24px have a 48px selection and drag area on that axis. This applies to empty or short Text blocks as well. This extra pointer tolerance is invisible. The hover and selection outlines follow the actual block, and the label and action toolbar are positioned from that boundary. Different block sizes or spacing can still produce different outlines. Authored dimensions and page spacing remain unchanged; Preview and export contain only the actual content.
+On the canvas, components narrower or shorter than 24px have a 48px selection and drag area on that axis. This applies to empty or short Text blocks as well. This extra pointer tolerance is invisible. The hover and selection outlines follow the actual block, and the label and action toolbar are positioned from that boundary. Different block sizes or spacing can still produce different outlines. Authored dimensions and page spacing remain unchanged.
 
-Direct clicks on content and editor controls take priority over nearby targets. Overlapping tolerances choose the nearest actual edge within the visible canvas. Mouse/pen dragging can begin in the tolerance area; touch scrolling stays available and selection occurs on tap. Scrolling, leaving the canvas, blur, resizing, drag/preview mode, and removal clear the nearby-hover cue.
+Direct clicks on content and editor controls take priority over nearby targets. Overlapping tolerances choose the nearest actual edge within the visible canvas. Mouse/pen dragging can begin in the tolerance area; touch scrolling stays available and selection occurs on tap. Scrolling, leaving the canvas, blur, resizing, dragging, and removal clear the nearby-hover cue.

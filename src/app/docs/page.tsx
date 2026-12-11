@@ -6,14 +6,13 @@ import sidebarStyles from "@/components/sidebar.module.css";
 
 export const metadata: Metadata = {
   title: "Builder help | Aether Studio",
-  description: "Learn how to edit your first page, place blocks, check different screen sizes, and download your page in Aether Studio.",
+  description: "Learn how to add, arrange, and style blocks in the Aether Studio builder.",
 };
 
 const topics = {
   "first-edit": "Make your first edit",
   "arrange-blocks": "Arrange blocks",
   "change-the-look": "Change the look",
-  "preview-and-export": "Preview and export",
   "common-questions": "Common questions",
 } as const;
 
@@ -79,6 +78,7 @@ export default function DocsPage() {
                 <li><Link href="/builder" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
                 <li>Double-click the sample text to type directly on the page. Select words to open the formatting toolbar with <strong>Bold</strong>, <strong>Italic</strong>, and <strong>Link</strong>. Formatting appears as you edit. Click outside the editor or press Ctrl+Enter or Command+Enter to save. Press Escape to cancel the edit.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
+                <li>To show a photo, choose <strong>Media</strong> and add <strong>Image</strong>. Paste a public HTTPS image URL. You can also add an <strong>Image description</strong> and a caption. To make the image clickable, choose <strong>Add link</strong>.</li>
               </ol>
               <p className="mt-5 rounded-lg border border-panel-border bg-background px-4 py-3 text-sm">
                 On a tablet or phone with the sidebars hidden, open <strong>Tools</strong>. Choose <strong>Build</strong> to add blocks or <strong>Edit</strong> for settings.
@@ -97,22 +97,14 @@ export default function DocsPage() {
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Whole page</dt>
-                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>Layout</strong> to find <strong>Page padding</strong> for space at the page edges, <strong>Gap between blocks</strong> for space between blocks, and <strong>Content area</strong> for the maximum width. Use <strong>Defaults</strong> for fonts and colors.</dd>
+                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>Layout</strong> to set <strong>Content area</strong>, <strong>Page padding</strong>, and <strong>Gap between blocks</strong>. Use <strong>Defaults</strong> for fonts and colors.</dd>
                 </div>
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">One block</dt>
-                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong> and set the overall weight with <strong>Block font weight</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height on all devices. Open <strong>For review</strong> to adjust line height or <strong>Spacing</strong> to set padding and margins.</dd>
+                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong> and set the overall weight with <strong>Block font weight</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height. Adjust <strong>Line height</strong> under <strong>Typography</strong> or open <strong>Spacing</strong> to set padding and margins.</dd>
                 </div>
               </dl>
               <p className="mt-4">For padding and margins, use <strong>All sides</strong> for even spacing or <strong>Each side</strong> to adjust the top, right, bottom, and left separately.</p>
-            </GuideSection>
-
-            <GuideSection id="preview-and-export">
-              <ol className={steps}>
-                <li>Choose <strong>Preview</strong> to see the page with the editing controls hidden.</li>
-                <li>Check <strong>Desktop</strong>, <strong>Tablet</strong>, and <strong>Phone</strong> to see how the page fits. Choose <strong>Edit</strong> when you want to make more changes.</li>
-                <li>Choose <strong>Export</strong>, then <strong>Download page</strong> to save a web page file (.html). Open it in your browser to view it. To share it online, you’ll need to upload the file to a web hosting service.</li>
-              </ol>
             </GuideSection>
 
             <GuideSection id="common-questions">
@@ -126,7 +118,7 @@ export default function DocsPage() {
                 The builder saves your draft in this browser. Return using the same browser and device to pick up where you left off. Clearing your browser’s site data also clears your draft.
               </Question>
               <Question title="What happens when I open an older draft?">
-                The current builder opens the draft’s Text blocks and their settings. Text from inside older layouts appears directly on the page. A draft with no Text opens empty.
+                The builder restores saved Text and URL Image blocks. Text from inside older layouts appears directly on the page.
               </Question>
               <Question title="Why do the Projects cards open the same draft?">
                 The <strong>Projects</strong> screen shows example projects. All <strong>Edit site</strong> links open the same draft saved in your browser.

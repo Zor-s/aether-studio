@@ -7,7 +7,7 @@ import type { RefObject } from "react";
 interface Point { x: number; y: number }
 interface MotionEntry {
   element: HTMLElement | null;
-  last: { point: Point; key: string } | null;
+  last: { point: Point; key: string; disabled: boolean; suspend: boolean } | null;
   animation: Animation | null;
   group: MotionGroup | null;
 }
@@ -63,8 +63,8 @@ function register(entry: MotionEntry, parent: HTMLElement) {
   if (entry.element) group.observer?.observe(entry.element);
   entry.group = group;
   return () => {
-    cancel(entry);
-    if (entry.element) group.observer?.unobserve(entry.element);
+    const element = entry.element;
+    if (element) group.observer?.unobserve(element);
     group.entries.delete(entry);
     if (!group.entries.size) {
       cancelAnimationFrame(group.frame);
@@ -72,16 +72,22 @@ function register(entry: MotionEntry, parent: HTMLElement) {
       group.media.removeEventListener("change", group.onPreference);
       groups.delete(parent);
     }
-    entry.element = null;
     entry.group = null;
-    entry.last = null;
+    // React can replay layout effects on a reordered DOM node in development.
+    // Let it reattach before clearing the baseline or interrupting its motion.
+    queueMicrotask(() => {
+      if (entry.group || entry.element !== element) return;
+      cancel(entry);
+      entry.element = null;
+      entry.last = null;
+    });
   };
 }
 
 interface LayoutMotionOptions {
   ref: RefObject<HTMLElement | null>;
   id: string;
-  /** IDs/order/parentage and responsive breakpoint only; deliberately exclude text/style values. */
+  /** IDs/order/parentage only; deliberately exclude text/style values. */
   layoutKey: string;
   captureKey?: string;
   disabled?: boolean;
@@ -96,8 +102,13 @@ export function useLayoutMotion({ ref, id, layoutKey, captureKey = layoutKey, di
     const element = ref.current;
     const parent = element?.parentElement;
     if (!element || !parent) return;
-    entry.current.element = element;
-    return register(entry.current, parent);
+    const item = entry.current;
+    if (item.element !== element) {
+      cancel(item);
+      item.last = null;
+      item.element = element;
+    }
+    return register(item, parent);
   }, [ref, id]);
 
   useLayoutEffect(() => {
@@ -106,11 +117,12 @@ export function useLayoutMotion({ ref, id, layoutKey, captureKey = layoutKey, di
     if (!element) return;
     const previous = item.last;
     const captured = consumeLayoutMotion(element, captureKey);
+    if (!captured && previous?.key === layoutKey && previous.disabled === disabled && previous.suspend === suspend) return;
     const offset = translation(element);
     cancel(item);
     const point = naturalPoint(element);
-    item.last = { point, key: layoutKey };
-    if (disabled || suspend || item.group?.media.matches || element.closest('[data-canvas-resizing="true"]') || typeof element.animate !== "function") return;
+    item.last = { point, key: layoutKey, disabled, suspend };
+    if (disabled || suspend || item.group?.media.matches || typeof element.animate !== "function") return;
     let animation: Animation | null = null;
     if (!previous && enter) {
       animation = element.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],

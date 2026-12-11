@@ -77,11 +77,7 @@ export function duplicateElementTree(elements: CanvasElement[], id: string, idSe
       id: newId,
       parentId: newParentId,
       name: el.id === id ? (el.name ? `${el.name} copy` : undefined) : el.name,
-      styles: {
-        ...el.styles,
-        mobile: el.styles.mobile ? { ...el.styles.mobile } : undefined,
-        tablet: el.styles.tablet ? { ...el.styles.tablet } : undefined,
-      },
+      styles: { ...el.styles },
     };
   };
 

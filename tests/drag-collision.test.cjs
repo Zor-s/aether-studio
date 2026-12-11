@@ -15,6 +15,12 @@ test('vertical sorting uses the held center and keeps a stable slot through jitt
   assert.equal(sort(-75), null);
   assert.equal(createVerticalSort([vertical[0]], 'a')(200), null);
 });
+test('a tall image can move above Text while held near its top edge', () => {
+  const blocks = [rect('text', 0, 24), rect('image', 0, 80, 200, 900)];
+  const sort = createVerticalSort(blocks, 'image', 90);
+  assert.equal(sort(-45), null);
+  assert.deepEqual(sort(-55), { targetId: 'text', placement: 'before' });
+});
 test('gaps and blank aligned space resolve to stable insertion slots',()=>{
   assert.deepEqual(findDragSlot(vertical,'a',{x:100,y:65},'vertical'),{targetId:'b',placement:'before'});
   assert.deepEqual(findDragSlot(vertical,'a',{x:180,y:230},'vertical'),{targetId:'c',placement:'after'});
@@ -33,16 +39,31 @@ test('wrapped grid slots resolve both rows and insertion sides',()=>{
 test('captured geometry survives live layout movement and tracks scroll without stale DOM hits',()=>{
   const fs=require('node:fs'),ts=require('typescript'),vm=require('node:vm');
   class Node {
-    constructor(id,top){this.dataset={canvasBlockId:id};this.top=top;this.isConnected=true;}
-    getBoundingClientRect(){return{left:0,top:this.top,width:200,height:40,right:200,bottom:this.top+40};}
+    constructor(id,top){this.dataset={canvasBlockId:id};this.top=top;this.height=40;this.isConnected=true;}
+    getBoundingClientRect(){return{left:0,top:this.top,width:200,height:this.height,right:200,bottom:this.top+this.height};}
   }
   const a=new Node('a',0),b=new Node('b',80);
   const viewport={scrollLeft:0,scrollTop:0,getBoundingClientRect:()=>({left:0,top:0,right:300,bottom:300})};
   const parent={children:[a,b],getBoundingClientRect:()=>({left:0,top:0,right:200,bottom:120})};
   a.parentElement=parent;a.closest=()=>viewport;
+  b.parentElement=parent;b.closest=()=>viewport;
   const exports={};
   const code=ts.transpileModule(fs.readFileSync('src/app/builder/_builder/canvas/drag-geometry.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  vm.runInNewContext(code,{exports,require:()=>({findDragSlot}),HTMLElement:Node,getComputedStyle:n=>n===parent?{display:'flex',flexDirection:'column'}:{translate:'none'}});
+  vm.runInNewContext(code,{exports,require:()=>({createVerticalSort,findDragSlot}),HTMLElement:Node,getComputedStyle:n=>n===parent?{display:'flex',flexDirection:'column'}:{translate:n.translate??'none'}});
+  const held = exports.captureDragGeometry(b, undefined, 100);
+  assert.equal(held.resolve('b', 100, 30), null);
+  a.height = 100;
+  a.top = 500; // Projected positions must not replace the starting slots.
+  assert.equal(held.resolve('b', 400, 30, true), null);
+  assert.deepEqual({...held.resolve('b', 100, 30)}, {targetId:'a',placement:'before'});
+  a.height = 40;
+  a.top = 0;
+  b.top = 20;
+  b.translate = '0px -60px';
+  const interrupted = exports.captureDragGeometry(b, undefined, 40);
+  assert.deepEqual({...interrupted.resolve('b', 100, 10)}, {targetId:'a',placement:'before'});
+  b.top = 80;
+  b.translate = 'none';
   const geometry=exports.captureDragGeometry(a);
   assert.equal(geometry.axis,'vertical');
   assert.deepEqual({...geometry.resolve('a',100,110)},{targetId:'b',placement:'after'});

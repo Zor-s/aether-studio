@@ -5,7 +5,6 @@
     --builder-cursor-text: url("/cursors/light/text.svg") 12 12, text;
     --builder-cursor-grab: url("/cursors/light/grab.png") 12 12, grab;
     --builder-cursor-grabbing: url("/cursors/light/grabbing.png") 12 12, grabbing;
-    --builder-cursor-resize: url("/cursors/light/resize.svg") 12 12, ew-resize;
     --builder-cursor-crosshair: url("/cursors/light/crosshair.svg") 12 12, crosshair;
     --builder-cursor-disabled: url("/cursors/light/disabled.svg") 12 12, not-allowed;
   }
@@ -16,7 +15,6 @@
     --builder-cursor-text: url("/cursors/dark/text.svg") 12 12, text;
     --builder-cursor-grab: url("/cursors/dark/grab.png") 12 12, grab;
     --builder-cursor-grabbing: url("/cursors/dark/grabbing.png") 12 12, grabbing;
-    --builder-cursor-resize: url("/cursors/dark/resize.svg") 12 12, ew-resize;
     --builder-cursor-crosshair: url("/cursors/dark/crosshair.svg") 12 12, crosshair;
     --builder-cursor-disabled: url("/cursors/dark/disabled.svg") 12 12, not-allowed;
   }
@@ -29,7 +27,6 @@
     --builder-cursor-text: initial;
     --builder-cursor-grab: initial;
     --builder-cursor-grabbing: initial;
-    --builder-cursor-resize: initial;
     --builder-cursor-crosshair: initial;
     --builder-cursor-disabled: initial;
   }
@@ -62,10 +59,6 @@
 
 :where([data-builder-cursors]) :where([data-builder-cursor="grab"]:active) {
   cursor: var(--builder-cursor-grabbing, grabbing);
-}
-
-:where([data-builder-cursors]) :where([data-builder-cursor="resize"]) {
-  cursor: var(--builder-cursor-resize, ew-resize);
 }
 
 :where([data-builder-cursors]) :where([data-builder-cursor="crosshair"]) {

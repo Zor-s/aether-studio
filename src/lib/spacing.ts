@@ -1,5 +1,5 @@
-import { ELEMENT_WIDTH_MAP, LAYOUT_ELEMENT_TYPES, PAGE_PADDING_MAP, SPACE_MAP } from "@/lib/compiler/style-maps";
-import type { CanvasElement } from "@/types/builder";
+import { ELEMENT_WIDTH_MAP, LAYOUT_ELEMENT_TYPES, PAGE_PADDING_MAP, SPACE_MAP } from "@/lib/styles/style-maps";
+import type { CanvasElement, PageSettings } from "@/types/builder";
 
 export const SPACING_SIDES = ["Top", "Right", "Bottom", "Left"] as const;
 export type SpacingSides = [string, string, string, string];
@@ -13,7 +13,7 @@ function isSpacingToken(value: string) {
   return Object.hasOwn(SPACE_MAP, value);
 }
 
-/** An override carries all sides, so matching a new device never leaves stale sides behind. */
+/** An explicit spacing value stores either a common token or all four sides. */
 export function readExplicitSpacing(value?: string): { mode: SpacingMode; sides: SpacingSides } | null {
   if (!value) return null;
   const [mode, ...tokens] = value.split(" ");
@@ -67,25 +67,11 @@ export function getBlockPaddingCSS(value: string, extraLeft = "") {
   return `${top} ${right} ${bottom} calc(${left === "0" ? "0px" : left} + ${extraLeft})`;
 }
 
-export function getQuotePaddingVariables(value?: string) {
-  return Object.fromEntries(getSpacingValues(value).sides.map((side, index) => [
-    `--quote-padding-${SPACING_SIDES[index].toLowerCase()}`, side === NONE ? "0px" : SPACE_MAP[side],
-  ]));
-}
-
 export function formatSpacingDisplay(sides: SpacingSides) {
   const labels = sides.map(side => `${parseFloat(SPACE_MAP[side]) * 16}px`);
   return labels.every(label => label === labels[0])
     ? labels[0]
     : labels.map((label, index) => `${SPACING_SIDES[index].toLowerCase()} ${label}`).join(", ");
-}
-
-export function fillsBlockWidth(type: string, styles: CanvasElement["styles"]) {
-  return LAYOUT_ELEMENT_TYPES.has(type) || type === "divider" || type === "image" || (type === "blockquote" && styles.quoteVariant === "elegant");
-}
-
-export function spacingDeclarations(styles: Record<string, string>, important = false) {
-  return Object.entries(styles).map(([key, value]) => `${key}: ${value}${important ? " !important" : ""};`).join(" ");
 }
 
 /** Keep the margin box within its parent when the block has an explicit full width. */
@@ -106,4 +92,9 @@ export function getBlockMarginStyles(type: string, styles: CanvasElement["styles
     ...(fillsWidth ? { width: needsInset ? insetWidth : "100%" } : {}),
     margin: `${top} ${marginRight} ${bottom} ${marginLeft}`,
   };
+}
+
+/** Keep edge-to-edge pages flush when they have no side padding. */
+export function getPageScrollbarGutter(settings: Pick<PageSettings, "widthMode" | "padding">): "auto" | "stable" {
+  return settings.widthMode === "full" && !hasPageSidePadding(settings.padding) ? "auto" : "stable";
 }

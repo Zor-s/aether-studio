@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const load = require('./helpers/load-ts.cjs');
 const { canReorderSiblings, dropCanvasBlock, getCanvasMoveRules, getDropPlacement, reorderSiblingElements } = load('src/app/builder/_builder/state/drag-utils.ts');
+const factory = load('src/app/builder/_builder/state/element-factory.ts');
 const block = (id, parentId) => ({ id, parentId, type:'paragraph',category:'basic',content:id,styles:{} });
 const ids = elements => elements.map(element => element.id);
 
@@ -52,15 +53,23 @@ function sourceModule(file, dependencies, environment) {
 }
 function motionHarness() {
   let captured;
-  const slots=[];let cursor=0,pending=[];const animations=[];
+  const slots=[];let cursor=0,pending=[];const animations=[],microtasks=[];
   const parent={scrollLeft:0,scrollTop:0,getBoundingClientRect:()=>({left:0,top:0})};
   const element={parentElement:parent,point:{left:0,top:100},getBoundingClientRect(){return this.point;},closest:()=>null,animate(frames,options){const animation={frames,options,canceled:false,cancel(){this.canceled=true;},finished:Promise.resolve()};animations.push(animation);return animation;}};
   const media={matches:false,addEventListener(){},removeEventListener(){}};
   const react={useRef:value=>{const i=cursor++;return slots[i]??(slots[i]={current:value});},useLayoutEffect:(fn,deps)=>{const i=cursor++;const old=slots[i];if(!old||deps.some((dep,n)=>dep!==old.deps[n]))pending.push(()=>{old?.cleanup?.();slots[i]={deps,cleanup:fn()};});}};
-  const {useLayoutMotion}=sourceModule('src/app/builder/_builder/canvas/use-layout-motion.ts',{react,'./layout-motion-snapshot':{consumeLayoutMotion:()=>{const point=captured;captured=undefined;return point;}}},{window:{matchMedia:()=>media},getComputedStyle:()=>({translate:'none'}),ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
+  const {useLayoutMotion}=sourceModule('src/app/builder/_builder/canvas/use-layout-motion.ts',{react,'./layout-motion-snapshot':{consumeLayoutMotion:()=>{const point=captured;captured=undefined;return point;}}},{window:{matchMedia:()=>media},getComputedStyle:()=>({translate:'none'}),ResizeObserver:class{observe(){}unobserve(){}disconnect(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){},queueMicrotask:fn=>microtasks.push(fn)});
   const ref={current:element};
   const render=(key,options={})=>{cursor=0;pending=[];useLayoutMotion({ref,id:'a',layoutKey:key,...options});pending.forEach(fn=>fn());};
-  return {element,parent,media,animations,render,capture:point=>{captured=point;},unmount:()=>slots.forEach(slot=>slot.cleanup?.())};
+  const cleanEffects = () => slots.forEach((slot, index) => {
+    if (slot.deps) { slot.cleanup?.(); delete slots[index]; }
+  });
+  const flushMicrotasks = () => microtasks.splice(0).forEach(fn => fn());
+  return {
+    element, parent, media, animations, render, capture:point=>{captured=point;},
+    replay(key, options) { cleanEffects(); render(key, options); flushMicrotasks(); },
+    unmount() { cleanEffects(); flushMicrotasks(); },
+  };
 }
 test('FLIP uses parent-relative movement and preserves authored transforms', () => {
   const h=motionHarness();h.render('a,b');assert.equal(h.animations.length,0);
@@ -70,11 +79,11 @@ test('FLIP uses parent-relative movement and preserves authored transforms', () 
   h.parent.getBoundingClientRect=()=>({left:0,top:100});h.element.point={left:0,top:300};h.render('parent-moved');
   assert.equal(h.animations.length,1,'moving an ancestor should not animate its child twice');h.unmount();assert.equal(h.animations[0].canceled,true);
 });
-test('new blocks enter gently; drag, resize and reduced-motion conditions skip animation', () => {
+test('new blocks enter gently; drag and reduced-motion conditions skip animation', () => {
   const h=motionHarness();h.render('start',{enter:true});assert.equal(h.animations.length,1);
   h.element.point={left:0,top:200};h.render('drag',{suspend:true});assert.equal(h.animations.length,1);
   h.media.matches=true;h.element.point={left:0,top:300};h.render('reduced');assert.equal(h.animations.length,1);
-  h.media.matches=false;h.element.closest=()=>({});h.element.point={left:0,top:400};h.render('resize');assert.equal(h.animations.length,1);h.unmount();
+  h.unmount();
 });
 
 function providerHarness(initialElements) {
@@ -91,7 +100,7 @@ function providerHarness(initialElements) {
   let hit=null;
   const node={};
   const env={window:{addEventListener(){},removeEventListener(){}},Date,queueMicrotask:fn=>microtasks.push(fn),setTimeout:fn=>{timers.set(++version,fn);return version;},clearTimeout:id=>timers.delete(id)};
-  const api=sourceModule('src/app/builder/_builder/canvas/use-canvas-drag.tsx',{react,'react-dom':{flushSync:fn=>fn()},'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'../state/drag-utils':{dropCanvasBlock,getCanvasMoveRules,reorderSiblingElements},'./layout-motion-snapshot':{captureLayoutMotion:()=>{}},'./drag-geometry':{captureDragGeometry:()=>({axis:'vertical',resolve:()=>hit})},'./pointer-drag':{startPointerDrag:(event,source,callbacks)=>{gesture=callbacks;return()=>{}}}},env);
+  const api=sourceModule('src/app/builder/_builder/canvas/use-canvas-drag.tsx',{react,'react-dom':{flushSync:fn=>fn()},'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'../state/element-factory':factory,'../state/drag-utils':{dropCanvasBlock,getCanvasMoveRules,reorderSiblingElements},'./layout-motion-snapshot':{captureLayoutMotion:()=>{}},'./drag-geometry':{captureDragGeometry:()=>({axis:'vertical',resolve:()=>hit})},'./pointer-drag':{startPointerDrag:(event,source,callbacks)=>{gesture=callbacks;return()=>{}}}},env);
   let props={elements:initialElements,onReorder:(...args)=>calls.push(args),children:null};
   const render=patch=>{props={...props,...patch};cursor=0;effects.length=0;const rendered=api.CanvasDragProvider(props);currentValue=rendered.props.value;effects.splice(0).forEach(fn=>fn());};
   const hook=id=>api.useCanvasDrag({element:props.elements.find(el=>el.id===id)||block(id),anchorRef:{current:node}});
@@ -127,8 +136,8 @@ test('mouse body drag ignores nested blocks and editor controls; touch body allo
   const touch=h.pointerEvent({pointerType:'touch'});h.hook('a').nativeHandlers.onPointerDown(touch);assert.equal(h.gesture,undefined);assert.ok(!touch.prevented);
   const native=h.pointerEvent();h.hook('a').nativeHandlers.onDragStart(native);assert.equal(native.prevented,true);assert.equal(h.hook('a').nativeHandlers.draggable,false);h.unmount();
 });
-test('mode, document, source removal, and device scope changes cancel sessions', () => {
-  for(const patch of [{disabled:true},{elements:[block('b')]},{elements:[block('a'),block('b')]},{layoutScope:'phone'}]) {
+test('document changes and source removal cancel drag sessions', () => {
+  for(const patch of [{elements:[block('b')]},{elements:[block('a'),block('b')]}]) {
     const h=providerHarness([block('a'),block('b')]);h.start('a');h.over('b');h.render(patch);h.flushMicrotasks();assert.equal(h.value.session,null);assert.equal(h.calls.length,0);h.unmount();
   }
 });
@@ -164,6 +173,25 @@ test('the held block lands from its captured position when the projected order i
   h.render('projected');
   assert.equal(h.animations.at(-1).frames[0].translate, '0px 35px');
   h.unmount();
+});
+
+test('replaying layout effects on either node in a swap preserves its in-flight movement', () => {
+  for (const [start, end] of [[100, 160], [160, 100]]) {
+    const h = motionHarness();
+    h.element.point = { left: 0, top: start };
+    h.render('original', { enter: true });
+    h.render('projected', { enter: true, suspend: true });
+    h.capture({ x: 0, y: start });
+    h.element.point = { left: 0, top: end };
+    h.render('projected', { enter: true });
+    const settle = h.animations.at(-1);
+    assert.equal(settle.frames[0].translate, `0px ${start - end}px`);
+    h.replay('projected', { enter: true });
+    assert.equal(h.animations.length, 2);
+    assert.equal(settle.canceled, false);
+    h.unmount();
+    assert.equal(settle.canceled, true);
+  }
 });
 
 test('held sorting changes sibling visual order while keeping committed DOM input stable',()=>{

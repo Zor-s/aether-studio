@@ -22,7 +22,9 @@ function createDragHarness({width=700,height=240,type='paragraph',previewType='c
  source.layoutTop=200;
  source.getBoundingClientRect=()=>({left:100,top:source.layoutTop+(parseFloat(source.style['--canvas-held-y'])||0),width,height});
  const window={innerWidth:1024,innerHeight:768,addEventListener:(k,f)=>events.set(k,f),removeEventListener:k=>events.delete(k)};
- const env={document,window,getComputedStyle:()=>({fontFamily:'Inter',fontSize:'16px',lineHeight:'24px',color:'#01303f',backgroundColor:'transparent',getPropertyValue:()=> '#02a9f7'}),requestAnimationFrame:f=>{frames.set(++serial,f);return serial;},cancelAnimationFrame:id=>frames.delete(id)};
+ const stack=new Node();stack.append(source);stack.getBoundingClientRect=()=>({height:source.layoutTop+height});
+ let observeResize;
+ const env={document,window,getComputedStyle:()=>({fontFamily:'Inter',fontSize:'16px',lineHeight:'24px',color:'#01303f',backgroundColor:'transparent',getPropertyValue:()=> '#02a9f7'}),requestAnimationFrame:f=>{frames.set(++serial,f);return serial;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{constructor(callback){observeResize=callback;}observe(){}disconnect(){observeResize=undefined;}}};
  function module(file,deps){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{...env,exports,require:n=>deps[n]});return exports;}
  const previewApi=module('src/app/builder/_builder/canvas/drag-preview.ts',{'../state/builder-labels':load('src/app/builder/_builder/state/builder-labels.ts')});
  const pointerApi=module('src/app/builder/_builder/canvas/pointer-drag.ts',{'./drag-preview':previewApi});
@@ -30,6 +32,6 @@ function createDragHarness({width=700,height=240,type='paragraph',previewType='c
  const cleanup=pointerApi.startPointerDrag({pointerId:4,clientX:250,clientY:180},source,{onStart:()=>calls.push('start'),onMove:(x,y)=>calls.push([x,y]),onEnd:()=>calls.push('end'),onCancel:()=>calls.push('cancel')},previewType);
  const send=(type,extras={})=>{const e={pointerId:4,clientX:270,clientY:200,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extras};events.get(type)?.(e);return e;};
  const tick=()=>{const work=[...frames.values()];frames.clear();work.forEach(f=>f());};
- return {source,child,scroll,events,frames,calls,send,tick,cleanup,document,previewApi,get card(){return body.children[0]},get content(){return body.children[0]?.children[1]?.children[0]}};
+ return {source,child,scroll,events,frames,calls,send,tick,cleanup,document,previewApi,resize:()=>observeResize?.(),get card(){return body.children[0]},get content(){return body.children[0]?.children[1]?.children[0]}};
 }
 module.exports={createDragHarness};

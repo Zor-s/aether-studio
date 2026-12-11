@@ -1,6 +1,7 @@
 import type { CanvasElement, PageSettings } from "@/types/builder";
 import { readTextMarks } from "@/lib/text-marks";
 import { readTextRole } from "@/lib/text-presentation";
+import { isUrlImage, readImageFields } from "@/lib/image-block";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -18,18 +19,23 @@ export function readElements(value: unknown): CanvasElement[] | null {
       || (element.parentId !== undefined && typeof element.parentId !== "string")) return null;
     ids.add(element.id);
     for (const [key, style] of Object.entries(element.styles)) {
-      if (style === undefined) continue;
-      if (key === "mobile" || key === "tablet") {
-        if (!isRecord(style) || Object.values(style).some(value => value !== undefined && typeof value !== "string" && typeof value !== "number")) return null;
-      } else if (style !== undefined && typeof style !== "string" && typeof style !== "number") return null;
+      // Older drafts may carry device overrides. Keep the base styling and ignore those keys.
+      if (key === "mobile" || key === "tablet" || style === undefined) continue;
+      if (typeof style !== "string" && typeof style !== "number") return null;
     }
   }
-  return recoverTextBlocks(value as CanvasElement[], ids);
+  return recoverBuilderBlocks(value as CanvasElement[], ids);
 }
 
-// Flatten in visual order, keeping Text from removed layouts. An orphan or
-// cycle in older data must not make an otherwise valid Text block disappear.
-function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasElement[] {
+function readBaseStyles(styles: CanvasElement["styles"]): CanvasElement["styles"] {
+  const base = { ...styles } as CanvasElement["styles"] & { mobile?: unknown; tablet?: unknown };
+  delete base.mobile;
+  delete base.tablet;
+  return base;
+}
+
+// Flatten in visual order, including supported blocks from orphaned or cyclic layouts.
+function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): CanvasElement[] {
   const children = new Map<string | undefined, CanvasElement[]>();
   for (const element of elements) {
     const parentId = element.parentId && ids.has(element.parentId) ? element.parentId : undefined;
@@ -38,7 +44,7 @@ function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasE
     children.set(parentId, siblings);
   }
 
-  const textBlocks: CanvasElement[] = [];
+  const blocks: CanvasElement[] = [];
   const visited = new Set<string>();
   const visit = (roots: CanvasElement[]) => {
     const stack = roots.slice().reverse();
@@ -47,13 +53,26 @@ function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasE
       if (visited.has(element.id)) continue;
       visited.add(element.id);
       if (element.type === TEXT_BLOCK_TYPE) {
-        const { id, name, content, styles } = element;
+        const { id, name, content } = element;
+        const styles = readBaseStyles(element.styles);
         const textRole = readTextRole(element.textRole);
         const textMarks = readTextMarks(content, element.textMarks);
-        textBlocks.push({
+        blocks.push({
           id, ...(typeof name === "string" ? { name } : {}), type: TEXT_BLOCK_TYPE, category: "basic", content, styles,
           ...(textRole ? { textRole } : {}),
           ...(textMarks.length ? { textMarks } : {}),
+        });
+      } else if (isUrlImage(element)) {
+        const { id, name } = element;
+        const styles = readBaseStyles(element.styles);
+        const { src, alt, caption, link, linkTarget, linkLabel } = readImageFields(element);
+        blocks.push({
+          id, ...(typeof name === "string" ? { name } : {}), type: "image", imageMode: "url", category: "media", content: "", styles,
+          ...(src ? { src } : {}), ...(typeof element.alt === "string" ? { alt } : {}),
+          ...(typeof element.caption === "string" ? { caption: caption ?? "" } : {}),
+          ...(link ? { link } : {}),
+          ...(link && linkLabel ? { imageLinkLabel: linkLabel } : {}),
+          ...(link && linkTarget === "_blank" ? { linkTarget } : {}),
         });
       }
       const nested = children.get(element.id) ?? [];
@@ -63,7 +82,7 @@ function recoverTextBlocks(elements: CanvasElement[], ids: Set<string>): CanvasE
 
   visit(children.get(undefined) ?? []);
   visit(elements);
-  return textBlocks;
+  return blocks;
 }
 
 export function readSettings(value: unknown, defaults: PageSettings): PageSettings | null {

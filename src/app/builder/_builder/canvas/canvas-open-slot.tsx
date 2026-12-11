@@ -16,28 +16,30 @@ export default function CanvasOpenSlot({
   useLayoutEffect(() => {
     const block = anchorRef.current;
     const text = textRef.current;
-    if (!block || !text) return;
+    if (!block) return;
     const canvas = block.closest("[data-canvas-scroll]");
     const measure = () => {
-      const range = text.ownerDocument.createRange();
-      range.selectNodeContents(text);
-      const content = range.getBoundingClientRect();
       const bounds = block.getBoundingClientRect();
-      const typography = getComputedStyle(text);
       const clip = canvas?.getBoundingClientRect();
       const left = Math.max(0, clip?.left ?? 0);
       const right = Math.min(window.innerWidth, clip?.right ?? window.innerWidth);
-      // Keep the drop label clear of the text without changing its wrapping.
-      setInline(
-        text.offsetHeight <= (parseFloat(typography.lineHeight) || text.offsetHeight) + 1
-        && Math.min(bounds.right, right) - content.right >= 72,
-      );
       setHasGripSpace(bounds.left - left >= 24);
+      if (text) {
+        const range = text.ownerDocument.createRange();
+        range.selectNodeContents(text);
+        const content = range.getBoundingClientRect();
+        const typography = getComputedStyle(text);
+        // Keep the drop label clear of the text without changing its wrapping.
+        setInline(
+          text.offsetHeight <= (parseFloat(typography.lineHeight) || text.offsetHeight) + 1
+          && Math.min(bounds.right, right) - content.right >= 72,
+        );
+      }
     };
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(block);
-    resize.observe(text);
+    if (text) resize.observe(text);
     if (canvas) resize.observe(canvas);
     canvas?.addEventListener("scroll", measure);
     return () => {

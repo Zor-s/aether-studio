@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, PointerEvent, ReactNode, RefObject } from "react";
 import type { CanvasElement } from "@/types/builder";
+import { isBuilderBlock } from "../state/element-factory";
 import { dropCanvasBlock, getCanvasMoveRules, reorderSiblingElements } from "../state/drag-utils";
 import type { CanvasDropPlacement, DropAxis } from "../state/drag-utils";
 import { captureDragGeometry } from "./drag-geometry";
@@ -26,26 +27,24 @@ const DragContext = createContext<CanvasDragContextValue | null>(null);
 interface CanvasDragProviderProps {
   elements: CanvasElement[];
   onReorder: (sourceId: string, targetId: string, placement: CanvasDropPlacement) => void;
-  disabled?: boolean;
-  layoutScope?: string;
   children: ReactNode;
 }
 
-export function CanvasDragProvider({ elements, onReorder, disabled = false, layoutScope, children }: CanvasDragProviderProps) {
+export function CanvasDragProvider({ elements, onReorder, children }: CanvasDragProviderProps) {
   const [session, setSession] = useState<DragSession | null>(null);
   const [settledId, setSettledId] = useState<string | null>(null);
   const [initialIds] = useState(() => new Set(elements.map(element => element.id)));
   const current = useRef<DragSession | null>(null);
-  const props = useRef({ elements, onReorder, disabled });
+  const props = useRef({ elements, onReorder });
   const pointerCleanup = useRef<(() => void) | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clickUntil = useRef(0);
-  useEffect(() => { props.current = { elements, onReorder, disabled }; }, [elements, onReorder, disabled]);
+  useEffect(() => { props.current = { elements, onReorder }; }, [elements, onReorder]);
 
   const finish = useCallback((commit: boolean, geometry?: ReturnType<typeof captureDragGeometry>) => {
     const active = current.current;
-    const { elements, onReorder, disabled } = props.current;
-    const drop = commit && active?.targetId && active.placement && !disabled
+    const { elements, onReorder } = props.current;
+    const drop = commit && active?.targetId && active.placement
       ? { targetId: active.targetId, placement: active.placement } : null;
     const next = active && drop ? dropCanvasBlock(elements, active.sourceId, drop) : elements;
     const moved = next !== elements;
@@ -74,11 +73,11 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
     settleTimer.current = setTimeout(() => { setSettledId(null); settleTimer.current = null; }, 400);
   }, []);
   const pointer = useCallback((event: PointerEvent<HTMLElement>, id: string, source: HTMLElement) => {
-    if (event.button !== 0 || event.isPrimary === false || props.current.disabled) return;
+    if (event.button !== 0 || event.isPrimary === false) return;
     event.preventDefault(); event.stopPropagation();
     finish(false);
     const original = props.current.elements;
-    const openSlot = original.every(element => element.type === "paragraph" && !element.parentId);
+    const openSlot = original.every(element => !element.parentId && isBuilderBlock(element));
     const startY = event.clientY;
     let rules: ReturnType<typeof getCanvasMoveRules>;
     // Measure after the movement threshold, not on every ordinary selection click.
@@ -94,11 +93,11 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
         if (openSlot) flushSync(() => setSession(next));
         else setSession(next);
       },
-      onMove: (x, y) => {
+      onMove: (x, y, checkLayout) => {
         const active = current.current;
         if (!active) return;
-        if (original !== props.current.elements || props.current.disabled) { finish(false); return; }
-        const slot = geometry?.resolve(id, x, y);
+        if (original !== props.current.elements) { finish(false); return; }
+        const slot = geometry?.resolve(id, x, y, checkLayout);
         const destination = slot && rules.resolve(slot);
         const targetId = destination && slot ? slot.targetId : null;
         const placement = destination && slot ? slot.placement : null;
@@ -127,7 +126,7 @@ export function CanvasDragProvider({ elements, onReorder, disabled = false, layo
   useEffect(() => {
     // Also clean up threshold-pending gestures when the frame/mode/document changes.
     queueMicrotask(() => finish(false));
-  }, [disabled, elements, layoutScope, finish]);
+  }, [elements, finish]);
   const previewElements = useMemo(() => session?.targetId && session.placement && session.placement !== "inside" && !session.transfer
     ? reorderSiblingElements(elements, session.sourceId, session.targetId, session.placement) : elements, [elements, session]);
   const previewOrders = useMemo(() => new Map(previewElements.map((element, index) => [element.id, index])), [previewElements]);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
 const {makeHistoryRecord,parseHistoryRecord}=load('src/app/builder/_builder/persistence/history-persistence.ts');
 const {createEditorHistory,editorHistoryReducer:reduce}=load('src/app/builder/_builder/state/editor-history.ts');
-const settings={seoTitle:'Page',seoDescription:'',customJs:'',faviconUrl:'',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
+const settings={seoTitle:'Page',themePalette:{iceBlue:'#fff',skyBlue:'#ccc',cyanActive:'#00f',deepTeal:'#444',darkSlate:'#000'}};
 const element=i=>({id:'text',type:'paragraph',content:String(i),category:'basic',styles:{}});
 const build=()=>{let h=createEditorHistory({elements:[element(0)],settings});for(let i=1;i<=20;i++)h=reduce(h,{type:'update',id:'text',updates:{content:String(i)},time:i*1000});return h;};
 test('persisted window contains current plus nine undo states without mutating live history',()=>{
@@ -29,14 +29,14 @@ test('the oldest saved entry keeps its action name across trimming and repeated 
  assert.equal(record.history.startLabel,'Edit text');
  const recovered=parseHistoryRecord(JSON.stringify(record),settings);
  assert.equal(recovered.history.startLabel,'Edit text');
- const edited=reduce(recovered.history,{type:'add-text',element:{...element('new'),id:'new'}});
+ const edited=reduce(recovered.history,{type:'add-block',element:{...element('new'),id:'new'}});
  const saved=makeHistoryRecord(edited,43,'tab');
  assert.equal(saved.history.startLabel,'Edit text');
  assert.equal(parseHistoryRecord(JSON.stringify(saved),settings).history.startLabel,'Edit text');
 });
 test('trimmed Add actions keep their name; legacy generic oldest-state names migrate safely',()=>{
  let history=createEditorHistory({elements:[],settings});
- for(let i=0;i<12;i++)history=reduce(history,{type:'add-text',element:{...element(i),id:`item-${i}`}});
+ for(let i=0;i<12;i++)history=reduce(history,{type:'add-block',element:{...element(i),id:`item-${i}`}});
  const saved=makeHistoryRecord(history,42,'tab');assert.equal(saved.history.startLabel,'Add text');
  const legacy={...saved,history:{...saved.history,startLabel:'Earlier changes'}};
  const recovered=parseHistoryRecord(JSON.stringify(legacy),settings);
@@ -45,13 +45,13 @@ test('trimmed Add actions keep their name; legacy generic oldest-state names mig
 });
 
 test('older history keeps Text in page order and skips entries that only edit removed blocks', () => {
-  const first = { ...element('First'), id: 'first', parentId: 'layout', name: 'Keep the name', styles: { mobile: { align: 'center' } } };
+  const first = { ...element('First'), id: 'first', parentId: 'layout', name: 'Keep the name', styles: { align: 'left', mobile: { align: 'center' } } };
   const last = { ...element('Last'), id: 'last' };
   const layout = { ...element(''), id: 'layout', category: 'layout', type: 'container' };
   const removed = { ...element('Old button'), id: 'cta', type: 'button' };
   const entries = [
     { elements: [layout, last, first], settings },
-    { elements: [layout, last, first, removed], settings },
+    { elements: [layout, last, { ...first, styles: { ...first.styles, tablet: { align: 'right' } } }, removed], settings: { ...settings, seoDescription: 'Old metadata' } },
     { elements: [layout, last, { ...first, content: 'Edited' }, removed], settings },
   ];
   const legacy = { version: 1, timestamp: 42, sourceId: 'old', history: { entries, index: 1 } };
@@ -62,7 +62,8 @@ test('older history keeps Text in page order and skips entries that only edit re
   const recoveredFirst = recovered.entries[0].elements[0];
   assert.equal(recoveredFirst.parentId, undefined);
   assert.equal(recoveredFirst.name, first.name);
-  assert.deepEqual(recoveredFirst.styles, first.styles);
+  assert.deepEqual(recoveredFirst.styles, { align: 'left' });
+  assert.equal(recovered.entries[0].settings.seoDescription, undefined);
   assert.equal(reduce(recovered, { type: 'redo' }).entries[1].elements[0].content, 'Edited');
   assert.equal(entries[1].elements[2].parentId, 'layout');
 });
@@ -75,4 +76,19 @@ test('draft recovery keeps Text under missing or cyclic parents and preserves an
   assert.deepEqual(readElements([layout, cyclicText, orphan]).map(({ id }) => id), ['orphan', 'cycle']);
   assert.deepEqual(readElements([layout]), []);
   assert.deepEqual(readElements([]), []);
+});
+
+test('Image and Text share a persisted history, including blank and decorative images', () => {
+  const blank = { id: 'photo', type: 'image', imageMode: 'url', category: 'media', content: '', styles: {} };
+  const image = { ...blank, src: 'https://example.com/photo.jpg', alt: '', caption: '' };
+  let history = createEditorHistory({ elements: [element(0)], settings });
+  history = reduce(history, { type: 'add-block', element: blank });
+  history = reduce(history, { type: 'update', id: image.id, updates: { src: image.src, alt: '', caption: '' }, time: 1 });
+  history = reduce(history, { type: 'reorder', sourceId: image.id, targetId: 'text', placement: 'before' });
+  const record = makeHistoryRecord(history, 42, 'tab');
+  const recovered = parseHistoryRecord(JSON.stringify(record), settings).history;
+  assert.deepEqual(recovered.entries[recovered.index].elements, [image, element(0)]);
+  assert.deepEqual(recovered.entries[1].elements, [element(0), blank]);
+  const previous = reduce(recovered, { type: 'undo' });
+  assert.deepEqual(previous.entries[previous.index].elements, [element(0), image]);
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import TextBlockIcon from "@/components/icons/block-icon";
+import BlockIcon from "@/components/icons/block-icon";
+import { BUILDER_BLOCKS, type BuilderBlockType } from "../state/element-factory";
 
-export default function EmptyLayout({ onAddText }: { onAddText: () => void }) {
+export default function EmptyLayout({ onAddBlock }: { onAddBlock: (type: BuilderBlockType) => void }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -18,11 +19,13 @@ export default function EmptyLayout({ onAddText }: { onAddText: () => void }) {
       </button>
       {open && (
         <div role="group" aria-label="Add content to Your page is empty" className="grid w-full max-w-64 grid-cols-2 gap-xs">
-          <button type="button" className="flex items-center gap-sm rounded-lg bg-background p-sm text-xs hover:bg-accent-soft"
-            onClick={() => { setOpen(false); onAddText(); }}>
-            <TextBlockIcon className="w-4 h-4 shrink-0 text-accent-primary" />
-            Text
-          </button>
+          {BUILDER_BLOCKS.map(({ type, label }) => (
+            <button key={type} type="button" className="flex items-center gap-sm rounded-lg bg-background p-sm text-xs hover:bg-accent-soft"
+              onClick={() => { setOpen(false); onAddBlock(type); }}>
+              <BlockIcon type={type} className="w-4 h-4 shrink-0 text-accent-primary" />
+              {label}
+            </button>
+          ))}
         </div>
       )}
     </div>

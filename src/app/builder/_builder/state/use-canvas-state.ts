@@ -1,13 +1,11 @@
 import type { CanvasDropPlacement } from "./drag-utils";
 import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
-import { INITIAL_ELEMENTS, createTextElement } from "./element-factory";
+import { INITIAL_ELEMENTS, createBuilderElement, type BuilderBlockType } from "./element-factory";
 import { createElementId, getDuplicateElementId } from "./element-id";
 import { createEditorHistory, editorHistoryReducer, type EditorAction } from "./editor-history";
 
 export function useCanvasState(initialSettings: PageSettings) {
-  const [activeDevice, setActiveDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const [previewMode, setPreviewMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeMobileDrawerTab, setActiveMobileDrawerTab] = useState<"blocks" | "styles">("blocks");
   const [editor, dispatch] = useReducer(editorHistoryReducer, { elements: INITIAL_ELEMENTS, settings: initialSettings }, createEditorHistory);
@@ -21,7 +19,7 @@ export function useCanvasState(initialSettings: PageSettings) {
   const setCanvasElements = useCallback((elements: CanvasElement[]) => dispatch({ type: "restore", elements }), []);
   const setPageSettings = useCallback((settings: PageSettings) => dispatch({ type: "restore", settings }), []);
   const handleUpdatePageSettings = useCallback((updates: Partial<PageSettings>) => dispatch({ type: "settings", updates, time: Date.now() }), []);
-  const handleStartBlank = useCallback(() => dispatch({ type: "start-blank", settings: { ...initialSettings, seoTitle: "Untitled page", seoDescription: "", faviconUrl: "", customJs: "" } }), [initialSettings]);
+  const handleStartBlank = useCallback(() => dispatch({ type: "start-blank", settings: { ...initialSettings, seoTitle: "Untitled page" } }), [initialSettings]);
   const handleUndo = useCallback(() => dispatch({ type: "undo" }), []);
   const handleRedo = useCallback(() => dispatch({ type: "redo" }), []);
   const handleJumpToHistoryStep = useCallback((index: number) => dispatch({ type: "jump", index }), []);
@@ -50,8 +48,8 @@ export function useCanvasState(initialSettings: PageSettings) {
   const handleUpdateElement = useCallback((id: string, updates: Partial<CanvasElement>) => dispatch({ type: "update", id, updates, time: Date.now() }), []);
   const handleEditText = useCallback((edit: Omit<Extract<EditorAction, { type: "edit-text" }>, "type">) =>
     dispatch({ type: "edit-text", ...edit }), []);
-  const handleAddText = useCallback(() => {
-    dispatch({ type: "add-text", element: createTextElement() });
+  const handleAddBlock = useCallback((type: BuilderBlockType) => {
+    dispatch({ type: "add-block", element: createBuilderElement(type) });
   }, []);
   const handleDeleteElement = useCallback((id: string) => dispatch({ type: "delete", id }), []);
   const handleRenameElement = useCallback((id: string, name: string) => dispatch({ type: "rename", id, name }), []);
@@ -64,14 +62,14 @@ export function useCanvasState(initialSettings: PageSettings) {
   const handleReorderElements = useCallback((sourceId: string, targetId: string, placement?: CanvasDropPlacement) => dispatch({ type: "reorder", sourceId, targetId, placement }), []);
 
   return {
-    activeDevice, setActiveDevice, selectedElement, setSelectedElement,
-    previewMode, setPreviewMode, sidebarOpen, setSidebarOpen,
+    selectedElement, setSelectedElement,
+    sidebarOpen, setSidebarOpen,
     activeMobileDrawerTab, setActiveMobileDrawerTab,
     canvasElements: current.elements, setCanvasElements,
     pageSettings: current.settings, setPageSettings, handleUpdatePageSettings,
     editorHistory: editor, restoreHistory, history, historyIndex: editor.index, historyStartLabel: editor.startLabel, initializeHistory, handleStartBlank,
     handleUndo, handleRedo, handleJumpToHistoryStep, handleSelectElement, handleUpdateElement,
-    handleAddText, handleEditText, handleDeleteElement, handleRenameElement, handleDuplicateElement,
+    handleAddBlock, handleEditText, handleDeleteElement, handleRenameElement, handleDuplicateElement,
     handleMoveElement, handleReorderElements,
   };
 }
