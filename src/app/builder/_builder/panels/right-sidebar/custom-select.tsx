@@ -7,6 +7,7 @@ export interface Option {
   value: string;
   label: string;
   icon?: React.ReactNode;
+  display?: string;
 }
 
 interface CustomSelectProps {
@@ -39,11 +40,11 @@ export default function CustomSelect({
         aria-expanded={isOpen}
         type="button"
         onClick={(event) => setAnchor(isOpen ? null : event.currentTarget)}
-        className={`w-full flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 cursor-pointer transition-all duration-200 ${className}`}
+        className={`w-full min-h-10 flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 cursor-pointer transition-all duration-200 ${className}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selectedOption?.icon && <span aria-hidden="true">{selectedOption.icon}</span>}
-          <span className="truncate">{selectedOption?.label ?? placeholder ?? "Select..."}</span>
+          <span className="min-w-0 break-words text-left">{selectedOption?.display ?? selectedOption?.label ?? placeholder ?? "Select..."}</span>
         </span>
         <svg
           className={`w-3.5 h-3.5 text-text-muted transition-transform duration-200 shrink-0 ml-xs ${
@@ -58,7 +59,7 @@ export default function CustomSelect({
       </button>
 
       {anchor && (
-        <AnchoredPopup anchor={anchor} maxHeight={192} onClose={() => setAnchor(null)}>
+        <AnchoredPopup anchor={anchor} width={220} maxHeight={192} onClose={() => setAnchor(null)}>
           <div className="py-xs flex flex-col bg-panel">
             {options.map((opt) => {
               const isActive = opt.value === value;

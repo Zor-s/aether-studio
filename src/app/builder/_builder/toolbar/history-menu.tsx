@@ -96,7 +96,7 @@ export default function HistoryMenu({ historyStartLabel, historyIndex, historyLe
           }
         }}
         className="flex items-center gap-xs text-xs font-bold text-text-muted hover:text-accent-primary transition-colors bg-background/50 hover:bg-background border border-panel-border rounded-lg px-sm py-xs cursor-pointer"
-        title="Recent changes · up to 10 states saved after refresh"
+        title="Up to 10 states saved after refresh"
       >
         <span>History<span className="hidden sm:inline"> ({historyIndex + 1}/{Math.max(historyLength, 1)})</span></span>
         <svg className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -135,14 +135,13 @@ export default function HistoryMenu({ historyStartLabel, historyIndex, historyLe
             items[next].focus();
           }}
         >
-          <div className="px-sm py-sm border-b border-panel-border text-xs font-semibold text-foreground shrink-0">Recent changes</div>
           <div className="min-h-0 overflow-y-auto custom-scrollbar p-xs flex flex-col gap-xs">
             {labels.map((label, index) => (
               <button
                 key={index}
                 type="button"
                 role="menuitemradio"
-                title={index === 0 && label === "Saved draft" ? "Loaded saved work. This is the earliest available state." : undefined}
+                title={index === 0 && label === "Saved draft" ? "Earliest available state" : undefined}
                 aria-checked={index === historyIndex}
                 tabIndex={index === historyIndex ? 0 : -1}
                 onClick={() => { onJumpToHistoryStep(index); close(true); }}

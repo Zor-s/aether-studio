@@ -34,7 +34,7 @@ export default function ComponentTree(props: ComponentTreeProps) {
         </ul>
       ) : (
         <div className="rounded-xl border border-dashed border-panel-border px-3 py-5 text-center text-xs text-text-muted">
-          Add a block to see it here.
+          No layers yet
         </div>
       )}
     </div>

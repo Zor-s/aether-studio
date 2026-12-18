@@ -39,17 +39,18 @@ export function DomainSettingsModal({
 
         {/* Header */}
         <div className="flex flex-col gap-xs border-b border-panel-border pb-sm">
-          <h3 className="text-lg font-semibold text-foreground break-words">Domains: {project.title}</h3>
-          <p className="text-xs text-text-muted">Choose an address for your site.</p>
+          <h3 className="text-lg font-semibold text-foreground break-words">Domain preview for {project.title}</h3>
+          <p className="text-xs text-text-muted">Changes apply only to this sample card. No domain will be connected.</p>
         </div>
 
         <div className="flex flex-col gap-md">
           {/* Subdomain Input */}
           <div className="flex flex-col gap-xs">
-            <label className="text-xs font-semibold text-text-muted tracking-normal">Site address</label>
+            <label htmlFor="sample-subdomain" className="text-xs font-semibold text-text-muted tracking-normal">Subdomain</label>
             <div className="flex rounded-lg border border-panel-border bg-background overflow-hidden h-10 items-center">
               <input
                 type="text"
+                id="sample-subdomain"
                 value={subdomainInput}
                 onChange={(e) => onSubdomainChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                 className="min-w-0 flex-1 bg-transparent px-sm text-xs text-foreground focus:outline-none"
@@ -63,9 +64,10 @@ export function DomainSettingsModal({
 
           {/* Custom Domain Input */}
           <div className="flex flex-col gap-xs">
-            <label className="text-xs font-semibold text-text-muted tracking-normal">Your own domain (optional)</label>
+            <label htmlFor="sample-domain" className="text-xs font-semibold text-text-muted tracking-normal">Custom domain (optional)</label>
             <input
               type="text"
+              id="sample-domain"
               value={customDomainInput}
               onChange={(e) => onCustomDomainChange(e.target.value.toLowerCase().replace(/[^a-z0-9.-]/g, ""))}
               placeholder="e.g. portfolio.example.com"
@@ -81,11 +83,11 @@ export function DomainSettingsModal({
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span className="text-xs font-semibold tracking-normal">Connect your domain</span>
+                <span className="text-xs font-semibold tracking-normal">Example DNS records</span>
               </div>
 
               <p className="text-xs text-text-muted mt-1 leading-normal">
-                Add these records in the DNS settings for <strong>{customDomainInput}</strong>:
+                These values illustrate DNS records for <strong>{customDomainInput}</strong>. Leave your DNS settings unchanged.
               </p>
 
               <div className="flex flex-col gap-sm mt-sm">
@@ -139,7 +141,7 @@ export function DomainSettingsModal({
             onClick={onSave}
             className="h-10 px-md rounded-lg text-xs font-semibold text-accent-foreground bg-accent-primary hover:bg-accent-primary/95 transition-all cursor-pointer"
           >
-            Save
+            Update card
           </button>
         </div>
 

@@ -164,10 +164,50 @@ test('canvas images preserve their descriptions and widths and default to lazy l
   assert.match(html, /alt="A &quot;square&quot;"/);
   assert.match(html, /loading="lazy"/);
   assert.match(render({ ...element, styles: { ...element.styles, loading: 'eager' } }), /loading="eager"/);
-  assert.match(html, /&lt;Caption&gt;/);
+  assert.match(html, /<figcaption[^>]*font-size:0\.875rem;font-weight:inherit;line-height:1\.4[^>]*>&lt;Caption&gt;<\/figcaption>/);
   assert.doesNotMatch(render({ ...element, alt: '' }), /alt="A /);
   assert.match(render({ ...element, alt: '' }), /alt=""/);
   assert.match(render({ ...element, src: undefined }), /Add an image URL/);
+});
+
+test('caption typography uses the Text rules and keeps saved image alignment separate', () => {
+  const { readElements } = load('src/app/builder/_builder/persistence/draft-validation.ts');
+  const { getStyleProps, getTypographyStyleProps } = load('src/lib/styles/style-utils.ts');
+  const { CAPTION_TYPOGRAPHY_DEFAULTS, updateTypographyStyle } = load('src/lib/text-presentation.ts');
+  const { collectPageFonts } = load('src/lib/style-scope.ts');
+  const original = {
+    ...block('image', 'image', { align: 'right', captionAlign: 'center', captionColor: '#89d6fb' }),
+    category: 'media', imageMode: 'url', caption: 'Description',
+  };
+  const [image] = readElements([original]);
+  assert.deepEqual(image.styles, { align: 'right' });
+  assert.deepEqual(image.captionTypography, { align: 'center', color: '#89d6fb' });
+
+  const captionCSS = (styles) => getTypographyStyleProps(styles, CAPTION_TYPOGRAPHY_DEFAULTS, settings.themePalette);
+  assert.equal(captionCSS(image.captionTypography).textAlign, 'center');
+  assert.equal(captionCSS(image.captionTypography).color, 'var(--brand-sky-blue)');
+  assert.equal(captionCSS(image.captionTypography).fontSize, '0.875rem');
+  assert.equal(captionCSS(image.captionTypography).lineHeight, '1.4');
+
+  const selected = {
+    ...image.captionTypography, fontFamily: 'Lora', fontSize: 'text-xl', fontWeight: 'font-semibold',
+    lineHeight: 'tight', color: '#33445580',
+  };
+  const text = block('text', 'paragraph', selected);
+  const [recovered] = readElements([{ ...original, captionTypography: { ...selected, align: 'invalid' } }]);
+  assert.deepEqual(recovered.captionTypography, selected);
+  assert.deepEqual(getStyleProps(text, settings.themePalette), {
+    minWidth: 0, overflowWrap: 'anywhere', ...captionCSS(recovered.captionTypography),
+  });
+  assert.equal(captionCSS(recovered.captionTypography).color, '#33445580');
+  assert.deepEqual(collectPageFonts([recovered, text], settings), ['Inter', 'Lora']);
+  assert.deepEqual(collectPageFonts([{ ...recovered, caption: '' }], settings), ['Inter']);
+  assert.equal(captionCSS(updateTypographyStyle(selected, 'color', 'inherit')).color, undefined);
+  assert.equal(captionCSS(updateTypographyStyle(selected, 'fontSize', '')).fontSize, '0.875rem');
+  assert.equal(selected.color, '#33445580');
+  const [malformed] = readElements([{ ...image, captionTypography: { fontFamily: 42, lineHeight: 'missing', align: [] } }]);
+  assert.equal(malformed.captionTypography, undefined);
+  assert.deepEqual(malformed.styles, image.styles);
 });
 
 test('the canvas keeps its scrollbar gutter only when needed', () => {

@@ -45,7 +45,7 @@ The canvas frame fills the available workspace width.
 - At the 64rem desktop breakpoint, the builder toolbar, sidebar panels, title bar, and overlays use `.builder-ui` for a modest increase in label and icon sizes. Small labels are 13.5px and sidebar titles are 16px at the default browser font setting. The public site and narrow builder layouts keep their original sizing. Canvas text uses authored styles.
 - The How it works and Docs introductions reference Tailwind's `--container-*` width tokens directly. The project spacing tokens share names such as `md` and `xl` and take precedence in abbreviated maximum-width utilities.
 - Builder sidebars share a 288px width token. The toolbar shows Projects, History, and a theme toggle. The draft title stays above the canvas. Narrow screens put Tools and History on a second row. The History menu remains available on phones, and wider screens also show Undo and Redo. Outside the builder, Home, How it works, Docs, and Projects share consistent navigation, with the current page highlighted.
-- Public headers wrap on narrow viewports. The builder starts with **John Doe — Sample Portfolio**, and Projects labels the matching example card **Demo**. Its example address is `portfolio.example.com`, and its stats dialog labels the figures **Sample data**. Each **Edit site** link opens the same browser draft. Long domain values wrap, and modal inputs can shrink.
+- Public headers wrap on narrow viewports. The builder starts with **John Doe — Sample Portfolio**, and Projects labels the matching example card **Demo**. Its example address is `portfolio.example.com`, and its stats dialog labels the figures **Sample data**. The **Sample projects** heading and **Add sample card** buttons identify the temporary examples. Each **Open builder** link opens the same browser draft. **Preview domains** edits the sample card for this visit. Its DNS records are illustrative. **View sample stats** shows page views, form submissions and an example week. Long domain values wrap, and modal inputs can shrink.
 - Projects, the return to Page settings, the walkthrough's Open builder link, and list item move controls use the shared `DirectionArrow` icon. Text or an accessible name identifies each action.
 - Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers shows Text and Image blocks in page order.
 - Sidebars, menus, and other scroll panels share a thin scrollbar with a transparent track and a thumb colored by the nearest theme. Sidebar gutters keep fields aligned when content overflows. Chromium scrollbar arrows are hidden. Interactive controls receive visible keyboard focus. Reduced-motion preferences disable decorative animation and transitions.
@@ -55,19 +55,30 @@ The canvas frame fills the available workspace width.
 
 ### C.2 Beginner-Friendly Builder Language and Visuals
 
-The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. On an empty canvas, choose Add block and then Text. Choose Layers to browse the text in page order.
+The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. The empty canvas shows only **Add block** until you open the block picker. The gallery uses block descriptions for search and shows just the preview and name. Choose **Layers** to browse blocks in page order. An empty list shows **No layers yet**.
 
-- **Direct editing**. A single click selects a Text block. Double-click the text to place the caret, press Enter on a focused block, or choose **Edit text on canvas**. Select words to open the floating **Bold**, **Italic**, and **Link** toolbar beside them. The toolbar and link editor follow the builder’s light or dark appearance. Choose **Link** on linked text to change or remove its address. If the address is invalid, the form keeps the typed value and selected text so you can correct the link and apply it again. While typing, Ctrl+Z or Command+Z undoes an edit within the block. Enter inserts a line break, and paste brings in plain text. Click or tap outside the editor, or press Ctrl+Enter or Command+Enter to save the text and formatting as one page history step. Escape closes the link input first if open, then cancels the edit, then clears block selection.
-- **Text settings** display Typography first. **Text type** offers Paragraph and Heading 1–3 for the entire block. **Block font weight** sets the base weight of the entire block. The first type change on older paragraphs adopts the new type’s size if the block carries an older starter size. Other custom typography continue to apply. **Use type defaults** restores the current type’s size, weight, and line height and keeps the block’s text, formatting, and other styles. New paragraphs use 16 px regular weight, left alignment, relaxed line height, and the page font and color. Text uses the chosen color opacity. **Line height** appears below size and weight in Typography, with Tight, Normal, and Relaxed choices. Spacing and Border open independently below.
-- **Page settings** show Content area, Page padding, and Gap between blocks under Layout. Defaults puts the font and text color together, then shows the page background. Expand Page details for the title, or use Start blank under Page actions. Click empty canvas space or use the Page settings return link to leave a block’s settings.
+- **Direct editing**. A single click selects a Text block. Double-click the text to place the caret, press Enter on a focused block, or choose the pencil button (**Edit text on canvas**). Select words to open the floating **Bold**, **Italic**, and **Link** toolbar beside them. The toolbar and link editor follow the builder’s light or dark appearance. Choose **Link** on linked text to change or remove its address. If the address is invalid, the form keeps the typed value and selected text so you can correct the link and apply it again. While typing, Ctrl+Z or Command+Z undoes an edit within the block. Enter inserts a line break, and paste brings in plain text. Click or tap outside the editor, or press Ctrl+Enter or Command+Enter to save the text and formatting as one page history step. Escape closes the link input first if open, then cancels the edit, then clears block selection.
+- **Text settings** open with **Typography** expanded. Collapse it to reach **Spacing** and **Border** more quickly. **Text type** offers Paragraph and Heading 1–3 for the entire block. **Weight** sets the base weight of the entire block. The first type change on older paragraphs adopts the new type’s size if the block carries an older starter size. Other custom typography continue to apply. **Use type defaults** restores the current type’s size, weight, and line height and keeps the block’s text, formatting, and other styles. New paragraphs use 16 px regular weight, left alignment, relaxed line height, and the page font and color. Text uses the chosen color opacity. **Line height** appears in **Typography**, with Tight, Normal, and Relaxed choices. **Spacing** and **Border** open independently below.
+- **Page settings** opens with **Title & reset** and **Layout** expanded. Change the page title or use **Start blank** in the first card. Starting blank removes all blocks and resets the page settings in one undoable action. Layout contains Content width, Page padding and Block gap. **Fonts & colors** contains the page font, default text color and background. Click empty canvas space or the Page settings return link to leave a block’s settings.
 - **Public copy:** Home and onboarding introduce the builder. How it works follows a sample portfolio through editing. Builder Help covers editing, arranging blocks, settings, and recovering drafts saved in the browser. Projects use short action names and identify sample stats.
+
+### Inspector layout
+
+The 288 px inspector and mobile Edit drawer use the same collapsible cards. Each heading keeps its icon, title and arrow together. Click a heading or use Enter or Space. Top-level cards stay separate. A vertical guide inside each card branches to its rows and nested sections. Each deeper level indents its labels while controls, hints and reset actions stay aligned to the same column. Below 13.5 rem of usable width, labels stack above controls. Color pickers hide the arrow when space is needed for the full hex value.
+
+Each branch meets the center of its label, including wrapped labels and the resizable Caption field. In the two-column layout the line continues beside help text to the first child. Page padding, block padding and margin show one value or four side values directly below the All/Each switch. Reserve helper text for information the label and value cannot convey, such as inheritance or validation errors. Choosing Solid, Dashed or Dotted reveals **Thickness** (1–8 px) and **Color**. A new border starts at 1 px in `#dedee3`. Choosing **None** hides the controls and preserves their values for the next time you enable a border. Closing a card hides its entire group and preserves its values and open subsections. Tab and Shift+Tab skip hidden controls in the Edit drawer.
+
+Image URL and Destination errors appear below their inputs. Image width, loading, aspect ratio and fit show compact values when closed. Open the menu to see the full descriptions.
+
+**Typography** groups font, size and weight above a divider, with line height, alignment and color below. Text blocks also have Text type. The alignment buttons expose the direction and selection to assistive technology. The same card appears as a collapsed subsection under Image → Content → Caption with its own values and defaults.
 
 ### C.3 History and Quiet Feedback
 
 - Undo/redo and choosing a past state update the page and History counter without pop-up notifications, including when a shortcut reaches the beginning/end.
-- Continuous typing or color dragging in one field forms one undo step until a 750ms pause, another field, a selection change, or history navigation. Structural actions remain distinct. History is unlimited while the editor stays open; at most 10 states (including the current state) are saved across refresh/reopening. the first entry identifies Starting page, Blank page, or Saved draft. When the saved window omits older states, its first entry keeps the original action name, such as Edit text.
+- Consecutive edits to the same Text content or caption color within 750 ms can share one undo step. Changing fields, changing the selection or navigating History ends that group. Edits to the caption text itself are separate steps.
+- The open editor keeps the full history. After a refresh, up to 10 states remain, including the current one. The first entry identifies Starting page, Blank page or Saved draft. If earlier states fell outside the saved window, the first entry keeps its original action name, such as Edit text.
 - Page appearance, colors, layout, and the page title participate in the same history as blocks. A changed incoming draft from another tab establishes a fresh local baseline; recent history is restored across reloads. Saved draft indicates a loaded draft with no earlier available history, such as a legacy save. Simultaneous edits use a deterministic per-tab tie-breaker so open tabs and the saved draft converge without repeated notifications or resets.
-- The Recent changes menu uses a viewport-positioned body portal above the canvas frame. The selected state is marked, arrow keys/Home/End move focus, Escape returns focus to the trigger, and outside clicks/Tab dismiss it. Long histories scroll inside the menu.
+- History opens directly to the list of changes. The menu uses a viewport-positioned body portal above the canvas frame. The selected state is marked, arrow keys/Home/End move focus, Escape returns focus to the trigger, and outside clicks/Tab dismiss it. Long histories scroll inside the menu.
 - Routine feedback is quiet. Other notifications show at most three messages, refresh duplicates, expire automatically, fit phone widths, and can be dismissed. Only warnings use interrupting alert semantics.
 
 ### C.4 Delete Controls and History Arrows
@@ -79,7 +90,7 @@ The builder starts with one sample Text block. Choose Text in the existing Add b
 
 ### D. Saved Theme Colors
 
-Defaults provides direct background and text color pickers. The swatches in the pickers use the draft's palette, including any custom brand colors saved by older drafts. The canvas applies the saved palette as CSS variables so blocks can share those colors.
+**Fonts & colors** provides direct background and text color pickers. The swatches in the pickers use the draft's palette, including any custom brand colors saved by older drafts. The canvas applies the saved palette as CSS variables so blocks can share those colors.
 
 ### E. Global Page Styles & Layout Customization
 
@@ -92,10 +103,10 @@ Page settings control the canvas background, page typography, and block layout.
 
 2. **Page layout**
    - **Page padding** (`padding`) adds room between the page edge and its content. New pages start at 24 px on all sides. Full width with 0 px left and right padding lets full-width blocks reach the page edges.
-   - **Gap between blocks** (`gap`) sets the vertical space between neighboring blocks on the page. New pages start at 16 px.
-   - **Content area** (`widthMode`) limits how wide the centered block stack can grow. The presets are Up to 768 px (default), Up to 1,024 px, Up to 1,280 px, and Full width. The stack shrinks to fit smaller screens.
+   - **Block gap** (`gap`) sets the vertical space between neighboring blocks on the page. New pages start at 16 px.
+   - **Content width** (`widthMode`) limits how wide the centered block stack can grow. The presets are Up to 768 px (default), Up to 1,024 px, Up to 1,280 px, and Full width. The stack shrinks to fit smaller screens.
 
-3. **Block settings** include Padding inside the block and Margin around it under Spacing. Each has an All sides control for even spacing and an Each side control for top, right, bottom, and left. Page padding uses the same controls. All sides is the default for new spacing settings. Switching back to All sides applies the top value to all four sides. Older unequal spacing opens in Each side and keeps its values.
+3. **Text → Spacing** and **Image → Spacing** both include Padding inside the block and Margin around it. Each has an **All** control for even spacing and an **Each** control for top, right, bottom, and left. Page padding uses the same controls. **All** is the default for new spacing settings. Switching back to **All** applies the top value to all four sides. Older unequal spacing opens in **Each** and keeps its values.
 
 
 ---
@@ -183,11 +194,11 @@ The builder's interactive UI starts in `src/app/builder/_builder/builder-workspa
 ```
 src/app/builder/_builder/
 ├── builder-workspace.tsx          # Connects editor actions to the screen
-├── canvas/                       # Page frame, Text, typing, selection, and drag controls
+├── canvas/                       # Page frame, Text, Image, typing, selection and drag controls
 ├── panels/
 │   ├── left-sidebar.tsx           # Add blocks and Layers
 │   ├── component-tree.tsx         # Layer rows and actions
-│   ├── right-sidebar.tsx          # Page and Text settings panels
+│   ├── right-sidebar.tsx          # Page, Text and Image settings panels
 │   ├── right-sidebar/             # Inspector sections, dropdowns, and color pickers
 │   └── dashboard-navbar.tsx       # Mobile Tools drawer
 ├── toolbar/                      # Header, history, theme, and notifications
@@ -238,7 +249,7 @@ Text and Image blocks share a vertical stack. New blocks appear after the select
 
 Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. The block follows your grab point up and down. Neighbors make room when the center of a Text block or the grab point of an Image block passes theirs. **Drop here** appears on the held block when releasing will change its position. Releasing moves the block into the open space and creates one undo step. Press Escape or release outside the canvas to return it to its original position.
 
-Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s Spacing controls for an individual adjustment. Saved block and page spacing is preserved.
+Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s **Spacing** controls for an individual adjustment. Saved block and page spacing is preserved.
 
 ### Builder cursors
 
@@ -284,19 +295,21 @@ The builder restores Text and URL Image blocks in page order. Text from inside o
 
 ### E. Text Styling
 
-Text inherits the page font and text color by default. The **Typography** section offers font, size, color, alignment, and weight. The **Use page color** control returns to the page’s color. The **Border** section controls border style, thickness, and color.
+Text inherits the page font and text color by default. Use **Typography** for font, size, weight, line height, alignment and color. To restore the inherited font, choose the page option in the font menu. **Use page color** restores the inherited color. The **Border** section controls border style, thickness, and color.
 
 ### F. Image Content & Styling
 
-Choose **Add blocks → Media → Image**, then paste a public HTTPS image URL in **Image content**. **Image description** and **Caption** are optional. Open **Add link** just below **Image URL** and enter a **Destination** to save a link with the block. The **Image loading** defaults to Lazy. Choose Eager to load the image right away. If the image description is blank, enter a **Link description**. **Open in new tab** is optional. Existing links appear under **Image link**. URL fields validate on blur. Click the image on the canvas to select it.
+Choose **Add blocks → Media → Image**, then paste a public HTTPS image URL in **Content**. **Alt text** and **Caption** are optional. Expand **Image link** in the same card and enter a **Destination**. A valid destination reveals **Open in new tab** and, when alt text is blank, **Link label**. URL fields validate on blur. **Loading** defaults to Lazy. Choose Eager to load the image right away. Click the image on the canvas to select it.
 
-Use **Layout & sizing** (width, alignment, aspect ratio, image fit), **Spacing** (padding and margin), **Appearance** (border, corner radius, shadow, hover effect), and **Caption style** (alignment and color) to style the image. **Caption style** is directly below the caption field. The editor shows a placeholder before you set the URL and a message if the image fails to load.
+Use **Size & position** for width, alignment, aspect ratio and image fit. **Spacing** contains padding and margin. **Borders & effects** groups border style, thickness, color and corner radius above a divider, with shadow and hover effect below it. Rounding stays available with no border. The editor shows a placeholder before you set the URL and a message if the image fails to load.
 
-Under **Width**, choose a preset or select **Percentage** to enter a custom value from 1% to 100% of the available content width. Press Enter or leave the field to apply the value. An older image saved with automatic sizing keeps its natural width until you choose a new width option.
+Inside **Content**, open **Typography** beneath **Caption** to use the same font, size, weight, line height, alignment, and color controls as Text. You can set these options even with an empty caption. They apply only to that caption. Image alignment positions the image and caption together. New captions start at 14 px with a 1.4 line height and inherit the page font and color. The size, weight, and line-height menus offer their caption defaults. The font menu and **Use page color** restore inherited font and color. Older drafts keep their caption appearance when opened.
+
+Choosing a fixed **Aspect ratio** reveals **Image fit** beneath it. Under **Width**, choose a preset or select **Percentage** to enter a custom value from 1% to 100% of the available content width. Press Enter or leave the field to apply the value. An older image saved with automatic sizing shows **Natural** in the width control until you choose a new width option.
 
 ## Starter Template and Draft Recovery
 
-New drafts start with one Text block. **Page settings → Page actions → Start blank** clears the page in one undoable action, and the empty canvas offers **Text** and **Image** under **Add block**.
+New drafts start with one Text block. **Page settings → Title & reset → Start blank** removes all blocks and resets the title and page styles in one undoable action, and the empty canvas offers **Text** and **Image** under **Add block**.
 
 ### History After Refresh
 

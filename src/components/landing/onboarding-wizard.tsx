@@ -9,7 +9,7 @@ interface OnboardingWizardProps {
 
 const STEPS = [
   {
-    title: "Make room for your work",
+    title: "Build a portfolio with blocks",
     description: "Build your portfolio by adding and arranging blocks. No code needed.",
     icon: (
       <div className="w-16 h-16 rounded-2xl bg-accent-primary flex items-center justify-center shadow-sm ">
@@ -18,8 +18,8 @@ const STEPS = [
     ),
   },
   {
-    title: "Add your content",
-    description: "Choose Text under Add blocks to put a text block on your page.",
+    title: "Add text or an image",
+    description: "Open Add blocks and choose Text or Image. Images need a public HTTPS URL.",
     icon: (
       <svg className="w-14 h-14 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1h-4a1 1 0 01-1-1V5z" />
@@ -27,8 +27,8 @@ const STEPS = [
     ),
   },
   {
-    title: "Make it yours",
-    description: "Select anything on your page to change its content, colors, and spacing.",
+    title: "Edit a block",
+    description: "Select a block to adjust its settings. Double-click text to edit it on the page.",
     icon: (
       <svg className="w-14 h-14 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />

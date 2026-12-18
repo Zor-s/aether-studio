@@ -6,7 +6,7 @@ import { BUILDER_BLOCKS, type BuilderBlockType } from "../state/element-factory"
 import { CanvasElement } from "@/types/builder";
 import sidebarStyles from "@/components/sidebar.module.css";
 
-const categories = { all: "All", layout: "Layout", basic: "Content", media: "Media" } as const;
+const categories = { all: "All", basic: "Content", media: "Media" } as const;
 
 interface LeftSidebarProps {
   onAddBlock: (type: BuilderBlockType) => void;
@@ -55,7 +55,7 @@ export default function LeftSidebar({
                 className="h-9 lg:h-9.5 w-full rounded-lg border border-panel-border bg-panel pr-3 pl-9 text-sm text-foreground placeholder-text-muted focus:border-accent-primary" />
               <svg aria-hidden="true" className="pointer-events-none absolute top-2.5 left-3 size-4 lg:size-4.5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="m21 21-6-6" /><circle cx="10" cy="10" r="7" /></svg>
             </div>
-            <div className="grid grid-cols-4 gap-1" role="group" aria-label="Block categories">
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Block categories">
               {(Object.keys(categories) as (keyof typeof categories)[]).map(category => (
                 <button type="button" key={category} aria-pressed={activeCategory === category}
                   onClick={() => setActiveCategory(category)} className={sidebarStyles.switchButton}>
@@ -72,8 +72,8 @@ export default function LeftSidebar({
             onRenameElement={onRenameElement} onDuplicateElement={onDuplicateElement} onMoveElement={onMoveElement} onDeleteElement={onDeleteElement} />
         ) : visibleBlocks.length ? (
           <div className="grid grid-cols-2 gap-2.5">
-            {visibleBlocks.map(({ type, label, description }) => (
-              <button key={type} type="button" onClick={() => onAddBlock(type)} aria-label={`Add ${label}`} title={description}
+            {visibleBlocks.map(({ type, label }) => (
+              <button key={type} type="button" onClick={() => onAddBlock(type)} aria-label={`Add ${label}`}
                 className="group min-w-0 cursor-pointer rounded-xl border border-panel-border bg-background/60 p-2.5 text-left transition-colors hover:border-accent-primary/60 hover:bg-accent-soft">
                 <svg aria-hidden="true" viewBox="0 0 96 54" fill="none" className="w-full text-text-muted group-hover:text-accent-primary">
                   <rect x="1" y="1" width="94" height="52" rx="7" stroke="currentColor" opacity=".22" />

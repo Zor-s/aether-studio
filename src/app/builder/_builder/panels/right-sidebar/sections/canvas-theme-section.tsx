@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsField } from "../settings-panel";
 import type { PageSettings } from "@/types/builder";
 import ColorPicker from "../color-picker";
 import FontPicker from "../font-picker";
@@ -12,9 +13,8 @@ interface CanvasThemeSectionProps {
 
 export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings, themePalette }: CanvasThemeSectionProps) {
   return (
-    <div className="flex flex-col gap-md">
-      <div className="flex flex-col gap-xs">
-        <span className="text-xs font-semibold text-foreground">Font</span>
+    <>
+      <SettingsField label="Font family">
         <FontPicker
           label="Page font"
           value={pageSettings.fontFamily || ""}
@@ -22,23 +22,23 @@ export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings,
           defaultValue="Inter"
           onChange={(fontFamily) => onUpdatePageSettings({ fontFamily })}
         />
-      </div>
-      <div className="flex flex-col gap-2">
+      </SettingsField>
+      <SettingsField label="Text color">
         <ColorPicker
           label="Default text color"
-          showLabel
           value={pageSettings.textColor || "#01303f"}
           onChange={(textColor) => onUpdatePageSettings({ textColor })}
           themePalette={themePalette}
         />
+      </SettingsField>
+      <SettingsField label="Background">
         <ColorPicker
           label="Page background"
-          showLabel
           value={pageSettings.backgroundColor || "#ffffff"}
           onChange={(backgroundColor) => onUpdatePageSettings({ backgroundColor })}
           themePalette={themePalette}
         />
-      </div>
-    </div>
+      </SettingsField>
+    </>
   );
 }

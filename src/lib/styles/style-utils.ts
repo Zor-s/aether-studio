@@ -1,8 +1,8 @@
 import React from "react";
 import { formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
 import { getLayoutTextColor } from "@/lib/color-utils";
-import { DEFAULT_TEXT_BORDER_COLOR, getTextDefaults, readTextLineHeight, TEXT_LINE_HEIGHTS } from "@/lib/text-presentation";
-import { CanvasElement, PageSettings } from "@/types/builder";
+import { DEFAULT_TEXT_BORDER_COLOR, getTextDefaults, getTypographyValues, readTextLineHeight, TEXT_LINE_HEIGHTS, type TypographyDefaults } from "@/lib/text-presentation";
+import type { CanvasElement, PageSettings, TypographyStyles } from "@/types/builder";
 import {
   MIN_HEIGHT_MAP,
   FONT_SIZE_MAP,
@@ -37,6 +37,23 @@ export const mapColor = (
 
   return colorVal;
 };
+
+export function getTypographyStyleProps(
+  styles: TypographyStyles,
+  defaults: TypographyDefaults,
+  palette?: PageSettings["themePalette"],
+): React.CSSProperties {
+  const { fontSize, fontWeight, lineHeight } = getTypographyValues(styles, defaults);
+  const lineHeightToken = readTextLineHeight(lineHeight);
+  return {
+    fontSize: Object.hasOwn(FONT_SIZE_MAP, fontSize) ? FONT_SIZE_MAP[fontSize] : fontSize,
+    fontWeight: Object.hasOwn(FONT_WEIGHT_MAP, fontWeight) ? FONT_WEIGHT_MAP[fontWeight] : fontWeight,
+    lineHeight: lineHeightToken ? TEXT_LINE_HEIGHTS[lineHeightToken].value : lineHeight,
+    textAlign: styles.align,
+    fontFamily: usesInheritedTextStyle(styles.fontFamily) ? undefined : formatFontFamily(styles.fontFamily),
+    color: styles.color && !usesInheritedTextStyle(styles.color) ? mapColor(styles.color, palette) : undefined,
+  };
+}
 
 /** CSS class name suffix for each space-* token */
 const SPACE_CLASS_SUFFIX: Record<string, string> = {
@@ -137,7 +154,7 @@ export const getStyleProps = (
       props.color = getLayoutTextColor(props.backgroundColor, palette);
     }
   } else {
-    if (s.color) props.color = mapColor(s.color, palette);
+    if (!isText && s.color) props.color = mapColor(s.color, palette);
     if (s.backgroundColor) props.backgroundColor = mapColor(s.backgroundColor, palette);
   }
 
@@ -147,15 +164,12 @@ export const getStyleProps = (
     props.borderColor = s.borderColor ? mapColor(s.borderColor, palette) : isText ? DEFAULT_TEXT_BORDER_COLOR : "var(--panel-border)";
   }
 
-  if (s.fontFamily !== undefined) props.fontFamily = formatFontFamily(s.fontFamily);
-  if (s.fontSize) props.fontSize = FONT_SIZE_MAP[s.fontSize] || s.fontSize;
-  if (s.fontWeight) props.fontWeight = FONT_WEIGHT_MAP[s.fontWeight] || s.fontWeight;
   if (isText) {
-    const defaults = getTextDefaults(el.textRole);
-    props.fontSize ??= FONT_SIZE_MAP[defaults.fontSize];
-    props.fontWeight ??= FONT_WEIGHT_MAP[defaults.fontWeight];
-    props.lineHeight = TEXT_LINE_HEIGHTS[readTextLineHeight(s.lineHeight) ?? defaults.lineHeight].value;
-    if (s.align) props.textAlign = s.align;
+    Object.assign(props, getTypographyStyleProps(s, getTextDefaults(el.textRole), palette));
+  } else {
+    if (s.fontFamily !== undefined) props.fontFamily = formatFontFamily(s.fontFamily);
+    if (s.fontSize) props.fontSize = FONT_SIZE_MAP[s.fontSize] || s.fontSize;
+    if (s.fontWeight) props.fontWeight = FONT_WEIGHT_MAP[s.fontWeight] || s.fontWeight;
   }
   if (s.letterSpacing) props.letterSpacing = LETTER_SPACING_MAP[s.letterSpacing] || s.letterSpacing;
 

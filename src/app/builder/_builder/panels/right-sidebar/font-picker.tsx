@@ -11,6 +11,7 @@ interface FontPickerProps {
   onChange: (fontFamily: string) => void;
   /** Label shown in the trigger button when no font is selected. */
   defaultLabel?: string;
+  defaultDisplay?: string;
   /** Value passed to onChange when the user picks the default option. */
   defaultValue?: string;
 }
@@ -31,6 +32,7 @@ export default function FontPicker({
   value,
   onChange,
   defaultLabel = "Default System Font",
+  defaultDisplay = defaultLabel,
   defaultValue = "",
 }: FontPickerProps) {
   const [fontSearch, setFontSearch] = useState("");
@@ -56,13 +58,13 @@ export default function FontPicker({
         aria-expanded={isOpen}
         type="button"
         onClick={(event) => setAnchor(isOpen ? null : event.currentTarget)}
-        className="w-full flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 cursor-pointer transition-all duration-200"
+        className="w-full min-h-10 flex items-center justify-between text-xs bg-background border border-panel-border rounded-lg px-sm py-[8px] text-foreground focus:outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/30 cursor-pointer transition-all duration-200"
       >
         <span
           style={{ fontFamily: value || "inherit" }}
-          className="truncate font-semibold text-foreground"
+          className="min-w-0 break-words text-left font-normal text-foreground"
         >
-          {value || defaultLabel}
+          {value || defaultDisplay}
         </span>
         <svg
           className={`w-3.5 h-3.5 text-text-muted transition-transform duration-200 shrink-0 ml-xs ${isOpen ? "rotate-180" : ""}`}
@@ -75,7 +77,7 @@ export default function FontPicker({
       </button>
 
       {anchor && (
-        <AnchoredPopup anchor={anchor} maxHeight={224} onClose={() => setAnchor(null)}>
+        <AnchoredPopup anchor={anchor} width={248} maxHeight={224} onClose={() => setAnchor(null)}>
           {/* Search */}
           <div className="sticky top-0 p-xs bg-panel border-b border-panel-border">
             <input

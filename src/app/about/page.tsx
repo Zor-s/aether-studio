@@ -1,3 +1,4 @@
+import { INSPECTOR_TITLES } from "../builder/_builder/state/builder-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import DirectionArrow from "@/components/icons/direction-arrow";
@@ -11,22 +12,32 @@ export const metadata: Metadata = {
 
 const steps = [
   {
-    title: "Start with a page",
+    title: "Choose a sample or blank page",
     icon: "M5 4h14v16H5zM5 9h14M8 6.5h.01",
     instructions: (
       <>
         Your first visit opens a sample portfolio. For an empty page, go to <strong>Page settings</strong>,
-        find <strong>Page actions</strong>, and choose <strong>Start blank</strong>.
+        find <strong>{INSPECTOR_TITLES.titleAndReset}</strong>, and choose <strong>Start blank</strong>.
       </>
     ),
   },
   {
-    title: "Make it yours",
+    title: "Edit and arrange text",
     icon: "m4 16-.8 4.8L8 20l11-11-4-4L4 16Zm9-9 4 4m0-8 4 4-2 2",
     instructions: (
       <>
         Double-click the sample text to edit it on the page. Choose <strong>Text</strong> under <strong>Add blocks</strong> to write more.
         Drag text blocks on the page to rearrange them.
+      </>
+    ),
+  },
+  {
+    title: "Style a block",
+    icon: "M4 6h7m4 0h5M4 18h3m4 0h9M13 4v4M9 16v4M4 12h12m4 0h.1M18 10v4",
+    instructions: (
+      <>
+        Select a Text block and open <strong>{INSPECTOR_TITLES.typography}</strong> to choose a font.
+        Use <strong>{INSPECTOR_TITLES.spacing}</strong> to adjust the space inside and around the block.
       </>
     ),
   },
@@ -109,7 +120,7 @@ export default function AboutPage() {
         </section>
 
         <section aria-labelledby="draft-heading" className="mt-6 rounded-xl border border-panel-border bg-panel p-4 sm:p-5">
-          <h2 id="draft-heading" className="font-semibold">Where your work goes</h2>
+          <h2 id="draft-heading" className="font-semibold">How drafts save in your browser</h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-text-muted">
             Aether Studio saves your draft as you work. Reopen the builder in the same browser to continue editing.
           </p>

@@ -17,3 +17,18 @@ export const BLOCK_LABELS: Record<string, string> = {
 export function getBlockLabel(type: string): string {
   return Object.hasOwn(BLOCK_LABELS, type) ? BLOCK_LABELS[type] : "Block";
 }
+
+// Shared with Builder Help and the walkthrough so instructions match the inspector.
+export const INSPECTOR_TITLES = {
+  pageLayout: "Layout",
+  pageTheme: "Fonts & colors",
+  pageTitle: "Page title",
+  titleAndReset: "Title & reset",
+  typography: "Typography",
+  spacing: "Spacing",
+  border: "Border",
+  bordersAndEffects: "Borders & effects",
+  imageLayout: "Size & position",
+  imageLink: "Image link",
+  imageContent: "Content",
+} as const;

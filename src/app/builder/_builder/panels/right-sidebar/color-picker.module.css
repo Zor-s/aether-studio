@@ -1,3 +1,10 @@
+.trigger { container-type: inline-size; }
+
+/* Reserve room for the full eight-digit hex value in narrow columns. */
+@container (width < 6.875rem) {
+  .trigger > svg { display: none; }
+}
+
 .checkerboard {
   background-image: conic-gradient(#d4d4d8 25%, #fff 0 50%, #d4d4d8 0 75%, #fff 0);
   background-size: 8px 8px;

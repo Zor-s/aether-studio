@@ -1,7 +1,7 @@
 import { useState } from "react";
 import BlockIcon from "@/components/icons/block-icon";
 import { BORDER_RADIUS_MAP } from "@/lib/styles/style-maps";
-import { mapColor } from "@/lib/styles/style-utils";
+import { getTypographyStyleProps, mapColor } from "@/lib/styles/style-utils";
 import {
   IMAGE_ASPECT_RATIO_MAP,
   IMAGE_HOVER_CLASS_MAP,
@@ -9,7 +9,7 @@ import {
   getImageWidth,
   readImageFields,
 } from "@/lib/image-block";
-import { DEFAULT_TEXT_BORDER_COLOR } from "@/lib/text-presentation";
+import { CAPTION_TYPOGRAPHY_DEFAULTS, DEFAULT_TEXT_BORDER_COLOR } from "@/lib/text-presentation";
 import type { CanvasElement, PageSettings } from "@/types/builder";
 
 interface CanvasImageProps {
@@ -41,11 +41,6 @@ export default function CanvasImage({ element, themePalette }: CanvasImageProps)
       : {}),
   };
 
-  const captionStyle: React.CSSProperties = {
-    ...(s.captionAlign ? { textAlign: s.captionAlign } : {}),
-    ...(s.captionColor ? { color: mapColor(s.captionColor, themePalette) } : {}),
-  };
-
   return (
     <figure className="aether-image-block select-none" style={{ alignItems: align }}>
       <div className="aether-image-wrap" style={{ width }}>
@@ -63,7 +58,9 @@ export default function CanvasImage({ element, themePalette }: CanvasImageProps)
           />
         </div>
         {caption && (
-          <figcaption className="aether-image-caption" style={captionStyle}>
+          <figcaption className="aether-image-caption" style={getTypographyStyleProps(
+            element.captionTypography ?? {}, CAPTION_TYPOGRAPHY_DEFAULTS, themePalette,
+          )}>
             {caption}
           </figcaption>
         )}
@@ -102,7 +99,7 @@ function ImageMedia({
   return (
     <div role="status" className="flex min-h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-panel-border bg-panel px-3 py-4 text-sm text-foreground">
       <BlockIcon type="image" className="size-5 shrink-0" />
-      {failed ? "Image couldn’t load. Check the URL." : "Add an image URL in Block settings."}
+      {failed ? "Image couldn’t load. Check the URL." : "Add an image URL"}
     </div>
   );
 }

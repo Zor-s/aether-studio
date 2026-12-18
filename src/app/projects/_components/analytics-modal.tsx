@@ -40,35 +40,35 @@ export function AnalyticsModal({ project, onClose }: AnalyticsModalProps) {
 
         {/* Header */}
         <div className="flex flex-col gap-xs border-b border-panel-border pb-sm">
-          <div className="flex justify-between items-center">
-            <h3 className="text-md font-semibold text-foreground">Stats: {project.title}</h3>
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <h3 className="text-md font-semibold text-foreground">Stats for {project.title}</h3>
             <span className="text-xs font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/10 px-sm py-[2px] rounded-full tracking-normal">
               Sample data
             </span>
           </div>
-          <p className="text-xs text-text-muted">A preview of visits and messages.</p>
+          <p className="text-xs text-text-muted">Example page views and form submissions.</p>
         </div>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 gap-sm">
           <div className="bg-background border border-panel-border/60 rounded-xl p-sm flex flex-col gap-[3px]">
-            <span className="text-xs tracking-normal text-text-muted font-semibold">Views</span>
+            <span className="text-xs tracking-normal text-text-muted font-semibold">Page views</span>
             <span className="text-lg font-semibold text-foreground">{project.pageViews || "0"}</span>
           </div>
           <div className="bg-background border border-panel-border/60 rounded-xl p-sm flex flex-col gap-[3px]">
-            <span className="text-xs tracking-normal text-text-muted font-semibold">Messages</span>
+            <span className="text-xs tracking-normal text-text-muted font-semibold">Form submissions</span>
             <span className="text-lg font-semibold text-foreground">{project.formSubmissions || "0"}</span>
           </div>
         </div>
 
         {/* Dynamic CSS Bar Charts */}
         <div className="flex flex-col gap-md mt-xs">
-          <span className="text-xs font-semibold text-foreground">Last 7 days</span>
+          <span className="text-xs font-semibold text-foreground">Example week</span>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md bg-background border border-panel-border/80 rounded-xl p-sm">
             {/* Views Chart */}
             <div className="flex flex-col gap-xs">
-              <span className="text-xs font-semibold text-text-muted">Daily Views</span>
+              <span className="text-xs font-semibold text-text-muted">Daily page views</span>
               <div className="h-28 flex items-end justify-between gap-xs border-b border-panel-border/50 pb-xs px-xs pt-md">
                 {DAILY_VIEWS.map((d) => (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-[6px] h-full justify-end group/bar">
@@ -87,7 +87,7 @@ export function AnalyticsModal({ project, onClose }: AnalyticsModalProps) {
 
             {/* Forms Chart */}
             <div className="flex flex-col gap-xs">
-              <span className="text-xs font-semibold text-text-muted">Messages</span>
+              <span className="text-xs font-semibold text-text-muted">Daily form submissions</span>
               <div className="h-28 flex items-end justify-between gap-xs border-b border-panel-border/50 pb-xs px-xs pt-md">
                 {DAILY_FORMS.map((d) => (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-[6px] h-full justify-end group/bar">

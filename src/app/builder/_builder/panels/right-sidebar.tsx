@@ -41,27 +41,25 @@ export default function RightSidebar({
   return (
     <aside
       aria-label={selectedElement ? "Block settings" : "Page settings"}
-      className="builder-ui z-(--layer-chrome) flex h-full min-h-0 w-sidebar-w max-w-full shrink-0 flex-col overflow-hidden border-l border-panel-border bg-panel"
+      className="builder-ui z-(--layer-chrome) flex h-full min-h-0 w-sidebar-w max-w-full shrink-0 flex-col overflow-hidden border-l border-panel-border bg-background"
     >
-      {selectedElement && !imageSelected && <link rel="stylesheet" href={ALL_FONTS_STYLESHEET} />}
+      {selectedElement && <link rel="stylesheet" href={ALL_FONTS_STYLESHEET} />}
       <div className={`${sidebarStyles.header} ${sidebarStyles.inspectorHeader}`}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-primary">
+          {selectedElement ? <BlockIcon type={selectedElement.type} className="size-5" /> : <PageFrameIcon />}
+        </span>
+        <h2 className={`${sidebarStyles.title} line-clamp-2 flex-1`} title={selectedElement?.name}>
+          {selectedElement?.name || blockType || "Page settings"}
+        </h2>
+        {selectedElement && !imageSelected && <ContentInspectorTab onEditText={() => onEditText(selectedElement)} />}
         {selectedElement && onDeselect && (
           <button type="button" onClick={onDeselect}
-            className="-ml-1 flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium text-text-muted hover:bg-accent-soft hover:text-accent-primary"
+            className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1 text-xs font-medium text-text-muted hover:bg-accent-soft hover:text-accent-primary"
           >
             <DirectionArrow direction="left" />
             Page settings
           </button>
         )}
-        <div className="flex min-w-0 items-center gap-2">
-          {selectedElement ? (
-            <BlockIcon type={selectedElement.type} className="builder-ui-icon size-4 shrink-0 text-accent-primary" />
-          ) : <PageFrameIcon />}
-          <h2 className={`${sidebarStyles.title} line-clamp-2`}>
-            {selectedElement?.name || blockType || "Page settings"}
-          </h2>
-        </div>
-        {selectedElement && !imageSelected && <ContentInspectorTab onEditText={() => onEditText(selectedElement)} />}
       </div>
       {selectedElement ? (
         imageSelected ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsField } from "../settings-panel";
 import type { PageSettings } from "@/types/builder";
 
 interface PageDetailsSectionProps {
@@ -7,20 +8,17 @@ interface PageDetailsSectionProps {
   onUpdatePageSettings: (updates: Partial<PageSettings>) => void;
 }
 
-const fieldClass = "rounded-lg border border-panel-border bg-background p-sm text-xs text-foreground focus:outline-none focus:border-accent-primary";
+const fieldClass = "min-h-10 min-w-0 rounded-lg border border-panel-border bg-background p-sm text-xs text-foreground focus:outline-none focus:border-accent-primary";
 
 export default function PageDetailsSection({ pageSettings, onUpdatePageSettings }: PageDetailsSectionProps) {
 
   return (
-    <div className="flex flex-col gap-md">
-      <label className="flex flex-col gap-xs text-xs font-semibold text-foreground">
-        Page title
-        <input
-          value={pageSettings.seoTitle ?? ""}
-          onChange={(event) => onUpdatePageSettings({ seoTitle: event.target.value })}
-          className={fieldClass}
-        />
-      </label>
-    </div>
+    <SettingsField native label="Page title">
+      <input
+        value={pageSettings.seoTitle ?? ""}
+        onChange={(event) => onUpdatePageSettings({ seoTitle: event.target.value })}
+        className={fieldClass}
+      />
+    </SettingsField>
   );
 }

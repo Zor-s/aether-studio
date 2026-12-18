@@ -97,8 +97,6 @@ export const IMAGE_BLOCK_CSS = `
   .aether-image-block > figcaption,
   .aether-image-caption {
     margin-top: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.4;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
     width: 100%;

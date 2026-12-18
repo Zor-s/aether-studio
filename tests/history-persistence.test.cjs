@@ -92,3 +92,28 @@ test('Image and Text share a persisted history, including blank and decorative i
   const previous = reduce(recovered, { type: 'undo' });
   assert.deepEqual(previous.entries[previous.index].elements, [element(0), image]);
 });
+
+test('caption typography migrates in older undo states and groups color changes on the caption field', () => {
+  const image = {
+    id: 'photo', type: 'image', imageMode: 'url', category: 'media', content: '', caption: 'A caption',
+    styles: { align: 'right', captionAlign: 'center', captionColor: '#123456' },
+  };
+  const text = { ...element(0), styles: { color: '#abcdef' } };
+  const legacy = createEditorHistory({ elements: [image, text], settings });
+  const oldRecord = makeHistoryRecord(legacy, 42, 'tab');
+  let history = parseHistoryRecord(JSON.stringify(oldRecord), settings).history;
+  for (const [time, color] of [[100, '#111111'], [200, '#222222']]) {
+    history = reduce(history, {
+      type: 'update', id: image.id, time, updates: { captionTypography: { align: 'center', color } },
+    });
+  }
+  assert.equal(history.entries.length, 2);
+  const record = makeHistoryRecord(history, 43, 'tab');
+  const recovered = parseHistoryRecord(JSON.stringify(record), settings).history;
+  assert.deepEqual(recovered.entries[recovered.index].elements[0].captionTypography, { align: 'center', color: '#222222' });
+  const undone = reduce(recovered, { type: 'undo' });
+  const [restoredImage, restoredText] = undone.entries[undone.index].elements;
+  assert.deepEqual(restoredImage.captionTypography, { align: 'center', color: '#123456' });
+  assert.deepEqual(restoredImage.styles, { align: 'right' });
+  assert.deepEqual(restoredText, text);
+});

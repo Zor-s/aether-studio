@@ -1,6 +1,6 @@
 import type { CanvasElement, PageSettings } from "@/types/builder";
 import { readTextMarks } from "@/lib/text-marks";
-import { readTextRole } from "@/lib/text-presentation";
+import { readTextRole, readTypographyStyles } from "@/lib/text-presentation";
 import { isUrlImage, readImageFields } from "@/lib/image-block";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 
@@ -34,6 +34,17 @@ function readBaseStyles(styles: CanvasElement["styles"]): CanvasElement["styles"
   return base;
 }
 
+function readTextBlockStyles(styles: CanvasElement["styles"]): CanvasElement["styles"] {
+  const base = readBaseStyles(styles);
+  const { fontFamily, fontSize, fontWeight, lineHeight, align, color } = base;
+  const input = { fontFamily, fontSize, fontWeight, lineHeight, align, color };
+  const typography = readTypographyStyles(input);
+  for (const key of Object.keys(input) as (keyof typeof input)[]) {
+    if (typography[key] === undefined) delete base[key];
+  }
+  return Object.assign(base, typography);
+}
+
 // Flatten in visual order, including supported blocks from orphaned or cyclic layouts.
 function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): CanvasElement[] {
   const children = new Map<string | undefined, CanvasElement[]>();
@@ -54,7 +65,7 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
       visited.add(element.id);
       if (element.type === TEXT_BLOCK_TYPE) {
         const { id, name, content } = element;
-        const styles = readBaseStyles(element.styles);
+        const styles = readTextBlockStyles(element.styles);
         const textRole = readTextRole(element.textRole);
         const textMarks = readTextMarks(content, element.textMarks);
         blocks.push({
@@ -64,12 +75,20 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
         });
       } else if (isUrlImage(element)) {
         const { id, name } = element;
-        const styles = readBaseStyles(element.styles);
+        const { captionAlign, captionColor, ...styles } = readBaseStyles(element.styles) as CanvasElement["styles"] & {
+          captionAlign?: unknown;
+          captionColor?: unknown;
+        };
+        const captionTypography = readTypographyStyles({
+          align: captionAlign, color: captionColor,
+          ...readTypographyStyles(element.captionTypography),
+        });
         const { src, alt, caption, link, linkTarget, linkLabel } = readImageFields(element);
         blocks.push({
           id, ...(typeof name === "string" ? { name } : {}), type: "image", imageMode: "url", category: "media", content: "", styles,
           ...(src ? { src } : {}), ...(typeof element.alt === "string" ? { alt } : {}),
           ...(typeof element.caption === "string" ? { caption: caption ?? "" } : {}),
+          ...(Object.keys(captionTypography).length ? { captionTypography } : {}),
           ...(link ? { link } : {}),
           ...(link && linkLabel ? { imageLinkLabel: linkLabel } : {}),
           ...(link && linkTarget === "_blank" ? { linkTarget } : {}),

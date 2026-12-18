@@ -42,7 +42,7 @@ function changedFields(before: object, patch: object, prefix = ""): string[] {
   return Object.entries(patch).flatMap(([key, value]) => {
     if (valuesEqual(original[key], value)) return [];
     const path = `${prefix}${key}`;
-    if (["styles", "themePalette"].includes(key) && value && typeof value === "object") {
+    if (["styles", "themePalette", "captionTypography"].includes(key)) {
       const old = original[key] && typeof original[key] === "object" ? original[key] as object : {};
       // A style object replaces its prior value, including removed overrides.
       const complete = { ...Object.fromEntries(Object.keys(old).map(k => [k, undefined])), ...value };
@@ -110,7 +110,8 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       const fields = changedFields(original, action.updates);
       if (!fields.length) return state;
       const elements = current.elements.map(el => el.id === action.id ? { ...el, ...action.updates, id: el.id } : el);
-      return commit(state, { ...current, elements }, state.selectedId, isUrlImage(original) ? undefined : groupingKey(action.id, fields), action.time);
+      const canGroup = !isUrlImage(original) || fields[0].startsWith("captionTypography.");
+      return commit(state, { ...current, elements }, state.selectedId, canGroup ? groupingKey(action.id, fields) : undefined, action.time);
     }
     case "edit-text": {
       const { id, original, content, originalMarks, textMarks } = action;

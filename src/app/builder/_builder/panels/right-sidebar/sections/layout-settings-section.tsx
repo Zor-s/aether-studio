@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsField } from "../settings-panel";
 import type { PageSettings } from "@/types/builder";
 import { getSpacingValues } from "@/lib/spacing";
 import CustomSelect from "../custom-select";
@@ -12,11 +13,10 @@ interface LayoutSettingsSectionProps {
 
 export default function LayoutSettingsSection({ pageSettings, onUpdatePageSettings }: LayoutSettingsSectionProps) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-foreground">Content area</p>
+    <>
+      <SettingsField label="Content width">
         <CustomSelect
-          label="Content area"
+          label="Content width"
           value={pageSettings.widthMode || "boxed-md"}
           onChange={(val) => onUpdatePageSettings({ widthMode: val as PageSettings["widthMode"] })}
           options={[
@@ -26,24 +26,22 @@ export default function LayoutSettingsSection({ pageSettings, onUpdatePageSettin
             { value: "full", label: "Full width" },
           ]}
         />
-      </div>
+      </SettingsField>
 
       <SpacingControl
         label="Page padding"
-        description="Space between the page edges and its content."
         {...getSpacingValues(pageSettings.padding, "page")}
         onChange={padding => onUpdatePageSettings({ padding })}
       />
 
-      <div className="space-y-1.5 border-t border-panel-border pt-4">
-        <p className="text-xs font-semibold text-foreground">Gap between blocks</p>
+      <SettingsField label="Block gap">
         <CustomSelect
-          label="Gap between blocks"
+          label="Block gap"
           value={pageSettings.gap || "space-lg"}
           onChange={gap => onUpdatePageSettings({ gap })}
           options={SPACING_OPTIONS.slice(0, -1)}
         />
-      </div>
-    </div>
+      </SettingsField>
+    </>
   );
 }

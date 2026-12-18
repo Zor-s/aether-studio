@@ -105,17 +105,17 @@ export default function ProjectsPage() {
       <main id="main-content" tabIndex={-1} className="scroll-mt-28 md:scroll-mt-20 flex-1 p-lg md:p-2xl max-w-[1280px] w-full mx-auto flex flex-col gap-lg overflow-y-auto custom-scrollbar">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-md shrink-0">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Your projects</h1>
-            <p className="text-sm text-text-muted mt-xs">Pick up where you left off.</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sample projects</h1>
+            <p className="text-sm text-text-muted mt-xs">All cards open the same draft in this browser. Sample cards and domain edits reset when you leave this page.</p>
           </div>
           <button
             onClick={handleCreateProject}
-            className="flex items-center justify-center gap-xs px-md h-10 rounded-lg text-xs font-semibold text-accent-foreground bg-accent-primary hover:bg-accent-primary/90  transition-all duration-200 self-start md:self-auto cursor-pointer"
+            className="flex shrink-0 items-center justify-center gap-xs px-md h-10 rounded-lg text-xs font-semibold text-accent-foreground bg-accent-primary hover:bg-accent-primary/90  transition-all duration-200 self-start md:self-auto cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            New project
+            Add sample card
           </button>
         </div>
 
@@ -142,8 +142,8 @@ export default function ProjectsPage() {
               </svg>
             </div>
             <div className="flex flex-col gap-[2px]">
-              <h4 className="text-sm font-semibold text-foreground">New project</h4>
-              <p className="text-xs text-text-muted max-w-[180px]">Start with a fresh page.</p>
+              <h4 className="text-sm font-semibold text-foreground">Add sample card</h4>
+              <p className="text-xs text-text-muted max-w-[180px]">Try a temporary project card.</p>
             </div>
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { INSPECTOR_TITLES } from "../builder/_builder/state/builder-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 const topics = {
   "first-edit": "Make your first edit",
   "arrange-blocks": "Arrange blocks",
-  "change-the-look": "Change the look",
+  "change-the-look": "Page and block settings",
   "common-questions": "Common questions",
 } as const;
 
@@ -78,7 +79,7 @@ export default function DocsPage() {
                 <li><Link href="/builder" className={inlineLink}>Open the builder</Link>. On your first visit you’ll see an example page you can edit. If you have a draft, the builder opens it.</li>
                 <li>Double-click the sample text to type directly on the page. Select words to open the formatting toolbar with <strong>Bold</strong>, <strong>Italic</strong>, and <strong>Link</strong>. Formatting appears as you edit. Click outside the editor or press Ctrl+Enter or Command+Enter to save. Press Escape to cancel the edit.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
-                <li>To show a photo, choose <strong>Media</strong> and add <strong>Image</strong>. Paste a public HTTPS image URL. You can also add an <strong>Image description</strong> and a caption. To make the image clickable, choose <strong>Add link</strong>.</li>
+                <li>To show a photo, choose <strong>Media</strong> and add <strong>Image</strong>. Paste a public HTTPS image URL. In <strong>{INSPECTOR_TITLES.imageContent}</strong>, you can add <strong>Alt text</strong> and a caption. To make the image clickable, open <strong>{INSPECTOR_TITLES.imageLink}</strong> and enter a destination.</li>
               </ol>
               <p className="mt-5 rounded-lg border border-panel-border bg-background px-4 py-3 text-sm">
                 On a tablet or phone with the sidebars hidden, open <strong>Tools</strong>. Choose <strong>Build</strong> to add blocks or <strong>Edit</strong> for settings.
@@ -90,29 +91,37 @@ export default function DocsPage() {
                 <li>With a mouse or pen, drag a block up or down. An outlined preview shows how the block fits at the new position. Release it there to move the block.</li>
                 <li>On a touchscreen, tap the block to select it, then pull its <strong>Drag block</strong> handle.</li>
               </ul>
-              <p className="mt-5">Open <strong>Layers</strong> to select text blocks, move them up or down, or delete them with the trash button.</p>
+              <p className="mt-5">Open <strong>Layers</strong> to select Text or Image blocks, move them up or down, or delete them with the trash button.</p>
             </GuideSection>
 
             <GuideSection id="change-the-look">
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Whole page</dt>
-                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>Layout</strong> to set <strong>Content area</strong>, <strong>Page padding</strong>, and <strong>Gap between blocks</strong>. Use <strong>Defaults</strong> for fonts and colors.</dd>
+                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>{INSPECTOR_TITLES.pageLayout}</strong> to set <strong>Content width</strong>, <strong>Page padding</strong>, and <strong>Block gap</strong>. Open <strong>{INSPECTOR_TITLES.pageTheme}</strong> for the page font, text color, and background.</dd>
                 </div>
                 <div className="rounded-lg border border-panel-border bg-background p-4">
-                  <dt className="font-semibold text-foreground">One block</dt>
-                  <dd className="mt-1.5">Select a Text block. Choose a paragraph or heading under <strong>Text type</strong> and set the overall weight with <strong>Block font weight</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height. Adjust <strong>Line height</strong> under <strong>Typography</strong> or open <strong>Spacing</strong> to set padding and margins.</dd>
+                  <dt className="font-semibold text-foreground">Text blocks</dt>
+                  <dd className="mt-1.5">Select a Text block and open <strong>{INSPECTOR_TITLES.typography}</strong>. Choose a paragraph or heading under <strong>Text type</strong> and set the overall weight with <strong>Weight</strong>. <strong>Use type defaults</strong> restores its starting size, weight, and line height. Adjust <strong>Line height</strong> in the same section or open <strong>{INSPECTOR_TITLES.spacing}</strong> to set padding and margins. Use <strong>{INSPECTOR_TITLES.border}</strong> to outline the block.</dd>
+                </div>
+                <div className="rounded-lg border border-panel-border bg-background p-4">
+                  <dt className="font-semibold text-foreground">Image blocks</dt>
+                  <dd className="mt-1.5">Open <strong>{INSPECTOR_TITLES.bordersAndEffects}</strong> to change the border, round the corners, or add a shadow or hover effect. Choose a border style to reveal thickness and color.</dd>
+                </div>
+                <div className="rounded-lg border border-panel-border bg-background p-4">
+                  <dt className="font-semibold text-foreground">Image captions</dt>
+                  <dd className="mt-1.5">Under <strong>{INSPECTOR_TITLES.imageContent}</strong>, find <strong>Caption</strong>. Its <strong>{INSPECTOR_TITLES.typography}</strong> settings apply only to the caption.</dd>
                 </div>
               </dl>
-              <p className="mt-4">For padding and margins, use <strong>All sides</strong> for even spacing or <strong>Each side</strong> to adjust the top, right, bottom, and left separately.</p>
+              <p className="mt-4">For padding and margins, use <strong>All</strong> for even spacing or <strong>Each</strong> to adjust the top, right, bottom, and left separately.</p>
             </GuideSection>
 
             <GuideSection id="common-questions">
               <Question title="Can I start with a blank page?">
-                In <strong>Page settings</strong>, look under <strong>Page actions</strong> for <strong>Start blank</strong>. It clears the current page. To bring it back, use <strong>Undo</strong> or pick the previous version in <strong>History</strong>.
+                In <strong>Page settings</strong>, look under <strong>{INSPECTOR_TITLES.titleAndReset}</strong> for <strong>Start blank</strong>. This removes all blocks and resets page settings. To bring it back, use <strong>Undo</strong> or pick the previous version in <strong>History</strong>.
               </Question>
               <Question title="Why is there space around my full-width page?">
-                Open <strong>Page settings</strong>, then <strong>Layout</strong>. Set <strong>Content area</strong> to <strong>Full width</strong> and set <strong>Padding</strong> to zero on all sides. If a single block still has extra room, check its <strong>Spacing</strong>.
+                Open <strong>Page settings</strong>, then <strong>{INSPECTOR_TITLES.pageLayout}</strong>. Set <strong>Content width</strong> to <strong>Full width</strong> and set <strong>Page padding</strong> to zero on all sides. If a single block still has extra room, check its <strong>{INSPECTOR_TITLES.spacing}</strong>.
               </Question>
               <Question title="Where is my draft saved?">
                 The builder saves your draft in this browser. Return using the same browser and device to pick up where you left off. Clearing your browser’s site data also clears your draft.
@@ -121,7 +130,7 @@ export default function DocsPage() {
                 The builder restores saved Text and URL Image blocks. Text from inside older layouts appears directly on the page.
               </Question>
               <Question title="Why do the Projects cards open the same draft?">
-                The <strong>Projects</strong> screen shows example projects. All <strong>Edit site</strong> links open the same draft saved in your browser.
+                The <strong>Projects</strong> screen shows example projects. All <strong>Open builder</strong> links open the same draft saved in your browser.
               </Question>
               <Question title="Can I undo changes after refreshing?">
                 Yes. Open <strong>History</strong> and choose an earlier version. The builder keeps up to 10 versions, including the current one, when you reload. While the editor stays open, it keeps every version from that editing session.

@@ -73,9 +73,9 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v14H4zM4 10h16M10 10v9" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Design</h3>
+            <h3 className="text-sm font-semibold text-foreground">Add and arrange blocks</h3>
             <p className="text-sm text-text-muted leading-relaxed">
-              Add text and arrange it on your page.
+              Place text and images on your page, then drag them into order.
             </p>
           </div>
 
@@ -86,9 +86,9 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Style</h3>
+            <h3 className="text-sm font-semibold text-foreground">Fonts, colors, and spacing</h3>
             <p className="text-sm text-text-muted leading-relaxed">
-              Adjust fonts, colors, and spacing as you work.
+              Set page defaults and customize individual blocks.
             </p>
           </div>
 
@@ -99,9 +99,9 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 4h13l3 3v13H4zM8 4v5h8V4M8 20v-6h8v6" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Save your draft</h3>
+            <h3 className="text-sm font-semibold text-foreground">Automatic draft saving</h3>
             <p className="text-sm text-text-muted leading-relaxed">
-              Pick up where you left off in the same browser.
+              Reopen the builder in this browser to continue editing.
             </p>
           </div>
 

@@ -1,20 +1,21 @@
 "use client";
 
 import { getInheritedTypography } from "@/lib/styles/style-utils";
-import { updateElementStyle, type ElementStyleKey } from "@/lib/style-scope";
+import { createStyleControls, type UpdateBlock } from "./style-controls";
 import type { CanvasElement, PageSettings } from "@/types/builder";
 import {
-  changeTextRole, clearTextTypeOverrides, DEFAULT_TEXT_BORDER_COLOR, hasTextTypeOverrides,
+  changeTextRole, clearTextTypeOverrides, getTextDefaults,
+  hasTextTypeOverrides, TEXT_ROLE_OPTIONS, updateTypographyStyle,
 } from "@/lib/text-presentation";
+import CustomSelect from "./custom-select";
 import SpacingSection from "./sections/spacing-section";
 import TypographySection from "./sections/typography-section";
-import AppearanceSection from "./sections/appearance-section";
-import SettingsPanel, { SettingsSection } from "./settings-panel";
-
+import BorderSection from "./sections/border-section";
+import SettingsPanel, { SettingsField } from "./settings-panel";
 
 interface StyleInspectorTabProps {
   selectedElement: CanvasElement;
-  onUpdateElement: (id: string, updates: Partial<CanvasElement>) => void;
+  onUpdateElement: UpdateBlock;
   pageSettings: PageSettings;
 }
 
@@ -26,46 +27,39 @@ export default function StyleInspectorTab({
   const { id, styles } = selectedElement;
   const { themePalette } = pageSettings;
   const inherited = getInheritedTypography(selectedElement, [], pageSettings);
-  const getStyleValue = (key: ElementStyleKey) => String(styles[key] ?? "");
-
-  const handleStyleChange = (key: ElementStyleKey, value: string) => {
-    let nextStyles = updateElementStyle(styles, key, value);
-    const enablesBorder = key === "borderStyle" && value !== "none";
-    if ((enablesBorder || key === "borderColor") && styles.borderWidth === undefined) {
-      nextStyles = updateElementStyle(nextStyles, "borderWidth", "1");
-    }
-    if (enablesBorder && !styles.borderColor) {
-      nextStyles = updateElementStyle(nextStyles, "borderColor", DEFAULT_TEXT_BORDER_COLOR);
-    }
-    onUpdateElement(id, { styles: nextStyles });
-  };
-
-  const renderLabel = (_key: ElementStyleKey, label: string) => (
-    <div className="mb-1 text-xs font-semibold text-foreground">{label}</div>
-  );
+  const controls = createStyleControls(selectedElement, onUpdateElement);
 
   return (
     <SettingsPanel>
-      <SettingsSection title="Typography">
-        <TypographySection
-          {...{ inherited, themePalette, getStyleValue, handleStyleChange, renderLabel }}
-          textRole={selectedElement.textRole}
-          onTextRoleChange={value => {
-            const updates = changeTextRole(selectedElement, value);
-            if (updates) onUpdateElement(id, updates);
-          }}
-          onUseTypeDefaults={hasTextTypeOverrides(styles) ? () => onUpdateElement(id, {
-            textRole: selectedElement.textRole ?? "p",
-            styles: clearTextTypeOverrides(styles),
-          }) : undefined}
-        />
-      </SettingsSection>
-      <SettingsSection title="Spacing" collapsible>
-        <SpacingSection {...{ getStyleValue, handleStyleChange, renderLabel }} />
-      </SettingsSection>
-      <SettingsSection title="Border" collapsible>
-        <AppearanceSection {...{ themePalette, getStyleValue, handleStyleChange, renderLabel }} />
-      </SettingsSection>
+      <TypographySection
+        {...{ styles, inherited, themePalette }}
+        defaults={getTextDefaults(selectedElement.textRole)}
+        fontWeightLabel="Block font weight"
+        onStyleChange={(key, value) => onUpdateElement(id, { styles: updateTypographyStyle(styles, key, value) })}
+      >
+        <SettingsField label="Text type" action={hasTextTypeOverrides(styles) && (
+          <button
+            type="button"
+            className="rounded-sm text-xs text-accent-primary hover:underline"
+            title="Restore the size, weight, and line height for this text type"
+            onClick={() => onUpdateElement(id, {
+              textRole: selectedElement.textRole ?? "p",
+              styles: clearTextTypeOverrides(styles),
+            })}
+          >
+            Use type defaults
+          </button>
+        )}>
+          <CustomSelect label="Text type" value={selectedElement.textRole ?? "p"} options={TEXT_ROLE_OPTIONS}
+            onChange={value => {
+              const updates = changeTextRole(selectedElement, value);
+              if (updates) onUpdateElement(id, updates);
+            }}
+          />
+        </SettingsField>
+      </TypographySection>
+      <SpacingSection {...controls} />
+      <BorderSection themePalette={themePalette} {...controls} />
     </SettingsPanel>
   );
 }

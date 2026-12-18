@@ -7,6 +7,8 @@ const cache = new Map();
 const root = path.resolve(__dirname, '../..');
 function load(file) {
   file = path.resolve(root, file);
+  // Server-rendered inspector tests exercise structure without bundling styles.
+  if (file.endsWith(".module.css") && fs.existsSync(file)) return {};
   if (!path.extname(file)) file += fs.existsSync(file + '.ts') ? '.ts' : '.tsx';
   if (cache.has(file)) return cache.get(file);
   const exports = {};

@@ -55,9 +55,10 @@ export default function DashboardNavbar({ isOpen, onClose, shouldRestoreFocus, c
         id="builder-tools-drawer"
         onKeyDown={event => {
           if (event.key !== "Tab" || event.defaultPrevented) return;
+          // A collapsed section can still report layout rectangles for hidden controls.
           const controls = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>(
-            "a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex='0']",
-          ) ?? []).filter(control => control.getClientRects().length && control.tabIndex >= 0);
+            "a[href], summary, button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']",
+          ) ?? []).filter(control => control.tabIndex >= 0 && (control.checkVisibility?.() ?? control.getClientRects().length));
           const edge = event.shiftKey ? controls[0] : controls.at(-1);
           if (edge && edge === document.activeElement) {
             event.preventDefault();

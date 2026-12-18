@@ -12,6 +12,15 @@ export interface TextContent {
   textMarks?: TextMark[];
 }
 
+export interface TypographyStyles {
+  fontFamily?: string;
+  fontSize?: string;
+  fontWeight?: string;
+  lineHeight?: string;
+  align?: "left" | "center" | "right";
+  color?: string;
+}
+
 export interface CanvasElement extends TextContent {
   id: string;
   name?: string;
@@ -22,22 +31,17 @@ export interface CanvasElement extends TextContent {
   src?: string;
   alt?: string;
   caption?: string;
+  captionTypography?: TypographyStyles;
   imageMode?: "url";
   imageLinkLabel?: string;
-  styles: {
+  styles: TypographyStyles & {
     padding?: string;
     margin?: string;
-    fontSize?: string;
-    color?: string;
     borderRadius?: string;
-    align?: "left" | "center" | "right";
-    fontWeight?: string;
-    lineHeight?: string;
     letterSpacing?: string;
     borderStyle?: string;
     borderWidth?: string;
     borderColor?: string;
-    fontFamily?: string;
     direction?: string;
     justify?: string;
     alignItems?: string;
@@ -88,8 +92,6 @@ export interface CanvasElement extends TextContent {
     imageShadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "glow";
     imageHover?: "none" | "zoom" | "lift" | "glow" | "grayscale" | "opacity";
     loading?: "lazy" | "eager";
-    captionAlign?: "left" | "center" | "right";
-    captionColor?: string;
   };
   link?: string;
   linkTarget?: "_self" | "_blank";

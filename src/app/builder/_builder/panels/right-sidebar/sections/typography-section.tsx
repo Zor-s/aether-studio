@@ -1,150 +1,132 @@
 "use client";
 
-import React from "react";
-import type { PageSettings, TextRole } from "@/types/builder";
+import { INSPECTOR_TITLES } from "../../../state/builder-labels";
+import type { ReactNode } from "react";
+import type { PageSettings, TypographyStyles } from "@/types/builder";
 import { FONT_SIZE_MAP } from "@/lib/styles/style-maps";
 import type { getInheritedTypography } from "@/lib/styles/style-utils";
-import { usesInheritedTextStyle, type ElementStyleKey } from "@/lib/style-scope";
-import { getTextDefaults, readTextLineHeight, TEXT_LINE_HEIGHTS, TEXT_ROLE_OPTIONS } from "@/lib/text-presentation";
+import { usesInheritedTextStyle } from "@/lib/style-scope";
+import { getTypographyValues, TEXT_LINE_HEIGHTS, type TypographyDefaults, type TypographyStyleKey } from "@/lib/text-presentation";
 import ColorPicker from "../color-picker";
-import CustomSelect from "../custom-select";
+import CustomSelect, { type Option } from "../custom-select";
 import FontPicker from "../font-picker";
+import { SettingsField, SettingsDivider, SettingsSection } from "../settings-panel";
 import VisualChoice from "../visual-choice";
 
-const textSizeOptions = Object.entries(FONT_SIZE_MAP).map(([value, size]) => ({
-  value,
-  label: `${parseFloat(size) * 16} px`,
-}));
+const fontSizeLabel = (size: string) => size.endsWith("rem") ? `${parseFloat(size) * 16} px` : size;
+const textSizeOptions = Object.entries(FONT_SIZE_MAP).map(([value, size]) => ({ value, label: fontSizeLabel(size) }));
 const lineHeightOptions = Object.entries(TEXT_LINE_HEIGHTS).map(([value, { label }]) => ({ value, label }));
+const fontWeightOptions = [
+  { value: "font-light", label: "Light" },
+  { value: "font-normal", label: "Normal" },
+  { value: "font-medium", label: "Medium" },
+  { value: "font-semibold", label: "Semi-bold" },
+  { value: "font-bold", label: "Bold" },
+  { value: "font-extrabold", label: "Extra bold" },
+];
+
+function selectProps(options: Option[], value: string, defaultValue: string, defaultLabel: string) {
+  // A default outside the shared scale clears the override when selected.
+  if (!options.some(option => option.value === defaultValue)) {
+    const label = defaultLabel === "Default" ? defaultLabel : `${defaultLabel} (Default)`;
+    options = [{ value: "", label, display: defaultLabel }, ...options];
+    if (value === defaultValue) value = "";
+  }
+  // Display a saved value even when it is outside the options offered today.
+  if (!options.some(option => option.value === value)) {
+    options = [{ value, label: value }, ...options];
+  }
+  return { value, options };
+}
 
 interface TypographySectionProps {
-  textRole?: TextRole;
-  onTextRoleChange: (value: string) => void;
-  onUseTypeDefaults?: () => void;
+  styles: TypographyStyles;
+  defaults: TypographyDefaults;
   inherited: ReturnType<typeof getInheritedTypography>;
   themePalette: PageSettings["themePalette"];
-  getStyleValue: (key: ElementStyleKey) => string;
-  handleStyleChange: (key: ElementStyleKey, value: string) => void;
-  renderLabel: (key: ElementStyleKey, label: string) => React.ReactNode;
+  onStyleChange: (key: TypographyStyleKey, value: string) => void;
+  fontWeightLabel?: string;
+  initiallyOpen?: boolean;
+  children?: ReactNode;
 }
 
 export default function TypographySection({
-  textRole,
-  onTextRoleChange,
-  onUseTypeDefaults,
+  styles,
+  defaults,
   inherited,
   themePalette,
-  getStyleValue,
-  handleStyleChange,
-  renderLabel,
+  onStyleChange,
+  fontWeightLabel = "Font weight",
+  initiallyOpen = true,
+  children,
 }: TypographySectionProps) {
-  const font = getStyleValue("fontFamily");
-  const color = getStyleValue("color");
+  const { fontFamily: font, color } = styles;
+  const { fontSize, fontWeight, lineHeight } = getTypographyValues(styles, defaults);
   const inheritsFont = usesInheritedTextStyle(font);
   const inheritsColor = usesInheritedTextStyle(color);
   const fontSource = inherited.fontSource.toLowerCase();
   const colorSource = inherited.colorSource.toLowerCase();
-  const defaults = getTextDefaults(textRole);
 
   return (
-    <div className="space-y-2.5">
-      <div>
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-          <p className="text-xs font-semibold text-foreground">Text type</p>
-          {onUseTypeDefaults && (
-            <button
-              type="button"
-              className="rounded-sm text-xs text-accent-primary hover:underline"
-              title="Reset size, weight, and line height on all devices"
-              onClick={onUseTypeDefaults}
-            >
-              Use type defaults
-            </button>
-          )}
-        </div>
-        <CustomSelect label="Text type" value={textRole ?? "p"} onChange={onTextRoleChange} options={TEXT_ROLE_OPTIONS} />
-      </div>
-      <div>
-        {renderLabel("fontFamily", "Font")}
+    <SettingsSection title={INSPECTOR_TITLES.typography} icon="typography" initiallyOpen={initiallyOpen}>
+      {children}
+      <SettingsField label="Font" hint={inheritsFont && `From ${fontSource}`}>
         <FontPicker
           label="Font"
-          value={inheritsFont ? "" : font}
+          value={inheritsFont ? "" : font ?? ""}
           defaultLabel={`${inherited.font} · From ${fontSource}`}
+          defaultDisplay={inherited.font}
           defaultValue="inherit"
           onChange={value => {
-            if (!inheritsFont || value !== "inherit") handleStyleChange("fontFamily", value);
+            if (!inheritsFont || value !== "inherit") onStyleChange("fontFamily", value);
           }}
         />
-      </div>
+      </SettingsField>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="min-w-0">
-          {renderLabel("fontSize", "Size")}
-          <CustomSelect
-            label="Text size"
-            value={getStyleValue("fontSize") || defaults.fontSize}
-            onChange={value => handleStyleChange("fontSize", value)}
-            options={textSizeOptions}
-          />
-        </div>
-        <div className="min-w-0">
-          {renderLabel("fontWeight", "Block font weight")}
-          <CustomSelect
-            label="Block font weight"
-            value={getStyleValue("fontWeight") || defaults.fontWeight}
-            onChange={value => handleStyleChange("fontWeight", value)}
-            options={[
-              { value: "font-light", label: "Light" },
-              { value: "font-normal", label: "Normal" },
-              { value: "font-medium", label: "Medium" },
-              { value: "font-semibold", label: "Semi-bold" },
-              { value: "font-bold", label: "Bold" },
-              { value: "font-extrabold", label: "Extra bold" },
-            ]}
-          />
-        </div>
-      </div>
+      <SettingsField label="Size">
+        <CustomSelect
+          label="Text size"
+          {...selectProps(textSizeOptions, fontSize, defaults.fontSize, fontSizeLabel(defaults.fontSize))}
+          onChange={value => onStyleChange("fontSize", value)}
+        />
+      </SettingsField>
+      <SettingsField label="Weight">
+        <CustomSelect
+          label={fontWeightLabel}
+          {...selectProps(fontWeightOptions, fontWeight, defaults.fontWeight, "Inherited")}
+          onChange={value => onStyleChange("fontWeight", value)}
+        />
+      </SettingsField>
 
-      <div>
-        {renderLabel("lineHeight", "Line height")}
+      <SettingsDivider />
+      <SettingsField label="Line height">
         <CustomSelect
           label="Line height"
-          value={readTextLineHeight(getStyleValue("lineHeight")) ?? defaults.lineHeight}
-          onChange={value => handleStyleChange("lineHeight", value)}
-          options={lineHeightOptions}
+          {...selectProps(lineHeightOptions, lineHeight, defaults.lineHeight, "Default")}
+          onChange={value => onStyleChange("lineHeight", value)}
         />
-      </div>
+      </SettingsField>
 
-      <div>
-        {renderLabel("align", "Text alignment")}
-        <VisualChoice
-          value={getStyleValue("align") || "left"}
-          onChange={value => handleStyleChange("align", value)}
+      <SettingsField label="Alignment">
+        <VisualChoice value={styles.align ?? "left"} onChange={value => onStyleChange("align", value)} />
+      </SettingsField>
+      <SettingsField
+        label="Color"
+        hint={inheritsColor && `From ${colorSource}`}
+        action={!inheritsColor && (
+          <button type="button" className="rounded-sm text-xs text-accent-primary hover:underline"
+            onClick={() => onStyleChange("color", "inherit")}>
+            Use {colorSource} color
+          </button>
+        )}
+      >
+        <ColorPicker
+          label="Choose text color"
+          value={inheritsColor ? inherited.color : color ?? inherited.color}
+          onChange={value => onStyleChange("color", value)}
+          themePalette={themePalette}
         />
-      </div>
-
-      <div>
-        {renderLabel("color", "Text color")}
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          {inheritsColor ? (
-            <span className="text-xs text-text-muted">From {colorSource}</span>
-          ) : (
-            <button
-              type="button"
-              className="rounded-sm text-xs text-accent-primary hover:underline"
-              onClick={() => handleStyleChange("color", "inherit")}
-            >
-              Use {colorSource} color
-            </button>
-          )}
-          <ColorPicker
-            label="Choose block text color"
-            value={inheritsColor ? inherited.color : color}
-            onChange={value => handleStyleChange("color", value)}
-            themePalette={themePalette}
-          />
-        </div>
-      </div>
-    </div>
+      </SettingsField>
+    </SettingsSection>
   );
 }

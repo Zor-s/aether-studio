@@ -36,7 +36,7 @@ export function HeaderHistoryControls({
         className={`hidden sm:flex w-9 h-9 items-center justify-center rounded-lg border border-transparent text-text-muted hover:border-panel-border hover:bg-accent-soft hover:text-foreground transition-colors duration-200 ${
           undoDisabled ? "opacity-40 cursor-not-allowed hover:bg-transparent hover:border-transparent" : "cursor-pointer"
         }`}
-        title="Undo Action (⌘Z / Ctrl+Z)"
+        title="Undo (⌘Z / Ctrl+Z)"
       >
         <HistoryActionIcon direction="undo" />
       </button>
@@ -48,7 +48,7 @@ export function HeaderHistoryControls({
         className={`hidden sm:flex w-9 h-9 items-center justify-center rounded-lg border border-transparent text-text-muted hover:border-panel-border hover:bg-accent-soft hover:text-foreground transition-colors duration-200 ${
           redoDisabled ? "opacity-40 cursor-not-allowed hover:bg-transparent hover:border-transparent" : "cursor-pointer"
         }`}
-        title="Redo Action (⌘Y / Ctrl+Y)"
+        title="Redo (⌘Y / Ctrl+Y)"
       >
         <HistoryActionIcon direction="redo" />
       </button>
