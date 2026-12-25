@@ -2,11 +2,16 @@
 
 import { INSPECTOR_TITLES } from "../../../state/builder-labels";
 import type { ReactNode } from "react";
-import type { PageSettings, TypographyStyles } from "@/types/builder";
+import { useBlockSettings } from "../block-settings-panel";
+import { getButtonOptions } from "../option-visibility";
+import { getTypographySource, type TypographySource } from "@/lib/styles/effective-settings";
 import { FONT_SIZE_MAP } from "@/lib/styles/style-maps";
-import type { getInheritedTypography } from "@/lib/styles/style-utils";
+import { getInheritedTypography } from "@/lib/styles/style-utils";
 import { usesInheritedTextStyle } from "@/lib/style-scope";
-import { getTypographyValues, TEXT_LINE_HEIGHTS, type TypographyDefaults, type TypographyStyleKey } from "@/lib/text-presentation";
+import {
+  getTypographyValues, readTypographyStyles, TEXT_LINE_HEIGHTS, updateTypographyStyle,
+  type TypographyStyleKey,
+} from "@/lib/text-presentation";
 import ColorPicker from "../color-picker";
 import CustomSelect, { type Option } from "../custom-select";
 import FontPicker from "../font-picker";
@@ -40,28 +45,38 @@ function selectProps(options: Option[], value: string, defaultValue: string, def
 }
 
 interface TypographySectionProps {
-  styles: TypographyStyles;
-  defaults: TypographyDefaults;
-  inherited: ReturnType<typeof getInheritedTypography>;
-  themePalette: PageSettings["themePalette"];
-  onStyleChange: (key: TypographyStyleKey, value: string) => void;
+  source?: TypographySource;
   fontWeightLabel?: string;
   initiallyOpen?: boolean;
   children?: ReactNode;
 }
 
 export default function TypographySection({
-  styles,
-  defaults,
-  inherited,
-  themePalette,
-  onStyleChange,
+  source = "text",
   fontWeightLabel = "Font weight",
   initiallyOpen = true,
   children,
 }: TypographySectionProps) {
+  const { element, elements, onUpdate, pageSettings, layout } = useBlockSettings();
+  const { themePalette } = pageSettings;
+  const inherited = getInheritedTypography(element, elements, pageSettings);
+  const { styles, defaults } = getTypographySource(element, source);
+  // Caption text has its own line box, independent of the block or media width.
+  const button = source === "button" ? getButtonOptions(element, layout) : undefined;
+  const showAlignment = button ? button.textAlignment
+    : source === "caption" || layout.canAlignText !== false;
+
+  function onStyleChange(key: TypographyStyleKey, value: string) {
+    if (source === "caption") {
+      const next = readTypographyStyles({ ...styles, [key]: value });
+      onUpdate(element.id, { captionTypography: Object.keys(next).length ? next : undefined });
+    } else {
+      onUpdate(element.id, { styles: updateTypographyStyle(element.styles, key, value) });
+    }
+  }
+
   const { fontFamily: font, color } = styles;
-  const { fontSize, fontWeight, lineHeight } = getTypographyValues(styles, defaults);
+  const { fontSize, fontWeight, lineHeight, align } = getTypographyValues(styles, defaults);
   const inheritsFont = usesInheritedTextStyle(font);
   const inheritsColor = usesInheritedTextStyle(color);
   const fontSource = inherited.fontSource.toLowerCase();
@@ -107,9 +122,11 @@ export default function TypographySection({
         />
       </SettingsField>
 
-      <SettingsField label="Alignment">
-        <VisualChoice value={styles.align ?? "left"} onChange={value => onStyleChange("align", value)} />
-      </SettingsField>
+      {showAlignment && (
+        <SettingsField label="Alignment">
+          <VisualChoice value={align} onChange={value => onStyleChange("align", value)} />
+        </SettingsField>
+      )}
       <SettingsField
         label="Color"
         hint={inheritsColor && `From ${colorSource}`}

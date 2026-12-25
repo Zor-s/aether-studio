@@ -1,4 +1,5 @@
-import { dropCanvasBlock, type CanvasDropPlacement } from "./drag-utils";
+import { dropCanvasBlock, type CanvasDropPlacement, type FreePosition } from "./drag-utils";
+import { initializeFreeLayout } from "./free-layout";
 import { isUrlImage } from "@/lib/image-block";
 import { isBuilderBlock, TEXT_BLOCK_TYPE } from "./element-factory";
 import { valuesEqual } from "./value-equality";
@@ -20,12 +21,12 @@ export type EditorAction =
   | { type: "edit-text"; id: string; original: string; content: string; originalMarks?: TextMark[]; textMarks?: TextMark[] }
   | { type: "start-blank"; settings: PageSettings }
   | { type: "settings"; updates: Partial<PageSettings>; time: number }
-  | { type: "add-block"; element: CanvasElement }
+  | { type: "add-block"; element: CanvasElement; parentId?: string }
   | { type: "delete"; id: string }
   | { type: "duplicate"; id: string; idSeed: string }
   | { type: "rename"; id: string; name: string }
   | { type: "move"; id: string; direction: "up" | "down" }
-  | { type: "reorder"; sourceId: string; targetId: string; placement?: CanvasDropPlacement }
+  | { type: "reorder"; sourceId: string; targetId: string; placement?: CanvasDropPlacement; position?: FreePosition }
   | { type: "undo" | "redo" }
   | { type: "jump"; index: number }
   | { type: "select"; id: string | null }
@@ -55,7 +56,7 @@ function changedFields(before: object, patch: object, prefix = ""): string[] {
 function groupingKey(prefix: string, fields: string[]): string | undefined {
   const field = fields[0];
   if (fields.length !== 1) return;
-  return /^(content|src|alt|caption|link|seoTitle)$/.test(field)
+  return /^(content|src|alt|caption|link|seoTitle|styles\.backgroundImage)$/.test(field)
     || /(?:^|\.)(?:color|\w*Color)$/.test(field) || field.startsWith("themePalette.") ? `${prefix}:${field}` : undefined;
 }
 
@@ -109,7 +110,10 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       if (!original) return state;
       const fields = changedFields(original, action.updates);
       if (!fields.length) return state;
-      const elements = current.elements.map(el => el.id === action.id ? { ...el, ...action.updates, id: el.id } : el);
+      let elements = current.elements.map(el => el.id === action.id ? { ...el, ...action.updates, id: el.id } : el);
+      if (action.updates.styles?.direction === "free" && original.styles.direction !== "free") {
+        elements = initializeFreeLayout(elements, original.id);
+      }
       const canGroup = !isUrlImage(original) || fields[0].startsWith("captionTypography.");
       return commit(state, { ...current, elements }, state.selectedId, canGroup ? groupingKey(action.id, fields) : undefined, action.time);
     }
@@ -128,9 +132,14 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
       const { element } = action;
       if (!isBuilderBlock(element) || element.parentId || current.elements.some(el => el.id === element.id)) return state;
       const selectedIndex = current.elements.findIndex(el => el.id === state.selectedId);
-      const index = selectedIndex === -1 ? current.elements.length : selectedIndex + 1;
-      const elements = [...current.elements.slice(0, index), element, ...current.elements.slice(index)];
-      return commit(state, { ...current, elements }, element.id);
+      const selected = current.elements[selectedIndex];
+      const destination = action.parentId ?? (selected?.type === "container" ? selected.id : undefined);
+      const parentId = destination ?? selected?.parentId;
+      if (parentId && !current.elements.some(item => item.id === parentId && item.type === "container")) return state;
+      const index = destination || !selected ? current.elements.length : selectedIndex + 1;
+      const added = parentId ? { ...element, parentId } : element;
+      const elements = [...current.elements.slice(0, index), added, ...current.elements.slice(index)];
+      return commit(state, { ...current, elements: initializeFreeLayout(elements, parentId) }, element.id);
     }
     case "delete": {
       if (!current.elements.some(el => el.id === action.id)) return state;
@@ -139,18 +148,22 @@ export function editorHistoryReducer(state: EditorHistory, action: EditorAction)
     case "rename": return editorHistoryReducer(state, { type: "update", id: action.id, updates: { name: action.name }, time: 0 });
     case "duplicate": {
       const { nextElements, clonedRoot } = duplicateElementTree(current.elements, action.id, action.idSeed);
-      return clonedRoot ? commit(state, { ...current, elements: nextElements }, clonedRoot.id) : state;
+      if (!clonedRoot) return state;
+      const elements = initializeFreeLayout(nextElements, clonedRoot.parentId, clonedRoot.id);
+      return commit(state, { ...current, elements }, clonedRoot.id);
     }
     case "move": return commit(state, { ...current, elements: moveElementTree(current.elements, action.id, action.direction) });
     case "reorder": {
       const elements = dropCanvasBlock(current.elements, action.sourceId, {
         targetId: action.targetId,
         placement: action.placement ?? "before",
+        position: action.position,
       });
       const before = current.elements.find(element => element.id === action.sourceId);
       const after = elements.find(element => element.id === action.sourceId);
       const transferred = (before?.parentId || undefined) !== (after?.parentId || undefined);
-      return commit(state, { ...current, elements }, transferred ? action.sourceId : state.selectedId);
+      const placed = transferred ? initializeFreeLayout(elements, after?.parentId) : elements;
+      return commit(state, { ...current, elements: placed }, transferred ? action.sourceId : state.selectedId);
     }
   }
 }

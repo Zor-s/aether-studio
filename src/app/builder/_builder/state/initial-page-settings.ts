@@ -1,3 +1,4 @@
+import { PAGE_DEFAULTS } from "@/lib/styles/effective-settings";
 import type { PageSettings } from "@/types/builder";
 
 export const INITIAL_PAGE_SETTINGS: PageSettings = {
@@ -9,10 +10,7 @@ export const INITIAL_PAGE_SETTINGS: PageSettings = {
     deepTeal: "#02577a",
     darkSlate: "#01303f",
   },
-  backgroundColor: "#ffffff",
-  textColor: "#01303f",
-  fontFamily: "Inter",
-  widthMode: "boxed-md",
+  ...PAGE_DEFAULTS,
   padding: "all space-lg",
   gap: "space-md",
 };

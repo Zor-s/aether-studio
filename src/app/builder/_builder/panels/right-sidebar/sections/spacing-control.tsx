@@ -1,20 +1,14 @@
 "use client";
 
 import { SettingsField } from "../settings-panel";
+import { SPACE_MAP } from "@/lib/styles/style-maps";
 import { allSides, SPACING_SIDES, type SpacingSides } from "@/lib/spacing";
 import sidebarStyles from "@/components/sidebar.module.css";
 import CustomSelect from "../custom-select";
 
-export const SPACING_OPTIONS = [
-  { value: "space-none", label: "0 px" },
-  { value: "space-xs", label: "4 px" },
-  { value: "space-sm", label: "8 px" },
-  { value: "space-md", label: "16 px" },
-  { value: "space-lg", label: "24 px" },
-  { value: "space-xl", label: "32 px" },
-  { value: "space-2xl", label: "48 px" },
-  { value: "space-3xl", label: "64 px" },
-];
+export const SPACING_OPTIONS = Object.entries(SPACE_MAP).map(([value, size]) => ({
+  value, label: `${parseFloat(size) * 16} px`,
+}));
 
 interface SpacingControlProps {
   label: string;

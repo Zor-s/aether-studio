@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PageSettings } from "@/types/builder";
-import { parseColor, resolveBrandColor, rgbaToHex } from "@/lib/color-utils";
+import { isValidColor, mapColor, parseColor, resolveBrandColor, rgbaToHex } from "@/lib/color-utils";
 import ColorPickerPopover, { type ColorFormat } from "./color-picker-popover";
 import pickerStyles from "./color-picker.module.css";
 
@@ -23,7 +23,7 @@ export default function ColorPicker({
 }: ColorPickerProps) {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [format, setFormat] = useState<ColorFormat>("hex");
-  const resolved = resolveBrandColor(value, themePalette);
+  const resolved = resolveBrandColor(mapColor(value, themePalette), themePalette);
   const current = parseColor(resolved);
 
   return (
@@ -39,7 +39,7 @@ export default function ColorPicker({
         <span aria-hidden="true" className={`relative size-4 shrink-0 overflow-hidden rounded border border-panel-border ${pickerStyles.checkerboard}`}>
           <span className="absolute inset-0" style={{ backgroundColor: resolved }} />
         </span>
-        <span className="min-w-0 flex-1 truncate">{rgbaToHex(current)}</span>
+        <span className="min-w-0 flex-1 truncate">{isValidColor(resolved) ? rgbaToHex(current) : resolved}</span>
         <svg aria-hidden="true" className="size-4 shrink-0 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

@@ -289,6 +289,17 @@ const BRAND_COLORS = {
   "dark-slate": ["darkSlate", "#01303f"],
 } as const;
 
+// Saved theme colors can be stored as either a CSS variable or the original swatch.
+const brandEntries = Object.entries(BRAND_COLORS);
+export function mapColor(value: string, palette?: PageSettings["themePalette"]) {
+  if (typeof value !== "string" || !value) return value;
+  const normalized = value.toLowerCase().trim();
+  if (normalized.startsWith("var(")) return value;
+  const entry = brandEntries.find(([, [key]]) => palette?.[key]?.toLowerCase().trim() === normalized)
+    ?? brandEntries.find(([, [, original]]) => original === normalized);
+  return entry ? `var(--brand-${entry[0]})` : value;
+}
+
 export function resolveBrandColor(value: string, palette?: PageSettings["themePalette"]): string {
   const token = /^var\(--brand-([a-z-]+)\)$/i.exec(value.trim())?.[1].toLowerCase();
   const color = token && BRAND_COLORS[token as keyof typeof BRAND_COLORS];

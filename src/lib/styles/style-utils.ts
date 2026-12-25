@@ -1,55 +1,39 @@
+import { getBlockFill, getBorderValues, getTypographySource, type TypographySource, resolvePageSettings } from "./effective-settings";
 import React from "react";
+import { getContainerStyleProps } from "@/lib/container-layout";
 import { formatFontFamily, usesInheritedTextStyle } from "@/lib/style-scope";
-import { getLayoutTextColor } from "@/lib/color-utils";
-import { DEFAULT_TEXT_BORDER_COLOR, getTextDefaults, getTypographyValues, readTextLineHeight, TEXT_LINE_HEIGHTS, type TypographyDefaults } from "@/lib/text-presentation";
+import { getLayoutTextColor, mapColor } from "@/lib/color-utils";
+import { getTypographyValues, readTextLineHeight, TEXT_LINE_HEIGHTS, type TypographyDefaults } from "@/lib/text-presentation";
 import type { CanvasElement, PageSettings, TypographyStyles } from "@/types/builder";
 import {
-  MIN_HEIGHT_MAP,
+  BORDER_RADIUS_MAP, MIN_HEIGHT_MAP,
   FONT_SIZE_MAP,
   FONT_WEIGHT_MAP,
   LETTER_SPACING_MAP,
   LAYOUT_ELEMENT_TYPES,
 } from "./style-maps";
 
-export const mapColor = (
-  colorVal: string,
-  palette?: PageSettings["themePalette"]
-) => {
-  if (!colorVal) return colorVal;
-  const val = colorVal.toLowerCase().trim();
+export { mapColor };
 
-  if (val.startsWith("var(")) return colorVal;
-
-  if (palette) {
-    if (palette.iceBlue   && val === palette.iceBlue.toLowerCase().trim())   return "var(--brand-ice-blue)";
-    if (palette.skyBlue   && val === palette.skyBlue.toLowerCase().trim())   return "var(--brand-sky-blue)";
-    if (palette.cyanActive && val === palette.cyanActive.toLowerCase().trim()) return "var(--brand-cyan-active)";
-    if (palette.deepTeal  && val === palette.deepTeal.toLowerCase().trim())  return "var(--brand-deep-teal)";
-    if (palette.darkSlate && val === palette.darkSlate.toLowerCase().trim()) return "var(--brand-dark-slate)";
-  }
-
-  // Fallback defaults
-  if (val === "#d4f0fc") return "var(--brand-ice-blue)";
-  if (val === "#89d6fb") return "var(--brand-sky-blue)";
-  if (val === "#02a9f7") return "var(--brand-cyan-active)";
-  if (val === "#02577a") return "var(--brand-deep-teal)";
-  if (val === "#01303f") return "var(--brand-dark-slate)";
-
-  return colorVal;
-};
+export function getBlockTypographyProps(
+  element: CanvasElement, source: TypographySource, palette?: PageSettings["themePalette"],
+) {
+  const { styles, defaults } = getTypographySource(element, source);
+  return getTypographyStyleProps(styles, defaults, palette);
+}
 
 export function getTypographyStyleProps(
   styles: TypographyStyles,
   defaults: TypographyDefaults,
   palette?: PageSettings["themePalette"],
 ): React.CSSProperties {
-  const { fontSize, fontWeight, lineHeight } = getTypographyValues(styles, defaults);
+  const { fontSize, fontWeight, lineHeight, align } = getTypographyValues(styles, defaults);
   const lineHeightToken = readTextLineHeight(lineHeight);
   return {
     fontSize: Object.hasOwn(FONT_SIZE_MAP, fontSize) ? FONT_SIZE_MAP[fontSize] : fontSize,
     fontWeight: Object.hasOwn(FONT_WEIGHT_MAP, fontWeight) ? FONT_WEIGHT_MAP[fontWeight] : fontWeight,
     lineHeight: lineHeightToken ? TEXT_LINE_HEIGHTS[lineHeightToken].value : lineHeight,
-    textAlign: styles.align,
+    textAlign: align,
     fontFamily: usesInheritedTextStyle(styles.fontFamily) ? undefined : formatFontFamily(styles.fontFamily),
     color: styles.color && !usesInheritedTextStyle(styles.color) ? mapColor(styles.color, palette) : undefined,
   };
@@ -139,6 +123,20 @@ export const getStyleClasses = (
   return classes.join(" ");
 };
 
+export function getBorderStyleProps(element: CanvasElement, palette?: PageSettings["themePalette"]): React.CSSProperties {
+  const { style, width, color, radius } = getBorderValues(element);
+  const props: React.CSSProperties = {};
+  if (style !== "none") {
+    props.borderStyle = style;
+    props.borderWidth = width + "px";
+    props.borderColor = mapColor(color, palette);
+  }
+  if (element.type !== "paragraph" && radius !== "rounded-none") {
+    props.borderRadius = BORDER_RADIUS_MAP[radius] ?? radius;
+  }
+  return props;
+}
+
 export const getStyleProps = (
   el: CanvasElement,
   palette?: PageSettings["themePalette"]
@@ -147,25 +145,20 @@ export const getStyleProps = (
   const props: React.CSSProperties = { minWidth: 0, overflowWrap: "anywhere" };
   const isText = el.type === "paragraph";
 
+  const fill = getBlockFill(el);
+  if (fill) props.backgroundColor = mapColor(fill, palette);
   if (el.type !== "button" && LAYOUT_ELEMENT_TYPES.has(el.type)) {
-    const fill = s.backgroundColor ?? s.color;
-    if (fill) {
-      props.backgroundColor = mapColor(fill, palette);
-      props.color = getLayoutTextColor(props.backgroundColor, palette);
-    }
-  } else {
-    if (!isText && s.color) props.color = mapColor(s.color, palette);
-    if (s.backgroundColor) props.backgroundColor = mapColor(s.backgroundColor, palette);
+    if (props.backgroundColor) props.color = getLayoutTextColor(props.backgroundColor, palette);
+  } else if (!isText && s.color) {
+    props.color = mapColor(s.color, palette);
   }
 
-  if (s.borderStyle && s.borderStyle !== "none") {
-    props.borderStyle = s.borderStyle as React.CSSProperties["borderStyle"];
-    props.borderWidth = `${s.borderWidth || (isText ? 1 : 0)}px`;
-    props.borderColor = s.borderColor ? mapColor(s.borderColor, palette) : isText ? DEFAULT_TEXT_BORDER_COLOR : "var(--panel-border)";
+  Object.assign(props, getBorderStyleProps(el, palette));
+  if (el.type === "container") {
+    Object.assign(props, getContainerStyleProps(s));
   }
-
-  if (isText) {
-    Object.assign(props, getTypographyStyleProps(s, getTextDefaults(el.textRole), palette));
+  if (el.type === "button" || isText) {
+    Object.assign(props, getBlockTypographyProps(el, isText ? "text" : "button", palette));
   } else {
     if (s.fontFamily !== undefined) props.fontFamily = formatFontFamily(s.fontFamily);
     if (s.fontSize) props.fontSize = FONT_SIZE_MAP[s.fontSize] || s.fontSize;
@@ -173,9 +166,9 @@ export const getStyleProps = (
   }
   if (s.letterSpacing) props.letterSpacing = LETTER_SPACING_MAP[s.letterSpacing] || s.letterSpacing;
 
-  if (s.minHeight === "screen") props.minHeight = "var(--canvas-viewport-height, 100vh)";
+  if (el.type !== "container" && s.minHeight === "screen") props.minHeight = "var(--canvas-viewport-height, 100vh)";
 
-  if (s.minHeight && MIN_HEIGHT_MAP[s.minHeight] && ["h-300", "h-500", "h-700"].includes(s.minHeight)) {
+  if (el.type !== "container" && s.minHeight && MIN_HEIGHT_MAP[s.minHeight] && ["h-300", "h-500", "h-700"].includes(s.minHeight)) {
     props.minHeight = MIN_HEIGHT_MAP[s.minHeight];
   }
 
@@ -188,6 +181,7 @@ export function getInheritedTypography(
   elements: CanvasElement[],
   page: PageSettings,
 ) {
+  const settings = resolvePageSettings(page);
   let inheritedColor: string | undefined;
   let inheritedFont: string | undefined;
   const byId = new Map(elements.map((block) => [block.id, block]));
@@ -204,9 +198,9 @@ export function getInheritedTypography(
   }
 
   return {
-    color: inheritedColor || mapColor(page.textColor || "#01303f", page.themePalette),
-    colorSource: inheritedColor ? "Layout" : "Page",
-    font: inheritedFont || page.fontFamily || "Inter",
-    fontSource: inheritedFont ? "Layout" : "Page",
+    color: inheritedColor || mapColor(settings.textColor, settings.themePalette),
+    colorSource: inheritedColor ? "Container" : "Page",
+    font: inheritedFont || settings.fontFamily,
+    fontSource: inheritedFont ? "Container" : "Page",
   };
 }

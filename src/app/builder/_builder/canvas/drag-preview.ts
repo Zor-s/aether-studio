@@ -1,5 +1,13 @@
 import { getBlockLabel } from "../state/builder-labels";
 
+export interface FreePreview {
+  parent: HTMLElement;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 const HEADER = 28;
 const PADDING = 12;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -37,7 +45,10 @@ export function createDragPreview(source: HTMLElement, grab: { x: number; y: num
   const grip = document.createElement("span"); grip.textContent = "⠿"; grip.style.opacity = ".5";
   const name = document.createElement("span"); name.textContent = source.dataset.canvasBlockName?.trim().slice(0, 60) || getBlockLabel(source.dataset.canvasBlockType || "");
   Object.assign(name.style, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
-  header.append(grip, name); card.append(header);
+  // Use the source label so nested blocks and renamed containers keep their own icon.
+  const icon = source.querySelector(":scope > [data-canvas-label] svg");
+  header.append(icon?.cloneNode(true) ?? grip, name);
+  card.append(header);
 
   const content = source.cloneNode(true) as HTMLElement;
   for (const node of content.querySelectorAll('[data-canvas-label], [data-canvas-placeholder], [data-editor-controls]')) node.remove();
@@ -57,13 +68,36 @@ export function createDragPreview(source: HTMLElement, grab: { x: number; y: num
   Object.assign(media.style, { position: "relative", overflow: "hidden", margin: `${PADDING}px`, height: `${metrics.mediaHeight}px`,
     borderRadius: "4px", background: pageBackground, pointerEvents: "none" });
   media.append(content); card.append(media); document.body.append(card);
+  let landing: HTMLElement | undefined;
   let removed = false;
   return {
-    move(x: number, y: number) {
+    move(x: number, y: number, placement?: FreePreview) {
+      // Direct placement uses a full-size ghost. A transfer keeps its thumbnail
+      // since the block may wrap differently at the destination width.
+      const direct = placement && placement.parent === source.parentElement;
+      card.style.display = direct ? "none" : "block";
+      if (landing && landing.parentElement !== placement?.parent) {
+        landing.remove();
+        landing = undefined;
+      }
+      if (placement) {
+        if (!landing) {
+          landing = direct ? content.cloneNode(true) as HTMLElement : document.createElement("div");
+          landing.setAttribute("aria-hidden", "true");
+          landing.setAttribute("inert", "");
+          landing.setAttribute("data-editor-controls", "");
+          Object.assign(landing.style, { position: "absolute", gridArea: "auto", pointerEvents: "none", zIndex: "20", opacity: ".8",
+            transform: "none", outline: "2px dashed var(--brand-cyan-active)", outlineOffset: "-2px" });
+          placement.parent.append(landing);
+        }
+        Object.assign(landing.style, { left: `${placement.left}px`, top: `${placement.top}px`,
+          width: `${placement.width}px`, height: `${placement.height}px` });
+        if (direct) return;
+      }
       const left = clamp(x - metrics.offsetX, 8, Math.max(8, window.innerWidth - metrics.width - 8));
       const top = clamp(y - metrics.offsetY, 8, Math.max(8, window.innerHeight - metrics.height - 8));
       card.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     },
-    remove() { if (removed) return; removed = true; card.remove(); },
+    remove() { if (removed) return; removed = true; landing?.remove(); card.remove(); },
   };
 }

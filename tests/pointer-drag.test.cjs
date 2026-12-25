@@ -1,12 +1,124 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS test harness for the Node test runner. */
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createDragHarness:harness}=require('./helpers/drag-dom.cjs');
+const {createDragHarness:harness,createLayoutHarness}=require('./helpers/drag-dom.cjs');
+const load = require('./helpers/load-ts.cjs');
+
+test('a free child follows the grab point, accounts for margins and cannot cross the padded edges', () => {
+  const {Box, page, capture} = createLayoutHarness();
+  const parent = new Box('group', 'container', page, [10, 20, 444, 244], {
+    display: 'grid', gridTemplateColumns: '400px', gridTemplateRows: '200px',
+    paddingLeft:'20px', paddingTop:'20px', borderLeftWidth:'2px', borderTopWidth:'2px',
+  });
+  parent.styles = { direction:'free' };
+  parent.dataset.freeLayout = 'true';
+  const held = new Box('held', 'paragraph', parent, [42, 52, 180, 80], {
+    marginLeft:'10px', marginRight:'10px', marginTop:'10px', marginBottom:'10px',
+  });
+  new Box('peer', 'paragraph', parent, [142, 102, 180, 80]);
+  const geometry = capture(held, 50, 70);
+  assert.deepEqual({...geometry.resolve('held', 150, 120).position}, {x:50, y:50});
+  assert.equal(geometry.getFreePreview().left, 130);
+  assert.equal(geometry.getFreePreview().top, 80);
+  page.scrollTop = 20;
+  assert.deepEqual({...geometry.resolve('held', 150, 100).position}, {x:50, y:50});
+  assert.deepEqual({...geometry.resolve('held', 440, 230).position}, {x:100, y:100});
+  assert.deepEqual({...geometry.resolve('held', 15, 10).position}, {x:0, y:0});
+  assert.equal(geometry.resolve('held', -1, 10), null);
+  assert.equal(geometry.getFreePreview(), undefined);
+  delete parent.dataset.freeLayout;
+  const stacked = capture(held, 50, 70);
+  assert.equal(stacked.resolve('held', 150, 165).placement, 'after');
+  assert.equal(stacked.getFreePreview(), undefined);
+});
+
+test('dropping from the page onto an occupied free slot uses the new parent width and the grab ratio', () => {
+  const {Box, page, capture} = createLayoutHarness();
+  const held = new Box('held','paragraph',page,[0,0,600,40]);
+  held.styles = {freeWidth:'25'};
+  const target = new Box('group','container',page,[100,100,400,240],{
+    display:'grid',gridTemplateColumns:'400px',gridTemplateRows:'240px',
+  });
+  target.styles = {direction:'free'};
+  target.dataset.freeLayout = 'true';
+  new Box('peer','paragraph',target,[260,210,100,40]);
+  const geometry = capture(held, 300, 20);
+  const drop = geometry.resolve('held', 300, 220);
+  assert.equal(drop.targetId, 'group');
+  assert.equal(drop.placement, 'inside');
+  assert.deepEqual({...drop.position}, {x:50,y:50});
+  assert.equal(geometry.getFreePreview().width, 100);
+  assert.equal(geometry.getFreePreview().left, 150);
+  assert.equal(geometry.getFreePreview().top, 100);
+});
+
+test('a free transfer and each subsequent drag commit once, reject invalid positions and undo atomically', () => {
+  const base = 'src/app/builder/_builder/state/';
+  const {createEditorHistory, editorHistoryReducer: reduce} = load(base + 'editor-history');
+  const {createBuilderElement} = load(base + 'element-factory');
+  const {INITIAL_PAGE_SETTINGS: settings} = load(base + 'initial-page-settings');
+  const group = {...createBuilderElement('container'), id:'group', styles:{direction:'free'}};
+  const child = {...createBuilderElement('button'), id:'held'};
+  const start = createEditorHistory({elements:[group, child], settings});
+  const drop = position => ({type:'reorder',sourceId:'held',targetId:'group',placement:'inside',position});
+  const read = state => state.entries[state.index].elements.find(el => el.id === 'held');
+  for (const x of [-1, 101, NaN, 0.5, '2']) assert.equal(reduce(start, drop({x,y:20})), start);
+  const entered = reduce(start, drop({x:35,y:0}));
+  assert.equal(entered.index, start.index + 1);
+  assert.equal(read(entered).parentId, 'group');
+  assert.equal(read(entered).styles.freeX, '35');
+  assert.equal(read(entered).styles.freeY, '0');
+  assert.equal(reduce(entered, drop({x:35,y:0})), entered);
+  const moved = reduce(entered, drop({x:80,y:100}));
+  assert.equal(moved.index, entered.index + 1);
+  assert.equal(read(moved).styles.freeY, '100');
+  assert.deepEqual(read(reduce(moved,{type:'undo'})), read(entered));
+  assert.deepEqual(read(reduce(entered,{type:'undo'})), child);
+});
+
+test('a nested scrollable grid clips hidden targets and uses the visible row and column after scrolling', () => {
+  const {Box, page, capture} = createLayoutHarness();
+  const held = new Box('held', 'paragraph', page, [0, 0, 400, 50]);
+  const group = new Box('grid', 'container', page, [0, 100, 400, 100],
+    { display: 'grid', gridTemplateColumns: '200px 200px', overflow:'auto' });
+  for (let index=0; index<4; index++) {
+    new Box(String(index),'button',group,[(index%2)*200,100+Math.floor(index/2)*100,200,100]);
+  }
+  new Box('next', 'paragraph', page, [0, 200, 400, 100]);
+  const geometry = capture(held, 50, 20);
+  assert.equal(geometry.resolve('held', 350, 225).targetId, 'next');
+  assert.equal(geometry.resolve('held', 350, 125).targetId, '1');
+  group.scrollTop = 100;
+  assert.deepEqual({...geometry.resolve('held', 350, 125)}, {targetId:'3',placement:'after'});
+  assert.deepEqual({...geometry.resolve('held', 250, 125)}, {targetId:'3',placement:'before'});
+});
+
+test('full-size free ghosts are inert and removed on cancellation or leaving the parent', () => {
+  const h = harness();
+  const parent = h.source.parentElement;
+  const preview = h.previewApi.createDragPreview(h.source, {x:250,y:180});
+  const placement = {parent,left:100,top:65,width:700,height:240};
+  preview.move(300, 230, placement);
+  assert.equal(h.card.style.display, 'none');
+  assert.equal(parent.children[1].hasAttribute('inert'), true);
+  assert.equal(parent.children[1].hasAttribute('data-canvas-block-id'), false);
+  preview.move(300, 260, {...placement,top:95});
+  assert.equal(parent.children.length, 2);
+  assert.equal(parent.children[1].style.top, '95px');
+  preview.move(300, 390);
+  assert.equal(parent.children.length, 1);
+  preview.move(300, 230, placement);
+  preview.remove();
+  assert.equal(parent.children.length, 1);
+  h.cleanup();
+});
 
 test('drag card scales content without reflow and keeps the preview bounded',()=>{
   const h=harness();h.send('pointermove');
   assert.equal(h.card.style.width,'360px');assert.equal(h.content.style.width,'700px');
   assert.equal(h.content.style.transform,'scale(0.48)');
   assert.equal(h.card.style.outline,'none');assert.equal(h.content.style.outline,'none');
+  assert.equal(h.card.children[0].children[0].tagName,'SVG');
   assert.equal(h.card.children[0].children[1].textContent,'Text');
   h.send('pointermove',{clientX:4000,clientY:4000});h.tick();
   const parts=h.card.style.transform.match(/[\d.]+px/g).map(parseFloat);

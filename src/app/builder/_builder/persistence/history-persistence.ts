@@ -36,7 +36,7 @@ export function parseHistoryRecord(raw: string | null, defaults: PageSettings): 
     }
     // Old saves discarded the first entry's original name; use the normal
     // generic edit label for those records rather than a special oldest-state row.
-    const validLabel = typeof history.startLabel === "string" && /^(Starting page|Blank page|Saved draft|Move blocks|Clear page|(Add|Edit|Delete) (text|block|page))$/.test(history.startLabel);
+    const validLabel = typeof history.startLabel === "string" && /^(Starting page|Blank page|Saved draft|Move blocks|Clear page|(Add|Edit|Delete|Move) (text|image|button|container|block|page))$/.test(history.startLabel);
     return { version: 1, timestamp: Number(value.timestamp), sourceId: value.sourceId, history: {
       entries, index, startLabel: validLabel ? String(history.startLabel) : "Edit page",
       selectedId: null, group: null,

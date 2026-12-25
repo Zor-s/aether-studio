@@ -2,21 +2,24 @@
 
 import React from "react";
 import { getBlockLabel } from "../state/builder-labels";
-import { CanvasElement, PageSettings } from "@/types/builder";
+import { fontStylesheet } from "@/lib/style-scope";
+import { GOOGLE_FONTS_LIST, type CanvasElement, type PageSettings } from "@/types/builder";
 import BlockIcon from "@/components/icons/block-icon";
 import DirectionArrow from "@/components/icons/direction-arrow";
 import PageFrameIcon from "@/components/icons/page-frame-icon";
+import BlockSettingsPanel from "./right-sidebar/block-settings-panel";
 import PageSettingsTab from "./right-sidebar/page-settings-tab";
 import StyleInspectorTab from "./right-sidebar/style-inspector-tab";
 import ContentInspectorTab from "./right-sidebar/content-inspector-tab";
+import { ButtonInspector, ContainerInspector } from "./right-sidebar/block-inspectors";
 import ImageInspector from "./right-sidebar/image-inspector";
 import { isUrlImage } from "@/lib/image-block";
 import sidebarStyles from "@/components/sidebar.module.css";
 
-const ALL_FONTS_STYLESHEET =
-  "https://fonts.googleapis.com/css2?family=Inter&family=Roboto&family=Open+Sans&family=Montserrat&family=Lato&family=Poppins&family=Oswald&family=Raleway&family=Nunito&family=Georgia&family=Playfair+Display&family=Lora&family=Merriweather&family=PT+Sans&family=Rubik&family=Ubuntu&family=Outfit&family=Syne&family=Cormorant+Garamond&family=Cabin&family=Archivo&family=Roboto+Mono&family=Source+Code+Pro&family=Courier+Prime&family=Space+Grotesk&display=swap";
+const ALL_FONTS_STYLESHEET = fontStylesheet(GOOGLE_FONTS_LIST, true);
 
 interface RightSidebarProps {
+  elements?: CanvasElement[];
   selectedElement: CanvasElement | null;
   onEditText: (element: CanvasElement) => void;
   onUpdateElement?: (id: string, updates: Partial<CanvasElement>) => void;
@@ -27,7 +30,7 @@ interface RightSidebarProps {
 }
 
 export default function RightSidebar({
-  selectedElement,
+  elements = [], selectedElement,
   onEditText,
   onUpdateElement = () => {},
   pageSettings,
@@ -36,7 +39,9 @@ export default function RightSidebar({
   onStartBlank,
 }: RightSidebarProps) {
   const blockType = selectedElement ? getBlockLabel(selectedElement.type) : null;
-  const imageSelected = selectedElement && isUrlImage(selectedElement);
+  const Inspector = selectedElement?.type === "button" ? ButtonInspector
+    : selectedElement?.type === "container" ? ContainerInspector
+    : selectedElement && isUrlImage(selectedElement) ? ImageInspector : StyleInspectorTab;
 
   return (
     <aside
@@ -46,12 +51,12 @@ export default function RightSidebar({
       {selectedElement && <link rel="stylesheet" href={ALL_FONTS_STYLESHEET} />}
       <div className={`${sidebarStyles.header} ${sidebarStyles.inspectorHeader}`}>
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-primary">
-          {selectedElement ? <BlockIcon type={selectedElement.type} className="size-5" /> : <PageFrameIcon />}
+          {selectedElement ? <BlockIcon type={selectedElement.type} size={20} /> : <PageFrameIcon />}
         </span>
         <h2 className={`${sidebarStyles.title} line-clamp-2 flex-1`} title={selectedElement?.name}>
           {selectedElement?.name || blockType || "Page settings"}
         </h2>
-        {selectedElement && !imageSelected && <ContentInspectorTab onEditText={() => onEditText(selectedElement)} />}
+        {selectedElement?.type === "paragraph" && <ContentInspectorTab onEditText={() => onEditText(selectedElement)} />}
         {selectedElement && onDeselect && (
           <button type="button" onClick={onDeselect}
             className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1 text-xs font-medium text-text-muted hover:bg-accent-soft hover:text-accent-primary"
@@ -62,22 +67,18 @@ export default function RightSidebar({
         )}
       </div>
       {selectedElement ? (
-        imageSelected ? (
-          <ImageInspector
-            key={selectedElement.id}
-            element={selectedElement}
-            onUpdate={onUpdateElement}
-            pageSettings={pageSettings}
-          />
-        ) : (
-        <StyleInspectorTab
-          selectedElement={selectedElement}
-          onUpdateElement={onUpdateElement}
+        <BlockSettingsPanel
+          key={selectedElement.id}
+          element={selectedElement}
+          elements={elements}
+          onUpdate={onUpdateElement}
           pageSettings={pageSettings}
-        />
-        )
+        >
+          <Inspector />
+        </BlockSettingsPanel>
       ) : (
         <PageSettingsTab
+          elements={elements}
           pageSettings={pageSettings}
           onUpdatePageSettings={onUpdatePageSettings}
           onStartBlank={onStartBlank}

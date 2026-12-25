@@ -15,7 +15,7 @@ function isSpacingToken(value: string) {
 
 /** An explicit spacing value stores either a common token or all four sides. */
 export function readExplicitSpacing(value?: string): { mode: SpacingMode; sides: SpacingSides } | null {
-  if (!value) return null;
+  if (typeof value !== "string" || !value) return null;
   const [mode, ...tokens] = value.split(" ");
   if (!tokens.every(isSpacingToken)) return null;
   if (mode === "all" && tokens.length === 1) {
@@ -49,10 +49,12 @@ function toCSS(sides: SpacingSides) {
 }
 
 export function getPagePaddingCSS(value?: string) {
-  const explicit = readExplicitSpacing(value);
-  if (explicit) return toCSS(explicit.sides);
-  if (value && Object.hasOwn(PAGE_PADDING_MAP, value)) return PAGE_PADDING_MAP[value];
-  return value && isSpacingToken(value) ? SPACE_MAP[value] : PAGE_PADDING_MAP[LEGACY_PAGE_PADDING];
+  const { sides } = getSpacingValues(value, "page");
+  // Keep the compact legacy two-value representation for asymmetric page insets.
+  if (sides[0] === sides[2] && sides[1] === sides[3] && sides[0] !== sides[1]) {
+    return SPACE_MAP[sides[0]] + " " + SPACE_MAP[sides[1]];
+  }
+  return toCSS(sides);
 }
 
 export function hasPageSidePadding(value?: string) {
@@ -74,10 +76,14 @@ export function formatSpacingDisplay(sides: SpacingSides) {
     : labels.map((label, index) => `${SPACING_SIDES[index].toLowerCase()} ${label}`).join(", ");
 }
 
+export function getBlockMargin(type: string, value?: string) {
+  return getSpacingValues(value, LAYOUT_ELEMENT_TYPES.has(type) ? "layout-margin" : "block");
+}
+
 /** Keep the margin box within its parent when the block has an explicit full width. */
 export function getBlockMarginStyles(type: string, styles: CanvasElement["styles"], fillsWidth: boolean) {
   const isLayout = LAYOUT_ELEMENT_TYPES.has(type) && type !== "button";
-  const [top, right, bottom, left] = getSpacingValues(styles.margin, isLayout || type === "button" ? "layout-margin" : "block")
+  const [top, right, bottom, left] = getBlockMargin(type, styles.margin)
     .sides.map(side => SPACE_MAP[side]);
   const widthMode = styles.widthMode;
   const cap = isLayout && widthMode && Object.hasOwn(ELEMENT_WIDTH_MAP, widthMode) ? ELEMENT_WIDTH_MAP[widthMode] : undefined;

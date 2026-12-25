@@ -7,6 +7,8 @@ import type { ComponentTreeProps } from "./component-tree";
 import { getBlockLabel } from "../state/builder-labels";
 
 interface ComponentTreeNodeProps extends Omit<ComponentTreeProps, "canvasElements"> {
+  containerName?: string;
+  depth: number;
   element: CanvasElement;
 }
 
@@ -17,7 +19,7 @@ function getNodeName(element: CanvasElement) {
 }
 
 export default function LayerTreeNode({
-  element,
+  containerName, depth, element,
   selectedElementId,
   onSelectElement,
   onRenameElement,
@@ -28,7 +30,7 @@ export default function LayerTreeNode({
   const [isRenaming, setIsRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const isSelected = selectedElementId === element.id;
-  const nodeName = getNodeName(element);
+  const nodeName = containerName || getNodeName(element);
   const beginRename = () => {
     setNameDraft(nodeName);
     setIsRenaming(true);
@@ -47,7 +49,7 @@ export default function LayerTreeNode({
       <div
         role="treeitem"
         aria-selected={isSelected}
-        aria-level={1}
+        aria-level={depth + 1}
         tabIndex={0}
         onClick={() => onSelectElement(element.id)}
         onKeyDown={(event) => {
@@ -68,11 +70,11 @@ export default function LayerTreeNode({
             ? "bg-accent-highlight text-foreground"
             : "text-text-muted hover:bg-accent-soft hover:text-foreground"
         }`}
-        style={{ paddingLeft: 6 }}
+        style={{ paddingLeft: 6 + Math.min(depth, 6) * 12 }}
       >
         <div className="flex h-9 items-center gap-xs">
-        <span className="w-4 shrink-0" aria-hidden="true" />
-        <BlockIcon type={element.type} className="size-4 shrink-0" />
+        {depth > 0 && <span className="h-3 w-2 shrink-0 -translate-y-1 border-b border-l border-text-muted" aria-hidden="true" />}
+        <BlockIcon type={element.type} size={16} className="shrink-0" />
 
         {isRenaming ? (
           <input

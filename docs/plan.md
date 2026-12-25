@@ -1,4 +1,4 @@
-> This roadmap records the original project plan. The builder currently supports Text and URL Image blocks. Cloud draft backups, independent project storage, and hosting are future work. See [Architecture](architecture.md) and the [Builder UI guide](ui-documentation.md) for the current implementation.
+> This roadmap records the original project plan. The builder currently supports Text, URL Image, Button and Container blocks. Cloud draft backups, independent project storage, and hosting are future work. See [Architecture](architecture.md) and the [Builder UI guide](ui-documentation.md) for the current implementation.
 
 **🏗️ Modified Project: Aether Studio (Zero-Cost Multi-Tenant Edition \- Edge-Optimized)**  
 **🛠️ The Refined Tech Stack**

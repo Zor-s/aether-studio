@@ -1,0 +1,13 @@
+/* Reduce intrinsic widths in rows without overriding authored child limits. */
+.row > [data-canvas-block-id] {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.row > [data-canvas-block-type="image"] {
+  flex-basis: 50%;
+}
+.inside[data-canvas-drop-indicator="inside"] {
+  inset: 0;
+  background: color-mix(in srgb, var(--brand-cyan-active) 12%, transparent);
+  outline: 2px solid var(--brand-cyan-active);
+}

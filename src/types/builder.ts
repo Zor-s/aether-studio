@@ -25,6 +25,8 @@ export interface CanvasElement extends TextContent {
   id: string;
   name?: string;
   parentId?: string;
+  /** Distinguishes current blocks from retired layout and button records. */
+  blockVersion?: 1;
   type: string;
   textRole?: TextRole;
   category: "layout" | "basic" | "media" | "forms";
@@ -42,7 +44,24 @@ export interface CanvasElement extends TextContent {
     borderStyle?: string;
     borderWidth?: string;
     borderColor?: string;
-    direction?: string;
+    direction?: "column" | "row" | "grid" | "free";
+    columns?: string;
+    responsive?: "keep" | "stack" | "page";
+    wrap?: "wrap" | "nowrap";
+    /** Percentages of available travel inside a Free container. */
+    freeX?: string;
+    freeY?: string;
+    freeWidth?: string;
+    containerWidth?: string;
+    containerHeight?: string;
+    minWidth?: string;
+    maxHeight?: string;
+    backgroundImage?: string;
+    backgroundSize?: "cover" | "contain" | "auto";
+    backgroundPosition?: "center" | "top" | "bottom" | "left" | "right";
+    backgroundRepeat?: "no-repeat" | "repeat";
+    shadow?: "none" | "sm" | "md" | "lg" | "xl" | "2xl" | "glow";
+    opacity?: string;
     justify?: string;
     alignItems?: string;
     gap?: string;
@@ -69,6 +88,7 @@ export interface CanvasElement extends TextContent {
     startNumber?: number;
     buttonVariant?: "solid" | "outline" | "ghost" | "soft" | "glass";
     buttonSize?: "sm" | "md" | "lg" | "xl";
+    buttonAlign?: "left" | "center" | "right";
     buttonWidth?: "auto" | "full";
     buttonIcon?:
       | "none"

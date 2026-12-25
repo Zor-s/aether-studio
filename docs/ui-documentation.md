@@ -35,7 +35,7 @@ The builder toggle changes the document theme immediately and persists the exist
 
 The workspace backdrop and canvas frame follow the editor appearance. The page content container has `.light`, while its authored background, text, font, and `--brand-*` values still come from page settings. This keeps the actual page faithful in both editor themes.
 
-The canvas and desktop inspector share a rounded workspace with a page title bar. The canvas sits within a plain backdrop and its own rounded frame. The Add text and Layers panel stays to the left. The inspector places the selected block title and category controls directly above the editable fields. A selected block shows a drag grip on the left and a vertical rail on the right with grouped move arrows, Duplicate, and Delete.
+The canvas and desktop inspector share a rounded workspace with a page title bar. The canvas sits within a plain backdrop and its own rounded frame. The Add blocks and Layers panel stays to the left. The inspector places the selected block title and category controls directly above the editable fields. A selected top-level block shows a drag grip on the left and a vertical rail on the right with grouped move arrows, Duplicate, and Delete. Inside a Container, the grip, block label and actions appear together above or below the selected child.
 
 The canvas frame fills the available workspace width.
 
@@ -46,8 +46,9 @@ The canvas frame fills the available workspace width.
 - The How it works and Docs introductions reference Tailwind's `--container-*` width tokens directly. The project spacing tokens share names such as `md` and `xl` and take precedence in abbreviated maximum-width utilities.
 - Builder sidebars share a 288px width token. The toolbar shows Projects, History, and a theme toggle. The draft title stays above the canvas. Narrow screens put Tools and History on a second row. The History menu remains available on phones, and wider screens also show Undo and Redo. Outside the builder, Home, How it works, Docs, and Projects share consistent navigation, with the current page highlighted.
 - Public headers wrap on narrow viewports. The builder starts with **John Doe — Sample Portfolio**, and Projects labels the matching example card **Demo**. Its example address is `portfolio.example.com`, and its stats dialog labels the figures **Sample data**. The **Sample projects** heading and **Add sample card** buttons identify the temporary examples. Each **Open builder** link opens the same browser draft. **Preview domains** edits the sample card for this visit. Its DNS records are illustrative. **View sample stats** shows page views, form submissions and an example week. Long domain values wrap, and modal inputs can shrink.
+- Button uses a pointer over a rounded button. Container uses a dashed boundary around two offset blocks. The same artwork appears in Add blocks (46 px), Layers and empty block pickers (16 px), the inspector header (20 px), canvas hover and drag labels (16 px), and the selected block label (14 px). Block names provide accessible labels. Action icons keep their own meanings.
 - Projects, the return to Page settings, the walkthrough's Open builder link, and list item move controls use the shared `DirectionArrow` icon. Text or an accessible name identifies each action.
-- Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers shows Text and Image blocks in page order.
+- Add blocks, Layers, the inspector, and the Tools drawer share header insets and segmented controls with a visible active state. The drawer uses Build for Add blocks and Layers, and Edit for settings. Layers indents children under their containers.
 - Sidebars, menus, and other scroll panels share a thin scrollbar with a transparent track and a thumb colored by the nearest theme. Sidebar gutters keep fields aligned when content overflows. Chromium scrollbar arrows are hidden. Interactive controls receive visible keyboard focus. Reduced-motion preferences disable decorative animation and transitions.
 - The onboarding flow, domain settings, analytics, and inspector popovers use the same surface, border, and text tokens as the rest of the application.
 - How it works illustrates a selected Text block and the **Edit text on canvas** action. The figure caption explains how to edit a block, and the illustration stays out of keyboard navigation.
@@ -55,11 +56,11 @@ The canvas frame fills the available workspace width.
 
 ### C.2 Beginner-Friendly Builder Language and Visuals
 
-The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. The empty canvas shows only **Add block** until you open the block picker. The gallery uses block descriptions for search and shows just the preview and name. Choose **Layers** to browse blocks in page order. An empty list shows **No layers yet**.
+The builder starts with one sample Text block. Choose Text in the existing Add blocks gallery on desktop or in mobile Tools. The empty canvas shows only **Add block** until you open the block picker. The gallery uses block descriptions for search and shows each block’s icon and name. Choose **Layers** to browse blocks in page order. An empty list shows **No layers yet**.
 
 - **Direct editing**. A single click selects a Text block. Double-click the text to place the caret, press Enter on a focused block, or choose the pencil button (**Edit text on canvas**). Select words to open the floating **Bold**, **Italic**, and **Link** toolbar beside them. The toolbar and link editor follow the builder’s light or dark appearance. Choose **Link** on linked text to change or remove its address. If the address is invalid, the form keeps the typed value and selected text so you can correct the link and apply it again. While typing, Ctrl+Z or Command+Z undoes an edit within the block. Enter inserts a line break, and paste brings in plain text. Click or tap outside the editor, or press Ctrl+Enter or Command+Enter to save the text and formatting as one page history step. Escape closes the link input first if open, then cancels the edit, then clears block selection.
 - **Text settings** open with **Typography** expanded. Collapse it to reach **Spacing** and **Border** more quickly. **Text type** offers Paragraph and Heading 1–3 for the entire block. **Weight** sets the base weight of the entire block. The first type change on older paragraphs adopts the new type’s size if the block carries an older starter size. Other custom typography continue to apply. **Use type defaults** restores the current type’s size, weight, and line height and keeps the block’s text, formatting, and other styles. New paragraphs use 16 px regular weight, left alignment, relaxed line height, and the page font and color. Text uses the chosen color opacity. **Line height** appears in **Typography**, with Tight, Normal, and Relaxed choices. **Spacing** and **Border** open independently below.
-- **Page settings** opens with **Title & reset** and **Layout** expanded. Change the page title or use **Start blank** in the first card. Starting blank removes all blocks and resets the page settings in one undoable action. Layout contains Content width, Page padding and Block gap. **Fonts & colors** contains the page font, default text color and background. Click empty canvas space or the Page settings return link to leave a block’s settings.
+- **Page settings** opens with **Title & reset** and **Layout** expanded. Change the page title or use **Start blank** in the first card. Starting blank removes all blocks and resets the page settings in one undoable action. Layout contains Content width and Page padding. Block gap appears with two or more top-level blocks. **Fonts & colors** contains the page font, default text color and background. Click empty canvas space or the Page settings return link to leave a block’s settings.
 - **Public copy:** Home and onboarding introduce the builder. How it works follows a sample portfolio through editing. Builder Help covers editing, arranging blocks, settings, and recovering drafts saved in the browser. Projects use short action names and identify sample stats.
 
 ### Inspector layout
@@ -71,6 +72,20 @@ Each branch meets the center of its label, including wrapped labels and the resi
 Image URL and Destination errors appear below their inputs. Image width, loading, aspect ratio and fit show compact values when closed. Open the menu to see the full descriptions.
 
 **Typography** groups font, size and weight above a divider, with line height, alignment and color below. Text blocks also have Text type. The alignment buttons expose the direction and selection to assistive technology. The same card appears as a collapsed subsection under Image → Content → Caption with its own values and defaults.
+
+#### When controls appear
+
+The inspector displays the values in use on the canvas. A new border starts at 1 px. Some older Buttons and Containers have a border style with no saved thickness. These show 0 px and stay invisible until you increase the thickness. Older vertical margins show separate top and bottom values with zero at the sides. A Free layout with an implicit 300 px minimum shows Auto while stacked. An explicitly saved minimum stays in effect.
+
+The same option group follows the same visibility rules wherever it appears in the desktop inspector and mobile Edit drawer. The inspector follows the current canvas layout. A hidden style control keeps its value. For example, select Row and set Alignment to Center. If the children fill the height of their line, Alignment disappears. Increase the minimum height to give them room and Center returns.
+
+- **Page settings** shows Block gap when there are at least two top-level blocks. Children inside a container count toward that container’s Gap.
+- **Links** show Open in new tab for a valid destination. A linked image needs a Link label when its alt text is blank.
+- **Container** shows Distribution when there is space along the layout direction and Alignment when the children can move across it. Each wrapped line is considered separately. Wrap requires at least two children. Gap normally needs two children, but it also changes the width of a multi-column grid with just one child.
+- **Responsive stacking** hides the original row wrapping, grid columns and Free positions while the group is stacked. When narrow stays available. Choose Keep layout to work with the original mode at that width.
+- **Free position** replaces a nested container’s Width, Min width and Max width while active. A child at 100% width has no horizontal travel. A child that fills the available height has no vertical travel.
+- **Image** hides placement alignment at full width. The caption keeps its own typography controls. Image fit depends on a fixed aspect ratio. For Container backgrounds, Cover hides Repeat because the image fills the area.
+- **Text and Button** show text alignment when the text can move within its box. A fitted button can move within its wrapper when there is room. A full-width button supports label alignment and hides button placement.
 
 ### C.3 History and Quiet Feedback
 
@@ -106,7 +121,7 @@ Page settings control the canvas background, page typography, and block layout.
    - **Block gap** (`gap`) sets the vertical space between neighboring blocks on the page. New pages start at 16 px.
    - **Content width** (`widthMode`) limits how wide the centered block stack can grow. The presets are Up to 768 px (default), Up to 1,024 px, Up to 1,280 px, and Full width. The stack shrinks to fit smaller screens.
 
-3. **Text → Spacing** and **Image → Spacing** both include Padding inside the block and Margin around it. Each has an **All** control for even spacing and an **Each** control for top, right, bottom, and left. Page padding uses the same controls. **All** is the default for new spacing settings. Switching back to **All** applies the top value to all four sides. Older unequal spacing opens in **Each** and keeps its values.
+3. Every block’s **Spacing** card includes Padding inside the block and Margin around it. Each has an **All** control for even spacing and an **Each** control for top, right, bottom, and left. Page padding uses the same controls. **All** is the default for new spacing settings. Switching back to **All** applies the top value to all four sides. Older unequal spacing opens in **Each** and keeps its values.
 
 
 ---
@@ -198,7 +213,7 @@ src/app/builder/_builder/
 ├── panels/
 │   ├── left-sidebar.tsx           # Add blocks and Layers
 │   ├── component-tree.tsx         # Layer rows and actions
-│   ├── right-sidebar.tsx          # Page, Text and Image settings panels
+│   ├── right-sidebar.tsx          # Page and block settings panels
 │   ├── right-sidebar/             # Inspector sections, dropdowns, and color pickers
 │   └── dashboard-navbar.tsx       # Mobile Tools drawer
 ├── toolbar/                      # Header, history, theme, and notifications
@@ -214,7 +229,7 @@ The sample project card and project dialogs live in `src/app/projects/_component
 3. **Canvas Outlines**: A solid outline identifies the selected block. A dashed hover outline can suggest a target before selection. During inline editing, one quieter outline marks the writable area inside the block padding. Outlines are hidden during dragging.
 
 4. **History Stack Dropdown**: Integrated directly into the top header navbar adjacent to the Undo/Redo buttons. Renders a compact state selector pill (`History (X/Y)`) that stays visible across all history stack lengths and opens an overlay dropdown menu containing scrollable time-travel steps dynamically labeled based on elements added, deleted, edited, or reordered. Automatically synchronized during `localStorage` hydration and `BroadcastChannel` multi-tab state sync.
-5. **Add blocks**: The gallery retains its card layout, search, and category filters. Choose **Content** for Text or **Media** for Image. The empty state appears when the selected category or search has no matches.
+5. **Add blocks**: The gallery retains its card layout, search, and category filters. Choose **Content** for Text and Button, **Media** for Image or **Layout** for Container. The empty state appears when the selected category or search has no matches.
 6. **Layers Panel**: Rows follow block order on the page. Select, rename, duplicate, move, or delete a block from Layers.
 7. **Dropdowns and pickers**: Style dropdowns, the font picker, and color pickers open above the canvas and inspector, including inside the narrow-window drawer. Menus flip upward when there is more room above and scroll when space is limited. Clicking outside dismisses the popup. Escape closes the popup and returns focus to its trigger. A second Escape closes the drawer. Project dialogs sit above editor menus.
 8. **Color pickers** use the same controls for page backgrounds, page text, block text, and borders. The saturation and brightness handle stays visible at the edges. Hue and opacity have separate keyboard-operable sliders. The opacity track uses the current color. Named swatches mark the active color, and the format selector changes how the color is displayed. Type a HEX, RGB, or HSL value and press Enter or Apply to commit it. Invalid input leaves the canvas color unchanged.
@@ -245,9 +260,34 @@ The sample project card and project dialogs live in `src/app/projects/_component
 
 ## 6. Arranging Blocks
 
-Text and Image blocks share a vertical stack. New blocks appear after the selection, or at the end of the page when nothing is selected. **Move up** and **Move down** in Layers reorder the stack.
+With no selection, new blocks go to the end of the page. Select a Container to add a child or select another block to add a sibling after it. Empty containers also offer their own **Add block** picker.
 
-Mouse and pen users can drag a block or its left-side grip. Touch dragging uses the grip so the page can still scroll. The block follows your grab point up and down. Neighbors make room when the center of a Text block or the grab point of an Image block passes theirs. **Drop here** appears on the held block when releasing will change its position. Releasing moves the block into the open space and creates one undo step. Press Escape or release outside the canvas to return it to its original position.
+**Layers** shows nested groups in page order. Choose a block, then set **Parent** to a container or **Page**. Use **Move up** and **Move down** to change sibling order. Renaming a container makes it easier to find in the Parent list. Duplicate and Delete include the entire group. Undo reverses either action in one step.
+
+Drag a block with a mouse or pen, or use the grip on touchscreens. On a page with containers, aim inside a container to move a block into it or at a sibling’s edge to insert beside it. Escape cancels a drag.
+
+### Button
+
+Choose **Content → Button**. In **Label & link**, enter a label and a destination. A blank label displays **Button**. Open **Typography** beneath Label to style it. **Size & position** offers Fit label and Full width. Position moves a fitted button within the available space. **Fill, border & effects** includes background, border, corners and hover effects.
+
+Button and Image accept HTTP or HTTPS URLs, page paths starting with a single slash, fragments, email links and phone links. Clearing Destination resets the tab choice. Click the arrow beside a valid destination to test it in a new tab. A regular click on the canvas selects the block.
+
+### Container
+
+Choose **Layout → Container** and add blocks to it. New containers start as a vertical stack with 16 px padding and gap. Select the container to edit its layout, or select a child to change that block. Containers can nest and each has its own layout.
+
+| Layout mode | What it controls |
+| --- | --- |
+| **Stack** | Children run vertically. Distribution controls vertical placement and alignment controls horizontal placement. |
+| **Row** | Children run horizontally. Choose one row or allow wrapping. Distribution runs across the row and alignment runs vertically. |
+| **Grid** | Choose one to six equal columns. Children fill cells in Layers order. Alignment positions them vertically within each cell. |
+| **Free** | Drag children to place or overlap them. Select a child for **Free position**. Use Layers to reach covered blocks or change their parent. Later siblings paint on top. |
+
+**Free position** works for Text, Image, Button and nested Container blocks. The width starts at 50% of the available content width and accepts 10–100%. Horizontal and vertical positions run from 0% to 100% of the room left after the child's size and margins. A value of 100% reaches the far edge. Positioning overrides the child’s normal width while Free is active. A Free container starts with a 300 px minimum height unless a height or limit is specified. A direct drag shows the moving block. When moving between containers the outline estimates height using the original block, so wrapping can shift its final position. Press Escape to cancel. Moving across overlapping siblings keeps the block in the same container.
+
+**When narrow** applies to Row, Grid and Free. New groups stack vertically at 416 px or less of container width. Fit content uses the enclosing width so the group can expand again. **By page** measures the page content area and preserves the previous behavior for saved horizontal groups. **Keep** retains the original mode. Stacking preserves saved positions, widths and order for when space returns.
+
+**Size** groups minimum and maximum values under Width and Height. Choose Auto, Fit content or custom pixels (1–4096), or set the width as a percentage (1–100%). Previous width and height presets remain available. Constrained heights let excess content scroll. **Spacing** controls padding and margin together or by side. **Background** accepts a color and an optional HTTPS image without credentials. Setting an image reveals its size and position. Contain and Original also offer Repeat. Check text contrast on photos because inherited text uses the fill color. **Border** includes corners. **Effects** adjusts shadow and opacity for the whole group, including its contents. Use Layers to select an invisible group.
 
 Page settings → Layout sets the starting content width to a maximum of 768 px, the page padding to 24 px, and the gap between blocks to 16 px. Text begins with 0 px padding and margin, so the page supplies the default spacing. Use the Text block’s **Spacing** controls for an individual adjustment. Saved block and page spacing is preserved.
 
@@ -286,7 +326,7 @@ The saturation and brightness area uses pointer capture and arrow-key input. Hue
 
 ### C. Recovery of Older Drafts
 
-The builder restores Text and URL Image blocks in page order. Text from inside older layouts appears directly on the page. Older tablet and phone styles are skipped, and base styles carry forward.
+The builder restores all four block types and their container relationships. Text from inside older layouts appears directly on the page. Older tablet and phone styles are skipped, and base styles carry forward.
 
 ### D. Touch Accessibility & Portal Positioning Synchronization
 - **Touch support**: The color plane uses Pointer Events for mouse, pen, and touch. Hue and opacity use native range controls.
@@ -301,6 +341,8 @@ Text inherits the page font and text color by default. Use **Typography** for fo
 
 Choose **Add blocks → Media → Image**, then paste a public HTTPS image URL in **Content**. **Alt text** and **Caption** are optional. Expand **Image link** in the same card and enter a **Destination**. A valid destination reveals **Open in new tab** and, when alt text is blank, **Link label**. URL fields validate on blur. **Loading** defaults to Lazy. Choose Eager to load the image right away. Click the image on the canvas to select it.
 
+Ctrl-click or Command-click a linked image or button to test its destination. A regular click selects the block.
+
 Use **Size & position** for width, alignment, aspect ratio and image fit. **Spacing** contains padding and margin. **Borders & effects** groups border style, thickness, color and corner radius above a divider, with shadow and hover effect below it. Rounding stays available with no border. The editor shows a placeholder before you set the URL and a message if the image fails to load.
 
 Inside **Content**, open **Typography** beneath **Caption** to use the same font, size, weight, line height, alignment, and color controls as Text. You can set these options even with an empty caption. They apply only to that caption. Image alignment positions the image and caption together. New captions start at 14 px with a 1.4 line height and inherit the page font and color. The size, weight, and line-height menus offer their caption defaults. The font menu and **Use page color** restore inherited font and color. Older drafts keep their caption appearance when opened.
@@ -309,7 +351,7 @@ Choosing a fixed **Aspect ratio** reveals **Image fit** beneath it. Under **Widt
 
 ## Starter Template and Draft Recovery
 
-New drafts start with one Text block. **Page settings → Title & reset → Start blank** removes all blocks and resets the title and page styles in one undoable action, and the empty canvas offers **Text** and **Image** under **Add block**.
+New drafts start with one Text block. **Page settings → Title & reset → Start blank** removes all blocks and resets the title and page styles in one undoable action, and the empty canvas offers all four types under **Add block**.
 
 ### History After Refresh
 
@@ -323,12 +365,16 @@ Saved history uses the same action names throughout the list, including the firs
 
 ### Drag Presentation
 
-The held block keeps its width. Text also keeps its wrapping. A pale blue dashed frame follows it while neighboring blocks animate into their projected positions. On release, the block settles from where you let go, whether it moved up, moved down, or returned to its original slot. With reduced motion enabled, the held block still follows the pointer and blocks move immediately into position when released.
+Pages with containers use a floating preview and highlight valid drop locations. On pages without containers, the held block keeps its width. Text also keeps its wrapping. A pale blue dashed frame follows it while neighboring blocks animate into their projected positions. On release, the block settles from where you let go, whether it moved up, moved down, or returned to its original slot. With reduced motion enabled, the held block still follows the pointer and blocks move immediately into position when released.
 
 If an image loads during a drag, the held block stays under the pointer and the available drop positions update to match the new layout. You can also pick up a Text block while it is settling and continue dragging from its visible position.
 
+### Selecting containers
+
+Click or tap unused space to select the innermost Container at that point. This includes padding, gaps between children, unused grid cells and the blank area around Add block. The picker buttons remain interactive. Select a child by clicking the block itself or choosing it in Layers.
+
 ### Selecting Thin and Tiny Components
 
-On the canvas, components narrower or shorter than 24px have a 48px selection and drag area on that axis. This applies to empty or short Text blocks as well. This extra pointer tolerance is invisible. The hover and selection outlines follow the actual block, and the label and action toolbar are positioned from that boundary. Different block sizes or spacing can still produce different outlines. Authored dimensions and page spacing remain unchanged.
+On the canvas, top-level components narrower or shorter than 24px have a 48px selection and drag area on that axis. This applies to empty or short Text blocks as well. This extra pointer tolerance is invisible. The hover and selection outlines follow the actual block, and the label and action toolbar are positioned from that boundary. Different block sizes or spacing can still produce different outlines. Authored dimensions and page spacing remain unchanged.
 
 Direct clicks on content and editor controls take priority over nearby targets. Overlapping tolerances choose the nearest actual edge within the visible canvas. Mouse/pen dragging can begin in the tolerance area; touch scrolling stays available and selection occurs on tap. Scrolling, leaving the canvas, blur, resizing, dragging, and removal clear the nearby-hover cue.

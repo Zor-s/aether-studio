@@ -2,12 +2,13 @@
 
 import { INSPECTOR_TITLES } from "../../../state/builder-labels";
 import { SettingsDivider, SettingsSection } from "../settings-panel";
-import type { StyleControls } from "../style-controls";
-import { getSpacingValues } from "@/lib/spacing";
+import { useBlockSettings } from "../block-settings-panel";
+import { getBlockMargin, getSpacingValues } from "@/lib/spacing";
 import SpacingControl from "./spacing-control";
 
-export default function SpacingSection({ getStyleValue, handleStyleChange }: StyleControls) {
-  const padding = getStyleValue("padding");
+export default function SpacingSection() {
+  const { element, controls: { handleStyleChange } } = useBlockSettings();
+  const { padding } = element.styles;
   return (
     <SettingsSection title={INSPECTOR_TITLES.spacing} icon="spacing">
       <SpacingControl
@@ -18,7 +19,7 @@ export default function SpacingSection({ getStyleValue, handleStyleChange }: Sty
       <SettingsDivider />
       <SpacingControl
         label="Margin"
-        {...getSpacingValues(getStyleValue("margin"), "block")}
+        {...getBlockMargin(element.type, element.styles.margin)}
         onChange={value => handleStyleChange("margin", value)}
       />
     </SettingsSection>

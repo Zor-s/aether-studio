@@ -1,14 +1,16 @@
 "use client";
 
+import BlockIcon from "@/components/icons/block-icon";
 import React, { useState } from "react";
-import ComponentTree from "./component-tree";
+import ComponentTree, { type ComponentTreeProps } from "./component-tree";
 import { BUILDER_BLOCKS, type BuilderBlockType } from "../state/element-factory";
 import { CanvasElement } from "@/types/builder";
 import sidebarStyles from "@/components/sidebar.module.css";
 
-const categories = { all: "All", basic: "Content", media: "Media" } as const;
+const categories = { all: "All", basic: "Content", media: "Media", layout: "Layout" } as const;
 
 interface LeftSidebarProps {
+  onReorder?: ComponentTreeProps["onReorder"];
   onAddBlock: (type: BuilderBlockType) => void;
   canvasElements?: CanvasElement[];
   selectedElementId?: string | null;
@@ -20,7 +22,7 @@ interface LeftSidebarProps {
 }
 
 export default function LeftSidebar({
-  onAddBlock, canvasElements = [], selectedElementId = null,
+  onAddBlock, onReorder, canvasElements = [], selectedElementId = null,
   onSelectElement = () => {}, onRenameElement = () => {},
   onDuplicateElement = () => {}, onMoveElement = () => {}, onDeleteElement = () => {},
 }: LeftSidebarProps) {
@@ -55,7 +57,7 @@ export default function LeftSidebar({
                 className="h-9 lg:h-9.5 w-full rounded-lg border border-panel-border bg-panel pr-3 pl-9 text-sm text-foreground placeholder-text-muted focus:border-accent-primary" />
               <svg aria-hidden="true" className="pointer-events-none absolute top-2.5 left-3 size-4 lg:size-4.5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="m21 21-6-6" /><circle cx="10" cy="10" r="7" /></svg>
             </div>
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Block categories">
+            <div className="grid grid-cols-[0.7fr_1.35fr_1fr_1.1fr] gap-0.5" role="group" aria-label="Block categories">
               {(Object.keys(categories) as (keyof typeof categories)[]).map(category => (
                 <button type="button" key={category} aria-pressed={activeCategory === category}
                   onClick={() => setActiveCategory(category)} className={sidebarStyles.switchButton}>
@@ -68,23 +70,14 @@ export default function LeftSidebar({
       </div>
       <div className={`${sidebarStyles.scrollArea} flex-1 px-2 pt-1 pb-4`}>
         {activePanel === "layers" ? (
-          <ComponentTree canvasElements={canvasElements} selectedElementId={selectedElementId} onSelectElement={onSelectElement}
+          <ComponentTree onReorder={onReorder} canvasElements={canvasElements} selectedElementId={selectedElementId} onSelectElement={onSelectElement}
             onRenameElement={onRenameElement} onDuplicateElement={onDuplicateElement} onMoveElement={onMoveElement} onDeleteElement={onDeleteElement} />
         ) : visibleBlocks.length ? (
           <div className="grid grid-cols-2 gap-2.5">
             {visibleBlocks.map(({ type, label }) => (
               <button key={type} type="button" onClick={() => onAddBlock(type)} aria-label={`Add ${label}`}
                 className="group min-w-0 cursor-pointer rounded-xl border border-panel-border bg-background/60 p-2.5 text-left transition-colors hover:border-accent-primary/60 hover:bg-accent-soft">
-                <svg aria-hidden="true" viewBox="0 0 96 54" fill="none" className="w-full text-text-muted group-hover:text-accent-primary">
-                  <rect x="1" y="1" width="94" height="52" rx="7" stroke="currentColor" opacity=".22" />
-                  {type === "image" ? (
-                    <g stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="25" y="10" width="46" height="34" rx="4" />
-                      <circle cx="37" cy="20" r="3" />
-                      <path d="m26 38 11-11 8 8 12-14 13 14" />
-                    </g>
-                  ) : <path d="M14 17h58M14 24h68M14 31h62M14 38h40" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />}
-                </svg>
+                <BlockIcon type={type} size={46} className="mx-auto text-text-muted group-hover:text-accent-primary" />
                 <div className="mt-sm flex items-center justify-between gap-xs">
                   <span className="min-w-0 text-xs font-medium leading-tight text-foreground">{label}</span>
                   <svg aria-hidden="true" className="size-3.5 shrink-0 text-text-muted group-hover:text-accent-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>

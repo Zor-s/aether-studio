@@ -3,28 +3,31 @@
 import type { ReactNode } from "react";
 import { INSPECTOR_TITLES } from "../../../state/builder-labels";
 import { SettingsField, SettingsDivider, SettingsSection } from "../settings-panel";
-import type { PageSettings } from "@/types/builder";
-import type { StyleControls } from "../style-controls";
-import { DEFAULT_TEXT_BORDER_COLOR } from "@/lib/text-presentation";
+import { useBlockSettings } from "../block-settings-panel";
+import { getBorderValues } from "@/lib/styles/effective-settings";
 import CustomSelect from "../custom-select";
 import ColorPicker from "../color-picker";
+import { BackgroundColorField } from "./background-section";
 
-interface BorderSectionProps extends StyleControls {
+interface BorderSectionProps {
+  showBackground?: boolean;
   showCorners?: boolean;
   children?: ReactNode;
-  themePalette: PageSettings["themePalette"];
 }
 
 export default function BorderSection({
-  getStyleValue,
-  handleStyleChange,
-  themePalette,
+  showBackground = false,
   showCorners = false,
   children,
 }: BorderSectionProps) {
-  const borderStyle = getStyleValue("borderStyle") || "none";
+  const { element, controls: { handleStyleChange }, pageSettings: { themePalette } } = useBlockSettings();
+  const { style: borderStyle, color, width, radius } = getBorderValues(element);
+  const title = showBackground
+    ? children ? INSPECTOR_TITLES.fillBorderEffects : INSPECTOR_TITLES.fillAndBorder
+    : children ? INSPECTOR_TITLES.bordersAndEffects : INSPECTOR_TITLES.border;
   return (
-    <SettingsSection title={children ? INSPECTOR_TITLES.bordersAndEffects : INSPECTOR_TITLES.border} icon="border">
+    <SettingsSection title={title} icon="border">
+      {showBackground && <BackgroundColorField />}
       <SettingsField
         label="Border style"
         dependents={borderStyle !== "none" && (
@@ -34,15 +37,15 @@ export default function BorderSection({
                 <input
                   type="range"
                   aria-label="Border thickness"
-                  min="1"
-                  max="8"
-                  step="1"
-                  value={getStyleValue("borderWidth") || "1"}
+                  min={Number(width) < 1 ? 0 : 1}
+                  max={Math.max(8, Number(width))}
+                  step={Number.isInteger(Number(width)) ? 1 : "any"}
+                  value={width}
                   onChange={(e) => handleStyleChange("borderWidth", e.target.value)}
                   className="min-w-0 flex-1 accent-accent-primary cursor-pointer"
                 />
                 <span className="text-xs font-mono text-foreground w-10 text-right">
-                  {getStyleValue("borderWidth") || "1"} px
+                  {width} px
                 </span>
               </div>
             </SettingsField>
@@ -50,7 +53,7 @@ export default function BorderSection({
             <SettingsField label="Color">
               <ColorPicker
                 label="Choose border color"
-                value={getStyleValue("borderColor") || DEFAULT_TEXT_BORDER_COLOR}
+                value={color}
                 onChange={value => handleStyleChange("borderColor", value)}
                 themePalette={themePalette}
               />
@@ -61,6 +64,7 @@ export default function BorderSection({
         <CustomSelect
           label="Border style"
           value={borderStyle}
+          placeholder={borderStyle}
           onChange={value => handleStyleChange("borderStyle", value)}
           options={[
             { value: "none", label: "None" },
@@ -74,7 +78,8 @@ export default function BorderSection({
         <SettingsField label="Corner radius">
           <CustomSelect
             label="Corner radius"
-            value={getStyleValue("borderRadius") || "rounded-none"}
+            value={radius}
+            placeholder={radius}
             onChange={value => handleStyleChange("borderRadius", value)}
             options={[
               { value: "rounded-none", label: "None" },

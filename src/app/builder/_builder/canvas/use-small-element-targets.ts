@@ -39,12 +39,11 @@ export function useSmallElementTargets(ref: RefObject<HTMLDivElement | null>, di
   const targetAt = (target: EventTarget, x: number, y: number) => {
     const root = ref.current;
     if (disabled || !root || !(target instanceof Element) || target.closest('[data-editor-controls],input,textarea,select,[contenteditable="true"]')) return null;
-    const actual = target.closest<HTMLElement>('[data-canvas-block-id]');
-    // Never steal a direct hit from content, controls, or an adjacent block.
-    if (actual && !["section","container","grid-2"].includes(actual.dataset.canvasBlockType || "")) return null;
+    // A direct hit always wins, including container padding and gaps between children.
+    if (target.closest("[data-canvas-block-id]")) return null;
     const clip = root.getBoundingClientRect();
     return findSmallTarget(Array.from(small.current).flatMap(node => {
-      if (!node.isConnected || actual && (node === actual || !actual.contains(node))) return [];
+      if (!node.isConnected || node.parentElement?.closest("[data-canvas-block-id]")) return [];
       const r=node.getBoundingClientRect();
       if (r.right<clip.left || r.left>clip.right || r.bottom<clip.top || r.top>clip.bottom) return [];
       // Do not reach through a clipping container's hidden content.

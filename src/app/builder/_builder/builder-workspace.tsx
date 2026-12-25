@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { UNTITLED_PAGE } from "@/lib/styles/effective-settings";
 import PageFrameIcon from "@/components/icons/page-frame-icon";
 import sidebarStyles from "@/components/sidebar.module.css";
 import { useTheme } from "@/components/theme-provider";
@@ -9,6 +10,7 @@ import { CanvasDragProvider } from "./canvas/use-canvas-drag";
 import WorkspaceCanvas from "./canvas/workspace-canvas";
 import DashboardNavbar from "./panels/dashboard-navbar";
 import LeftSidebar from "./panels/left-sidebar";
+import { InspectorLayoutContext, useInspectorLayout } from "./panels/right-sidebar/use-inspector-layout";
 import RightSidebar from "./panels/right-sidebar";
 import { useSyncState } from "./persistence/use-sync-state";
 import { INITIAL_PAGE_SETTINGS } from "./state/initial-page-settings";
@@ -61,6 +63,7 @@ export default function BuilderWorkspace() {
   } = useCanvasState(INITIAL_PAGE_SETTINGS);
 
   const selectedId = selectedElement?.id;
+  const inspectorLayout = useInspectorLayout(workspaceRef, selectedElement, canvasElements, pageSettings);
   useLayoutEffect(() => {
     const duplicate = pendingDuplicate.current;
     pendingDuplicate.current = null;
@@ -88,10 +91,10 @@ export default function BuilderWorkspace() {
   });
 
   const closeTools = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
-  const addBlock = (type: BuilderBlockType) => {
-    handleAddBlock(type);
+  const addBlock = (type: BuilderBlockType, parentId?: string) => {
+    handleAddBlock(type, parentId);
     if (window.innerWidth >= 1024) return;
-    if (type === "image") {
+    if (type !== "paragraph") {
       setActiveMobileDrawerTab("styles");
       setSidebarOpen(true);
     } else {
@@ -124,7 +127,7 @@ export default function BuilderWorkspace() {
     setCanvasTextEdit({ id: element.id, caret });
   };
 
-  const pageTitle = pageSettings.seoTitle?.trim() || "Untitled page";
+  const pageTitle = pageSettings.seoTitle?.trim() || UNTITLED_PAGE;
 
   return (
     <div ref={workspaceRef} data-builder-cursors className="flex h-dvh flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
@@ -145,11 +148,11 @@ export default function BuilderWorkspace() {
         onJumpToHistoryStep={handleJumpToHistoryStep}
       />
 
-      {/* Editor Body Wrapper */}
       <div className="flex flex-row flex-1 overflow-hidden relative">
+        <InspectorLayoutContext value={inspectorLayout}>
         {/* Left Component Registry Sidebar (Hidden on mobile/tablet viewports) */}
         <div className="hidden lg:flex">
-          <LeftSidebar
+          <LeftSidebar onReorder={handleReorderElements}
             onAddBlock={addBlock}
             canvasElements={canvasElements}
             selectedElementId={selectedElement?.id || null}
@@ -196,7 +199,7 @@ export default function BuilderWorkspace() {
             </CanvasDragProvider>
 
             <div className="hidden lg:flex">
-              <RightSidebar
+              <RightSidebar elements={canvasElements}
                 onStartBlank={handleStartBlank}
                 selectedElement={selectedElement}
                 onUpdateElement={handleUpdateElement}
@@ -234,13 +237,13 @@ export default function BuilderWorkspace() {
           <div className="flex-1 overflow-hidden flex flex-col bg-panel">
             {activeMobileDrawerTab === "blocks" ? (
               <div className="flex-1 flex flex-col overflow-hidden [&>aside]:border-r-0 [&>aside]:w-full">
-                <LeftSidebar
+                <LeftSidebar onReorder={handleReorderElements}
                   onAddBlock={addBlock}
                   canvasElements={canvasElements}
                   selectedElementId={selectedElement?.id || null}
                   onSelectElement={(id) => {
                     const element = canvasElements.find((item) => item.id === id);
-                    if (element) handleSelectElement(element);
+                    if (element) setSelectedElement(element);
                   }}
                   onRenameElement={handleRenameElement}
                   onDuplicateElement={duplicateBlock}
@@ -250,7 +253,7 @@ export default function BuilderWorkspace() {
               </div>
             ) : (
               <div className="flex-1 flex flex-col overflow-hidden [&>aside]:border-l-0 [&>aside]:w-full">
-                <RightSidebar
+                <RightSidebar elements={canvasElements}
                   onStartBlank={handleStartBlank}
                   selectedElement={selectedElement}
                   onUpdateElement={handleUpdateElement}
@@ -263,6 +266,7 @@ export default function BuilderWorkspace() {
             )}
           </div>
         </DashboardNavbar>
+        </InspectorLayoutContext>
       </div>
 
       <ToastContainer toasts={toasts} onClose={removeToast} />

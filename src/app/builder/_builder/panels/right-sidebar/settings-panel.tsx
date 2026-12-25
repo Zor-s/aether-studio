@@ -4,6 +4,8 @@ import { useId, type ReactNode } from "react";
 import sidebarStyles from "@/components/sidebar.module.css";
 import styles from "./settings-panel.module.css";
 
+export const inputClass = "min-h-10 min-w-0 w-full rounded-lg border border-panel-border bg-background px-2 py-2 text-xs font-normal text-foreground";
+
 type Content = { children: ReactNode };
 
 export default function SettingsPanel({ children }: Content) {
@@ -43,6 +45,8 @@ export function SettingsField({ label, children, action, hint, dependents, nativ
 }
 
 const icons = {
+  size: "M4 10V4h6M4 4l6 6m10 4v6h-6m6 0-6-6M14 4h6v6M4 14v6h6",
+  effects: "m10 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2v6m-3-3h6M19 16v6m-3-3h6",
   typography: "M2 19 8 5l6 14M4 14h8m4-3c4-2 6 0 6 2v6m0-5h-3a2.5 2.5 0 1 0 0 5q3 0 3-3",
   spacing: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4",
   border: "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",

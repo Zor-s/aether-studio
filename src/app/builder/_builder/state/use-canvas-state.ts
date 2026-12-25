@@ -1,4 +1,5 @@
-import type { CanvasDropPlacement } from "./drag-utils";
+import { UNTITLED_PAGE } from "@/lib/styles/effective-settings";
+import type { CanvasDropPlacement, FreePosition } from "./drag-utils";
 import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { CanvasElement, PageSettings } from "@/types/builder";
 import { INITIAL_ELEMENTS, createBuilderElement, type BuilderBlockType } from "./element-factory";
@@ -19,7 +20,7 @@ export function useCanvasState(initialSettings: PageSettings) {
   const setCanvasElements = useCallback((elements: CanvasElement[]) => dispatch({ type: "restore", elements }), []);
   const setPageSettings = useCallback((settings: PageSettings) => dispatch({ type: "restore", settings }), []);
   const handleUpdatePageSettings = useCallback((updates: Partial<PageSettings>) => dispatch({ type: "settings", updates, time: Date.now() }), []);
-  const handleStartBlank = useCallback(() => dispatch({ type: "start-blank", settings: { ...initialSettings, seoTitle: "Untitled page" } }), [initialSettings]);
+  const handleStartBlank = useCallback(() => dispatch({ type: "start-blank", settings: { ...initialSettings, seoTitle: UNTITLED_PAGE } }), [initialSettings]);
   const handleUndo = useCallback(() => dispatch({ type: "undo" }), []);
   const handleRedo = useCallback(() => dispatch({ type: "redo" }), []);
   const handleJumpToHistoryStep = useCallback((index: number) => dispatch({ type: "jump", index }), []);
@@ -48,8 +49,8 @@ export function useCanvasState(initialSettings: PageSettings) {
   const handleUpdateElement = useCallback((id: string, updates: Partial<CanvasElement>) => dispatch({ type: "update", id, updates, time: Date.now() }), []);
   const handleEditText = useCallback((edit: Omit<Extract<EditorAction, { type: "edit-text" }>, "type">) =>
     dispatch({ type: "edit-text", ...edit }), []);
-  const handleAddBlock = useCallback((type: BuilderBlockType) => {
-    dispatch({ type: "add-block", element: createBuilderElement(type) });
+  const handleAddBlock = useCallback((type: BuilderBlockType, parentId?: string) => {
+    dispatch({ type: "add-block", element: createBuilderElement(type), parentId });
   }, []);
   const handleDeleteElement = useCallback((id: string) => dispatch({ type: "delete", id }), []);
   const handleRenameElement = useCallback((id: string, name: string) => dispatch({ type: "rename", id, name }), []);
@@ -59,7 +60,8 @@ export function useCanvasState(initialSettings: PageSettings) {
     return getDuplicateElementId(idSeed, 0);
   }, []);
   const handleMoveElement = useCallback((id: string, direction: "up" | "down") => dispatch({ type: "move", id, direction }), []);
-  const handleReorderElements = useCallback((sourceId: string, targetId: string, placement?: CanvasDropPlacement) => dispatch({ type: "reorder", sourceId, targetId, placement }), []);
+  const handleReorderElements = useCallback((sourceId: string, targetId: string, placement?: CanvasDropPlacement, position?: FreePosition) =>
+    dispatch({ type: "reorder", sourceId, targetId, placement, position }), []);
 
   return {
     selectedElement, setSelectedElement,

@@ -1,7 +1,8 @@
 "use client";
 
+import { resolvePageSettings } from "@/lib/styles/effective-settings";
 import { INSPECTOR_TITLES } from "../../state/builder-labels";
-import type { PageSettings } from "@/types/builder";
+import type { CanvasElement, PageSettings } from "@/types/builder";
 import PageDetailsSection from "./sections/page-details-section";
 import LayoutSettingsSection from "./sections/layout-settings-section";
 import CanvasThemeSection from "./sections/canvas-theme-section";
@@ -9,11 +10,13 @@ import SettingsPanel, { SettingsDivider, SettingsSection } from "./settings-pane
 
 interface PageSettingsTabProps {
   pageSettings: PageSettings;
+  elements: CanvasElement[];
   onStartBlank?: () => void;
   onUpdatePageSettings: (updates: Partial<PageSettings>) => void;
 }
 
-export default function PageSettingsTab({ pageSettings, onStartBlank, onUpdatePageSettings }: PageSettingsTabProps) {
+export default function PageSettingsTab({ elements, pageSettings: authoredSettings, onStartBlank, onUpdatePageSettings }: PageSettingsTabProps) {
+  const pageSettings = resolvePageSettings(authoredSettings);
   return (
     <SettingsPanel>
       <SettingsSection
@@ -37,7 +40,7 @@ export default function PageSettingsTab({ pageSettings, onStartBlank, onUpdatePa
         )}
       </SettingsSection>
       <SettingsSection title={INSPECTOR_TITLES.pageLayout} icon="layout" initiallyOpen>
-        <LayoutSettingsSection pageSettings={pageSettings} onUpdatePageSettings={onUpdatePageSettings} />
+        <LayoutSettingsSection elements={elements} pageSettings={pageSettings} onUpdatePageSettings={onUpdatePageSettings} />
       </SettingsSection>
       <SettingsSection title={INSPECTOR_TITLES.pageTheme} icon="palette">
         <CanvasThemeSection

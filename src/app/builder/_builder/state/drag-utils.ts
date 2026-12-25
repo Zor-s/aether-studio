@@ -1,4 +1,5 @@
 import type { CanvasElement } from "@/types/builder";
+import { getFreePosition } from "@/lib/container-layout";
 
 export type DropPlacement = "before" | "after";
 export type DropAxis = "vertical" | "horizontal";
@@ -43,7 +44,8 @@ export function reorderSiblingElements(elements: CanvasElement[], sourceId: stri
 }
 
 export type CanvasDropPlacement = DropPlacement | "inside";
-export type CanvasDrop = { targetId: string; placement: CanvasDropPlacement };
+export type FreePosition = { x: number; y: number };
+export type CanvasDrop = { targetId: string; placement: CanvasDropPlacement; position?: FreePosition };
 
 /** A grid's direct children are its tracks. Content can move into a track, not become one by accident. */
 export function getCanvasMoveRules(elements: CanvasElement[], sourceId: string) {
@@ -77,11 +79,14 @@ export function getCanvasMoveRules(elements: CanvasElement[], sourceId: string) 
     return true;
   };
 
-  const resolve = ({ targetId, placement }: CanvasDrop) => {
+  const resolve = ({ targetId, placement, position }: CanvasDrop) => {
     const target = byId.get(targetId);
     if (!target || targetId === sourceId) return null;
+    if (position !== undefined && (placement !== "inside" || target.type !== "container" ||
+      target.styles.direction !== "free" || ![position?.x, position?.y].every(value =>
+        Number.isInteger(value) && value >= 0 && value <= 100))) return null;
     if (placement === "inside") {
-      if (!["section", "container"].includes(target.type) || targetId === sourceParentId || !canMoveTo(targetId)) return null;
+      if (!["section", "container"].includes(target.type) || (!position && targetId === sourceParentId) || !canMoveTo(targetId)) return null;
       return { parentId: targetId, referenceId: undefined, after: true };
     }
     if (placement !== "before" && placement !== "after") return null;
@@ -89,7 +94,9 @@ export function getCanvasMoveRules(elements: CanvasElement[], sourceId: string) 
     return canMoveTo(parentId) ? { parentId, referenceId: targetId, after: placement === "after" } : null;
   };
 
-  return { sourceParentId, columnOnly, resolve };
+  const index = source && byId.get(sourceParentId ?? "")?.styles?.direction === "free"
+    ? elements.filter(item => item.parentId === sourceParentId).indexOf(source) : 0;
+  return { sourceParentId, sourcePosition: source && getFreePosition(source, index), columnOnly, resolve };
 }
 
 function placeCanvasBlock(
@@ -112,6 +119,16 @@ function placeCanvasBlock(
 }
 
 export function dropCanvasBlock(elements: CanvasElement[], sourceId: string, drop: CanvasDrop): CanvasElement[] {
-  const destination = getCanvasMoveRules(elements, sourceId).resolve(drop);
-  return destination ? placeCanvasBlock(elements, sourceId, destination.parentId, destination.referenceId, destination.after) : elements;
+  const rules = getCanvasMoveRules(elements, sourceId);
+  const destination = rules.resolve(drop);
+  if (!destination) return elements;
+  const moved = placeCanvasBlock(elements, sourceId, destination.parentId, destination.referenceId, destination.after);
+  if (!drop.position) return moved;
+  const freeX = String(drop.position.x), freeY = String(drop.position.y);
+  const index = moved.findIndex(element => element.id === sourceId);
+  const source = moved[index];
+  if (moved === elements && rules.sourcePosition?.x === drop.position.x && rules.sourcePosition.y === drop.position.y) return moved;
+  const positioned = moved.slice();
+  positioned[index] = { ...source, styles: { ...source.styles, freeX, freeY } };
+  return positioned;
 }

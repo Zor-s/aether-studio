@@ -6,12 +6,12 @@ import type { HTMLAttributes, PointerEvent, ReactNode, RefObject } from "react";
 import type { CanvasElement } from "@/types/builder";
 import { isBuilderBlock } from "../state/element-factory";
 import { dropCanvasBlock, getCanvasMoveRules, reorderSiblingElements } from "../state/drag-utils";
-import type { CanvasDropPlacement, DropAxis } from "../state/drag-utils";
+import type { CanvasDropPlacement, DropAxis, FreePosition } from "../state/drag-utils";
 import { captureDragGeometry } from "./drag-geometry";
 import { captureLayoutMotion } from "./layout-motion-snapshot";
 import { startPointerDrag } from "./pointer-drag";
 
-interface DragSession { source: HTMLElement; sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean; openSlot: boolean }
+interface DragSession { source: HTMLElement; sourceId: string; targetId: string | null; placement: CanvasDropPlacement | null; axis: DropAxis; transfer: boolean; openSlot: boolean; position?: FreePosition }
 const orderKey = (elements: CanvasElement[]) => JSON.stringify(elements.map(element => [element.id, element.parentId ?? null]));
 interface CanvasDragContextValue {
   session: DragSession | null;
@@ -26,7 +26,7 @@ interface CanvasDragContextValue {
 const DragContext = createContext<CanvasDragContextValue | null>(null);
 interface CanvasDragProviderProps {
   elements: CanvasElement[];
-  onReorder: (sourceId: string, targetId: string, placement: CanvasDropPlacement) => void;
+  onReorder: (sourceId: string, targetId: string, placement: CanvasDropPlacement, position?: FreePosition) => void;
   children: ReactNode;
 }
 
@@ -45,7 +45,7 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
     const active = current.current;
     const { elements, onReorder } = props.current;
     const drop = commit && active?.targetId && active.placement
-      ? { targetId: active.targetId, placement: active.placement } : null;
+      ? { targetId: active.targetId, placement: active.placement, position: active.position } : null;
     const next = active && drop ? dropCanvasBlock(elements, active.sourceId, drop) : elements;
     const moved = next !== elements;
     if (active?.openSlot) {
@@ -58,7 +58,9 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
     if (active) clickUntil.current = Date.now() + 400;
     const complete = () => {
       setSession(null);
-      if (active && drop && moved) onReorder(active.sourceId, drop.targetId, drop.placement);
+      if (!active || !drop || !moved) return;
+      if (drop.position) onReorder(active.sourceId, drop.targetId, drop.placement, drop.position);
+      else onReorder(active.sourceId, drop.targetId, drop.placement);
     };
     if (active?.openSlot) {
       flushSync(complete);
@@ -77,15 +79,15 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
     event.preventDefault(); event.stopPropagation();
     finish(false);
     const original = props.current.elements;
-    const openSlot = original.every(element => !element.parentId && isBuilderBlock(element));
-    const startY = event.clientY;
+    const openSlot = original.every(element => !element.parentId && element.type !== "container" && isBuilderBlock(element));
+    const grab = { x: event.clientX, y: event.clientY };
     let rules: ReturnType<typeof getCanvasMoveRules>;
     // Measure after the movement threshold, not on every ordinary selection click.
     let geometry: ReturnType<typeof captureDragGeometry> = null;
     pointerCleanup.current = startPointerDrag(event.nativeEvent, source, {
       onStart: () => {
         rules = getCanvasMoveRules(original, id);
-        geometry = captureDragGeometry(source, rules, openSlot ? startY : undefined);
+        geometry = captureDragGeometry(source, rules, openSlot ? grab.y : undefined, grab);
         if (settleTimer.current) clearTimeout(settleTimer.current);
         setSettledId(null);
         const next: DragSession = { source, sourceId: id, targetId: null, placement: null, axis: geometry?.axis ?? "vertical", transfer: false, openSlot };
@@ -93,6 +95,7 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
         if (openSlot) flushSync(() => setSession(next));
         else setSession(next);
       },
+      getFreePreview: () => geometry?.getFreePreview(),
       onMove: (x, y, checkLayout) => {
         const active = current.current;
         if (!active) return;
@@ -104,7 +107,7 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
         const transfer = !!destination && destination.parentId !== rules.sourceParentId;
         if (targetId !== active.targetId || placement !== active.placement) {
           const axis = targetId ? geometry?.axisFor?.(targetId) ?? active.axis : active.axis;
-          const next = { ...active, targetId, placement, axis, transfer };
+          const next = { ...active, targetId, placement, axis, transfer, position: slot?.position };
           const order = targetId && placement && placement !== "inside" && !transfer
             ? reorderSiblingElements(original, id, targetId, placement)
             : original;
@@ -113,6 +116,9 @@ export function CanvasDragProvider({ elements, onReorder, children }: CanvasDrag
           // Commit the visual slot before this animation frame paints, rather than
           // letting concurrent rendering postpone sibling movement until release.
           flushSync(() => setSession(next));
+        } else if (slot?.position) {
+          // Only the local landing preview and release coordinates change per frame.
+          current.current = { ...active, position: slot.position };
         }
       },
       onEnd: () => finish(true, geometry), onCancel: () => finish(false),

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS test harness for the Node test runner. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -109,7 +110,7 @@ function providerHarness(initialElements) {
   render();flush();
   return{render,hook,calls,pointerEvent,flushMicrotasks:flush,
     start(id,handle=false){(handle?hook(id).dragHandleProps:hook(id).nativeHandlers)[handle?'onPointerDown':'onPointerDown'](pointerEvent());gesture.onStart();render();},
-    over(targetId,placement='after'){hit=targetId?{targetId,placement}:null;gesture.onMove(0,0);render();},
+    over(targetId,placement='after',position){hit=targetId?{targetId,placement,position}:null;gesture.onMove(0,0);render();},
     end(){gesture.onEnd();render();},cancel(){gesture.onCancel();render();},
     unmount(){slots.forEach(slot=>slot.cleanup?.());},get value(){return currentValue;}, get gesture(){return gesture;}};
 }
@@ -129,6 +130,23 @@ test('returning to the original slot and cancelled/outside drags preserve the tr
   const h=providerHarness([block('a'),block('b')]);h.start('a');h.over('b');h.over(null);
   assert.equal(ids(h.value.previewElements).join(','),'a,b');h.end();assert.equal(h.calls.length,0);
   h.start('a');h.over('b');h.cancel();assert.equal(h.value.session,null);assert.equal(h.calls.length,0);h.unmount();
+});
+test('free positioning commits the latest coordinates once without reordering overlapping children', () => {
+  const group = {...block('group'), type:'container', styles:{direction:'free'}};
+  const elements = [group, block('held', group.id), block('peer', group.id)];
+  const h = providerHarness(elements);
+  h.start('held');
+  h.over('group', 'inside', {x:20,y:30});
+  h.cancel();
+  assert.equal(h.calls.length, 0);
+  h.start('held', true);
+  h.over('group', 'inside', {x:50,y:25});
+  h.over('group', 'inside', {x:90,y:0});
+  assert.equal(h.value.previewElements, elements);
+  assert.equal(h.calls.length, 0);
+  h.end();
+  assert.deepEqual(h.calls, [['held', 'group', 'inside', {x:90,y:0}]]);
+  h.unmount();
 });
 test('mouse body drag ignores nested blocks and editor controls; touch body allows scrolling', () => {
   const h=providerHarness([block('a'),block('b')]);

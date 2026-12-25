@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { CanvasElement, PageSettings, TextContent } from "@/types/builder";
-import { collectPageFonts, formatFontFamily } from "@/lib/style-scope";
+import { collectPageFonts, fontStylesheet, formatFontFamily } from "@/lib/style-scope";
+import { resolvePageSettings } from "@/lib/styles/effective-settings";
 import { mapColor } from "@/lib/styles/style-utils";
 import {
   PAGE_WIDTH_MAP,
@@ -13,6 +14,7 @@ import { IMAGE_BLOCK_CSS } from "@/lib/image-block";
 import type { BuilderBlockType } from "../state/element-factory";
 import { useCanvasDragActive, useCanvasDragPreview } from "./use-canvas-drag";
 import { useSmallElementTargets } from "./use-small-element-targets";
+import { indexChildren } from "../state/tree-utils";
 import EmptyLayout from "./empty-layout";
 import CanvasElementRenderer from "./canvas-element-renderer";
 
@@ -29,7 +31,7 @@ interface WorkspaceCanvasProps {
   onDuplicateElement?: (id: string) => void;
   onMoveElement?: (id: string, direction: "up" | "down") => void;
   pageSettings: PageSettings;
-  onAddBlock: (type: BuilderBlockType) => void;
+  onAddBlock: (type: BuilderBlockType, parentId?: string) => void;
 }
 
 export default function WorkspaceCanvas({
@@ -44,9 +46,10 @@ export default function WorkspaceCanvas({
   onDeleteElement = () => {},
   onDuplicateElement = () => {},
   onMoveElement = () => {},
-  pageSettings,
+  pageSettings: authoredSettings,
   onAddBlock,
 }: WorkspaceCanvasProps) {
+  const pageSettings = resolvePageSettings(authoredSettings);
   const canvasElements = useCanvasDragPreview(committedElements);
   const isEditingText = canvasElements.some(element => element.id === canvasTextEdit?.id);
   const isBlockDragging = useCanvasDragActive();
@@ -76,12 +79,34 @@ export default function WorkspaceCanvas({
 
   const uniqueFonts = collectPageFonts(canvasElements, pageSettings);
 
-  const googleFontsUrl =
-    uniqueFonts.length > 0
-      ? `https://fonts.googleapis.com/css2?family=${uniqueFonts
-          .map((f) => `${encodeURIComponent(f)}:wght@300;400;500;600;700;800`)
-          .join("&family=")}&display=swap`
-      : "";
+  const children = indexChildren(canvasElements);
+  function renderBlocks(parentId?: string, free = false): React.ReactNode {
+    const siblings = children.get(parentId);
+    if (!siblings) return <EmptyLayout onAddBlock={type => onAddBlock(type, parentId)} />;
+    return siblings.map((el, index) => (
+      <CanvasElementRenderer
+        key={el.id}
+        element={el}
+        freeIndex={free ? index : undefined}
+        renderChildren={el.type === "container" ? active => renderBlocks(el.id, active) : undefined}
+        editingText={canvasTextEdit?.id === el.id}
+        initialCaret={canvasTextEdit?.id === el.id ? canvasTextEdit.caret : undefined}
+        onEditText={onEditText}
+        onTextInput={onTextInput}
+        onFinishTextEdit={onFinishTextEdit}
+        canvasElements={canvasElements}
+        selectedElementId={selectedElementId}
+        onSelectElement={onSelectElement}
+        onDeleteElement={onDeleteElement}
+        onDuplicateElement={onDuplicateElement}
+        onMoveElement={onMoveElement}
+        setSelectedElementId={setSelectedElementId}
+        themePalette={themePalette}
+      />
+    ));
+  }
+
+  const googleFontsUrl = fontStylesheet(uniqueFonts);
 
   return (
     <div
@@ -115,46 +140,27 @@ export default function WorkspaceCanvas({
             "--canvas-viewport-height": viewportHeight > 0 ? `${viewportHeight}px` : undefined,
             padding: getPagePaddingCSS(pageSettings.padding),
             backgroundColor: mapColor(
-              pageSettings.backgroundColor || "#ffffff",
+              pageSettings.backgroundColor,
               themePalette
             ),
-            color: mapColor(pageSettings.textColor || "#01303f", themePalette),
-            fontFamily: formatFontFamily(pageSettings.fontFamily || "Inter"),
+            color: mapColor(pageSettings.textColor, themePalette),
+            fontFamily: formatFontFamily(pageSettings.fontFamily),
           } as React.CSSProperties}
         >
           <div
             className="portfolio-wrapper w-full"
             style={{
+              containerType: "inline-size",
               display: "flex",
               flexDirection: "column",
               marginLeft: "auto",
               marginRight: "auto",
-              maxWidth: PAGE_WIDTH_MAP[pageSettings.widthMode ?? ""] ?? "768px",
-              gap: SPACE_MAP[pageSettings.gap ?? ""] ?? "1.5rem",
+              maxWidth: PAGE_WIDTH_MAP[pageSettings.widthMode],
+              gap: SPACE_MAP[pageSettings.gap],
             }}
           >
             <style>{IMAGE_BLOCK_CSS}</style>
-            {!canvasElements.length && <EmptyLayout onAddBlock={onAddBlock} />}
-            {canvasElements
-              .map((el) => (
-                <CanvasElementRenderer
-                  key={el.id}
-                  element={el}
-                  editingText={canvasTextEdit?.id === el.id}
-                  initialCaret={canvasTextEdit?.id === el.id ? canvasTextEdit.caret : undefined}
-                  onEditText={onEditText}
-                  onTextInput={onTextInput}
-                  onFinishTextEdit={onFinishTextEdit}
-                  canvasElements={canvasElements}
-                  selectedElementId={selectedElementId}
-                  onSelectElement={onSelectElement}
-                  onDeleteElement={onDeleteElement}
-                  onDuplicateElement={onDuplicateElement}
-                  onMoveElement={onMoveElement}
-                  setSelectedElementId={setSelectedElementId}
-                  themePalette={themePalette}
-                />
-              ))}
+            {renderBlocks()}
           </div>
         </div>
       </div>

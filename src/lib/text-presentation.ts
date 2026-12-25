@@ -20,6 +20,10 @@ export const TEXT_LINE_HEIGHTS = {
   relaxed: { label: "Relaxed", value: "1.625" },
 };
 
+export const BUTTON_TYPOGRAPHY_DEFAULTS: TypographyDefaults = {
+  fontSize: "text-md", fontWeight: "font-semibold", lineHeight: "normal",
+};
+
 export const CAPTION_TYPOGRAPHY_DEFAULTS: TypographyDefaults = {
   fontSize: "0.875rem",
   fontWeight: "inherit",
@@ -35,6 +39,10 @@ const roleDefaults = {
 
 export function readTextRole(value: unknown): TextRole | undefined {
   return typeof value === "string" && Object.hasOwn(roleDefaults, value) ? value as TextRole : undefined;
+}
+
+export function getTextTag(role: unknown) {
+  return readTextRole(role) ?? "p";
 }
 
 export function getTextDefaults(role: unknown): TypographyDefaults {
@@ -97,8 +105,9 @@ export function readTypographyStyles(value: unknown): TypographyStyles {
   };
 }
 
-export function getTypographyValues(styles: TypographyStyles, defaults: TypographyDefaults): TypographyDefaults {
+export function getTypographyValues(styles: TypographyStyles, defaults: TypographyDefaults) {
   return {
+    align: styles.align ?? "left",
     fontSize: styles.fontSize || defaults.fontSize,
     fontWeight: styles.fontWeight || defaults.fontWeight,
     lineHeight: readTextLineHeight(styles.lineHeight) ?? defaults.lineHeight,

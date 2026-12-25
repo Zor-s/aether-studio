@@ -18,8 +18,8 @@ const STEPS = [
     ),
   },
   {
-    title: "Add text or an image",
-    description: "Open Add blocks and choose Text or Image. Images need a public HTTPS URL.",
+    title: "Choose your blocks",
+    description: "Add Text, Image or Button blocks. Use a Container to group them in a row or a column.",
     icon: (
       <svg className="w-14 h-14 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1h-4a1 1 0 01-1-1V5z" />

@@ -1,3 +1,4 @@
+import { getLinkValues } from "./block-link";
 import type { CanvasElement, ImageWidthPercentage } from "@/types/builder";
 
 export function isUrlImage(element: CanvasElement): boolean {
@@ -14,32 +15,13 @@ export function readImageUrl(value: unknown): string | undefined {
   }
 }
 
-export function readImageLink(value: unknown): string | undefined {
-  if (typeof value !== "string") return;
-  const trimmed = value.trim();
-  if (!trimmed) return;
-  if (/^(\/(?!\/)|#)/.test(trimmed)) return trimmed;
-  if (/^(mailto:|tel:)/i.test(trimmed) && !/\s/.test(trimmed)) return trimmed;
-  if (/^https?:\/\//i.test(trimmed)) {
-    try {
-      const url = new URL(trimmed);
-      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
-        return url.href;
-      }
-    } catch {
-      return;
-    }
-  }
-}
-
 export function readImageFields(element: CanvasElement) {
   return {
     src: readImageUrl(element.src),
     alt: typeof element.alt === "string" ? element.alt.trim() : "",
     linkLabel: typeof element.imageLinkLabel === "string" ? element.imageLinkLabel.trim() : "",
     caption: typeof element.caption === "string" ? element.caption.trim() || undefined : undefined,
-    link: readImageLink(element.link),
-    linkTarget: element.linkTarget === "_blank" ? ("_blank" as const) : ("_self" as const),
+    ...getLinkValues(element),
   };
 }
 
@@ -55,12 +37,18 @@ export function toImageWidthPercentage(value: number): ImageWidthPercentage | un
   if (Number.isFinite(value) && value >= 1 && value <= 100) return `${value}%`;
 }
 
-export function getImageWidth(value?: string): ImageWidthPercentage | "auto" {
-  if (value && Object.hasOwn(LEGACY_IMAGE_WIDTHS, value)) return LEGACY_IMAGE_WIDTHS[value];
-  if (value && /^\d+(?:\.\d+)?%$/.test(value)) {
-    return toImageWidthPercentage(Number.parseFloat(value)) ?? "100%";
+function resolveImageWidth(value?: string) {
+  if (value && Object.hasOwn(LEGACY_IMAGE_WIDTHS, value)) {
+    return { width: LEGACY_IMAGE_WIDTHS[value], widthMode: value };
   }
-  return "100%";
+  const percent = typeof value === "string" && /^\d+(?:\.\d+)?%$/.test(value)
+    && toImageWidthPercentage(Number.parseFloat(value));
+  return percent ? { width: percent, widthMode: "percentage" }
+    : { width: LEGACY_IMAGE_WIDTHS.full, widthMode: "full" };
+}
+
+export function getImageWidth(value?: string): ImageWidthPercentage | "auto" {
+  return resolveImageWidth(value).width;
 }
 
 export const IMAGE_ASPECT_RATIO_MAP: Record<string, string> = {
@@ -123,3 +111,17 @@ export const IMAGE_BLOCK_CSS = `
   .aether-image-hover-grayscale:hover img { filter: grayscale(0%); }
   .aether-image-hover-opacity:hover img { opacity: 0.8; }
 `;
+
+/** Keep the selected preset separate from its rendered percentage. */
+export function getImageValues(s: CanvasElement["styles"]) {
+  const { aspectRatio, imageHover, imageShadow, objectFit, imageWidth } = s;
+  return {
+    ...resolveImageWidth(imageWidth),
+    align: s.align === "center" || s.align === "right" ? s.align : "left",
+    aspectRatio: aspectRatio && Object.hasOwn(IMAGE_ASPECT_RATIO_MAP, aspectRatio) ? aspectRatio : "auto",
+    fit: objectFit && ["cover", "contain", "fill", "none", "scale-down"].includes(objectFit) ? objectFit : "cover",
+    loading: s.loading === "eager" ? "eager" : "lazy",
+    hover: imageHover && Object.hasOwn(IMAGE_HOVER_CLASS_MAP, imageHover) ? imageHover : "none",
+    shadow: imageShadow && Object.hasOwn(IMAGE_SHADOW_MAP, imageShadow) ? imageShadow : "none",
+  } as const;
+}

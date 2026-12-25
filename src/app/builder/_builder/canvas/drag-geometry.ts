@@ -1,5 +1,47 @@
 import { createVerticalSort, findCanvasDrop, findDragSlot, type CanvasDragRect } from "./drag-collision";
 import type { CanvasDrop, DropAxis, getCanvasMoveRules } from "../state/drag-utils";
+import type { FreePreview } from "./drag-preview";
+
+interface Point { x: number; y: number }
+
+/** Store a percentage of usable travel so the child stays inside a resized parent. */
+function placementAxis(start: number, distance: number, pointer: number, grab: number, fallback: number) {
+  const percent = distance > 0 ? (pointer - grab - start) * 100 / distance : fallback;
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  return { value, offset: start + Math.max(0, distance) * value / 100 };
+}
+
+function freePlacement(
+  node: HTMLElement, rect: CanvasDragRect, held: CanvasDragRect, margin: CSSStyleDeclaration,
+  grab: Point, position: NonNullable<ReturnType<typeof getCanvasMoveRules>["sourcePosition"]>,
+) {
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const box = getComputedStyle(node);
+  const left = px(box.borderLeftWidth), top = px(box.borderTopWidth);
+  const insetX = px(box.paddingLeft) + px(margin.marginLeft);
+  const insetY = px(box.paddingTop) + px(margin.marginTop);
+  // Resolved track dimensions account for scrollbars and children taller than a fixed container.
+  const contentWidth = px(box.gridTemplateColumns) ||
+    rect.width - left - px(box.borderRightWidth) - px(box.paddingLeft) - px(box.paddingRight);
+  const contentHeight = px(box.gridTemplateRows) ||
+    rect.height - top - px(box.borderBottomWidth) - px(box.paddingTop) - px(box.paddingBottom);
+  const direct = rect.id === held.parentId;
+  const width = direct ? held.width : Math.max(0, contentWidth * position.width / 100
+    - px(margin.marginLeft) - px(margin.marginRight));
+  const height = held.height;
+  const travelX = contentWidth - px(margin.marginLeft) - px(margin.marginRight) - width;
+  const travelY = contentHeight - px(margin.marginTop) - px(margin.marginBottom) - height;
+  const offsetX = (grab.x - held.left) * width / held.width;
+  const offsetY = grab.y - held.top;
+  return (point: Point) => {
+    const x = placementAxis(insetX, travelX, point.x - rect.left - left + node.scrollLeft, offsetX, position.x);
+    const y = placementAxis(insetY, travelY, point.y - rect.top - top + node.scrollTop, offsetY, position.y);
+    return {
+      drop: { targetId: rect.id, placement: "inside", position: { x: x.value, y: y.value } } as const,
+      preview: { parent: node, left: x.offset, top: y.offset, width, height },
+    };
+  };
+}
 
 function readAxis(parent: HTMLElement): DropAxis {
   const style = getComputedStyle(parent);
@@ -8,7 +50,7 @@ function readAxis(parent: HTMLElement): DropAxis {
 }
 
 /** Capture once so live sorting and animations cannot move the pointer's targets. */
-export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<typeof getCanvasMoveRules>, flatStartY?: number) {
+export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<typeof getCanvasMoveRules>, flatStartY?: number, grab?: Point) {
   const parent = source.parentElement;
   const viewport = source.closest<HTMLElement>('[data-canvas-scroll]');
   if (!parent || !viewport) return null;
@@ -61,6 +103,10 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
   const children = new Map<string | undefined, CanvasDragRect[]>();
   const axes = new Map<string, DropAxis>();
   const nodes = new Map<string, HTMLElement>();
+  const scrollFrames = new Map<HTMLElement, { rect: CanvasDragRect; descendants: CanvasDragRect[]; x: number; y: number }>();
+  let parentRect: CanvasDragRect | undefined;
+  const freeLayouts = new Map<string, ReturnType<typeof freePlacement>>();
+  let freePreview: FreePreview | undefined;
   const page = !verticalSort && rules && !rules.columnOnly ? viewport.querySelector<HTMLElement>(".portfolio-wrapper") : null;
   const pageBounds = page?.getBoundingClientRect();
   if (page) {
@@ -74,12 +120,25 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
       }
       const rect = readRect(node, targetAxis);
       if (!rect.width || !rect.height) continue;
+      if (node === parent) parentRect = rect;
+      if (scrollFrames.size) {
+        for (let ancestor: HTMLElement | null = node.parentElement; ancestor && ancestor !== viewport; ancestor = ancestor.parentElement) {
+          scrollFrames.get(ancestor)?.descendants.push(rect);
+        }
+      }
+      if (rect.type === "container" && getComputedStyle(node).overflow === "auto") {
+        scrollFrames.set(node, { rect, descendants: [], x: node.scrollLeft, y: node.scrollTop });
+      }
       all.push(rect);
+      const held = siblings[heldIndex];
+      if (node.dataset.freeLayout === "true" && grab && held?.width && held.height && rules?.sourcePosition) {
+        freeLayouts.set(rect.id, freePlacement(node, rect, held, getComputedStyle(source), grab, rules.sourcePosition));
+      }
       axes.set(rect.id, targetAxis);
       nodes.set(rect.id, node);
-      const siblings = children.get(rect.parentId) ?? [];
-      siblings.push(rect);
-      children.set(rect.parentId, siblings);
+      const group = children.get(rect.parentId) ?? [];
+      group.push(rect);
+      children.set(rect.parentId, group);
     }
     all.sort((a, b) => b.depth - a.depth);
   }
@@ -93,6 +152,7 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
   };
   return {
     axis,
+    getFreePreview: () => freePreview,
     axisFor: (id: string) => axes.get(id) ?? axis,
     keepTargetInView(id: string, commit: () => void) {
       const target = nodes.get(id);
@@ -102,16 +162,51 @@ export function captureDragGeometry(source: HTMLElement, rules?: ReturnType<type
       if (target.isConnected) viewport.scrollTop += readRect(target, axis).top - top;
     },
     resolve(sourceId: string, x: number, y: number, checkLayout = false): CanvasDrop | null {
+      freePreview = undefined;
       if (verticalSort && checkLayout) refreshVerticalSort();
       const clip = viewport.getBoundingClientRect();
       if (!source.isConnected || x < clip.left || x > clip.right || y < clip.top || y > clip.bottom) return null;
       const point = { x: x + viewport.scrollLeft - startScroll.x, y: y + viewport.scrollTop - startScroll.y };
       if (verticalSort && flatStartY !== undefined) return verticalSort(point.y - flatStartY);
-      const withinParent = point.x >= bounds.left - 12 && point.x <= bounds.right + 12 && point.y >= bounds.top - 12 && point.y <= bounds.bottom + 12;
-      const siblingSlot = withinParent ? findDragSlot(siblings, sourceId, point, axis) : null;
+      // Nested scroll frames move their own children without moving the page.
+      // Clipped blocks must never intercept a drop on visible content below them.
+      const contains = (rect: CanvasDragRect, margin = 0) => point.x >= rect.left - margin && point.x <= rect.left + rect.width + margin
+        && point.y >= rect.top - margin && point.y <= rect.top + rect.height + margin;
+      let hidden: Set<CanvasDragRect> | undefined;
+      for (const [node, frame] of scrollFrames) {
+        const dx = node.scrollLeft - frame.x, dy = node.scrollTop - frame.y;
+        const outside = !contains(frame.rect);
+        if (!dx && !dy && !outside) continue;
+        frame.x += dx;
+        frame.y += dy;
+        for (const child of frame.descendants) {
+          child.left -= dx;
+          child.top -= dy;
+          if (outside) (hidden ??= new Set()).add(child);
+        }
+      }
+      const withinParent = parentRect ? !hidden?.has(parentRect) && contains(parentRect, 12)
+        : point.x >= bounds.left - 12 && point.x <= bounds.right + 12 && point.y >= bounds.top - 12 && point.y <= bounds.bottom + 12;
+      const direct = rules?.sourceParentId && freeLayouts.get(rules.sourceParentId);
+      const group = parentRect ? children.get(parentRect.id) ?? siblings : siblings;
+      const siblingSlot = withinParent && !direct ? findDragSlot(group, sourceId, point, axis) : null;
       if (!rules || rules.columnOnly || !pageBounds) return siblingSlot && accepts(siblingSlot) ? siblingSlot : null;
       const overPage = point.x >= pageBounds.left && point.x <= pageBounds.right;
-      return findCanvasDrop(all, children, sourceId, rules.sourceParentId, point, siblingSlot, accepts, overPage);
+      // Keep overlapping siblings in the same free layout while moving a child.
+      if (direct && parentRect && withinParent && contains(parentRect)) {
+        const result = direct(point);
+        freePreview = result.preview;
+        return result.drop;
+      }
+      const hits = hidden ? all.filter(rect => !hidden.has(rect)) : all;
+      const slot = findCanvasDrop(hits, children, sourceId, rules.sourceParentId, point, siblingSlot, accepts, overPage);
+      if (!slot || !freeLayouts.size) return slot;
+      const destination = rules.resolve(slot)?.parentId;
+      const free = destination && freeLayouts.get(destination);
+      if (!free) return slot;
+      const result = free(point);
+      freePreview = result.preview;
+      return result.drop;
     },
   };
 }

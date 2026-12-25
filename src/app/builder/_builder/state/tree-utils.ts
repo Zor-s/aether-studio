@@ -1,6 +1,17 @@
 import { createElementId, getDuplicateElementId } from "./element-id";
 import { CanvasElement } from "@/types/builder";
 
+/** Sibling order follows the document array even when subtrees are interleaved. */
+export function indexChildren(elements: CanvasElement[]) {
+  const children = new Map<string | undefined, CanvasElement[]>();
+  for (const element of elements) {
+    const siblings = children.get(element.parentId);
+    if (siblings) siblings.push(element);
+    else children.set(element.parentId, [element]);
+  }
+  return children;
+}
+
 /**
  * Recursively finds all descendant element IDs under a given parent ID.
  */

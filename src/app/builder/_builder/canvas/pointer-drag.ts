@@ -1,9 +1,10 @@
-import { createDragPreview } from "./drag-preview";
+import { createDragPreview, type FreePreview } from "./drag-preview";
 
 /** A pointer gesture owns its preview and listeners until release or cancellation. */
 export function startPointerDrag(event: PointerEvent, source: HTMLElement, callbacks: {
   onStart: () => void;
   onMove: (x: number, y: number, checkLayout: boolean) => void;
+  getFreePreview?: () => FreePreview | undefined;
   onEnd: () => void;
   onCancel: () => void;
 }, previewType: "card" | "slot" = "card"): () => void {
@@ -18,6 +19,8 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   let lastScrollX: number | undefined, lastScrollY: number | undefined;
   let heldTop = 0, translation = 0;
   let scrollLimit = Infinity;
+  let scrolled = false;
+  const onScroll = () => { scrolled = true; };
   const cleanup = () => {
     if (ended) return;
     ended = true;
@@ -32,6 +35,7 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
     window.removeEventListener("keydown", key);
     window.removeEventListener("blur", abort);
     window.removeEventListener("dragstart", preventNativeDrag, true);
+    window.removeEventListener("scroll", onScroll, true);
   };
   const cancel = () => { if (!ended) { callbacks.onCancel(); cleanup(); } };
   const update = (checkLayout = false) => {
@@ -47,12 +51,13 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
       }
     }
     const scrollX = scrollArea?.scrollLeft, scrollY = scrollArea?.scrollTop;
-    if (!checkLayout && lastPoint?.x === point.x && lastPoint.y === point.y && lastScrollX === scrollX && lastScrollY === scrollY) return;
+    if (!checkLayout && !scrolled && lastPoint?.x === point.x && lastPoint.y === point.y && lastScrollX === scrollX && lastScrollY === scrollY) return;
+    scrolled = false;
     lastPoint = point;
     lastScrollX = scrollX;
     lastScrollY = scrollY;
-    preview?.move(point.x, point.y);
     callbacks.onMove(point.x, point.y, checkLayout);
+    if (!ended) preview?.move(point.x, point.y, callbacks.getFreePreview?.());
     if (ended || previewType !== "slot") return;
     // A slot change can move the source's layout box in this frame. Offset the
     // new box so the visible block keeps the same grab point through the swap.
@@ -130,5 +135,6 @@ export function startPointerDrag(event: PointerEvent, source: HTMLElement, callb
   window.addEventListener("keydown", key);
   window.addEventListener("blur", abort);
   window.addEventListener("dragstart", preventNativeDrag, true);
+  if (previewType === "card") window.addEventListener("scroll", onScroll, true);
   return cleanup;
 }

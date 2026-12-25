@@ -1,15 +1,14 @@
 import { useState } from "react";
 import BlockIcon from "@/components/icons/block-icon";
-import { BORDER_RADIUS_MAP } from "@/lib/styles/style-maps";
-import { getTypographyStyleProps, mapColor } from "@/lib/styles/style-utils";
+import { canvasLinkProps } from "./canvas-link";
+import { getBlockTypographyProps, getBorderStyleProps } from "@/lib/styles/style-utils";
 import {
   IMAGE_ASPECT_RATIO_MAP,
   IMAGE_HOVER_CLASS_MAP,
   IMAGE_SHADOW_MAP,
-  getImageWidth,
+  getImageValues,
   readImageFields,
 } from "@/lib/image-block";
-import { CAPTION_TYPOGRAPHY_DEFAULTS, DEFAULT_TEXT_BORDER_COLOR } from "@/lib/text-presentation";
 import type { CanvasElement, PageSettings } from "@/types/builder";
 
 interface CanvasImageProps {
@@ -18,28 +17,19 @@ interface CanvasImageProps {
 }
 
 export default function CanvasImage({ element, themePalette }: CanvasImageProps) {
-  const { src, alt, caption } = readImageFields(element);
-  const s = element.styles;
-  const align = s.align === "center" ? "center" : s.align === "right" ? "flex-end" : "flex-start";
-  const width = getImageWidth(s.imageWidth);
-  const aspectRatio = s.aspectRatio && s.aspectRatio !== "auto" ? IMAGE_ASPECT_RATIO_MAP[s.aspectRatio] : undefined;
-  const hoverClass = IMAGE_HOVER_CLASS_MAP[s.imageHover || "none"] || "";
-  const borderRadius = s.borderRadius ? BORDER_RADIUS_MAP[s.borderRadius] || s.borderRadius : undefined;
-  const boxShadow = s.imageShadow && s.imageShadow !== "none" ? IMAGE_SHADOW_MAP[s.imageShadow] : undefined;
-  const hasBorder = Boolean(s.borderStyle && s.borderStyle !== "none");
-
+  const { src, alt, caption, link, linkLabel } = readImageFields(element);
+  const image = getImageValues(element.styles);
+  const align = image.align === "center" ? "center" : image.align === "right" ? "flex-end" : "flex-start";
+  const { width, loading, hover, shadow } = image;
+  const aspectRatio = image.aspectRatio === "auto" ? undefined : IMAGE_ASPECT_RATIO_MAP[image.aspectRatio];
+  const hoverClass = IMAGE_HOVER_CLASS_MAP[hover];
   const mediaStyle: React.CSSProperties = {
-    ...(aspectRatio ? { aspectRatio } : {}),
-    ...(borderRadius ? { borderRadius } : {}),
-    ...(boxShadow ? { boxShadow } : {}),
-    ...(hasBorder
-      ? {
-          borderStyle: s.borderStyle as React.CSSProperties["borderStyle"],
-          borderWidth: `${s.borderWidth || 1}px`,
-          borderColor: s.borderColor ? mapColor(s.borderColor, themePalette) : DEFAULT_TEXT_BORDER_COLOR,
-        }
-      : {}),
+    aspectRatio,
+    boxShadow: IMAGE_SHADOW_MAP[shadow],
+    ...getBorderStyleProps(element, themePalette),
   };
+  const media = <ImageMedia key={src} src={src} alt={alt} loading={loading}
+    objectFit={aspectRatio ? image.fit : undefined} />;
 
   return (
     <figure className="aether-image-block select-none" style={{ alignItems: align }}>
@@ -49,18 +39,14 @@ export default function CanvasImage({ element, themePalette }: CanvasImageProps)
           data-has-aspect={aspectRatio ? "true" : undefined}
           style={mediaStyle}
         >
-          <ImageMedia
-            key={src}
-            src={src}
-            alt={alt}
-            loading={s.loading === "eager" ? "eager" : "lazy"}
-            objectFit={aspectRatio ? (s.objectFit || "cover") : undefined}
-          />
+          {link ? (
+            <a {...canvasLinkProps(element)} className="block h-full" aria-label={alt || linkLabel || link}>
+              {media}
+            </a>
+          ) : media}
         </div>
         {caption && (
-          <figcaption className="aether-image-caption" style={getTypographyStyleProps(
-            element.captionTypography ?? {}, CAPTION_TYPOGRAPHY_DEFAULTS, themePalette,
-          )}>
+          <figcaption className="aether-image-caption" style={getBlockTypographyProps(element, "caption", themePalette)}>
             {caption}
           </figcaption>
         )}
@@ -98,7 +84,7 @@ function ImageMedia({
 
   return (
     <div role="status" className="flex min-h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-panel-border bg-panel px-3 py-4 text-sm text-foreground">
-      <BlockIcon type="image" className="size-5 shrink-0" />
+      <BlockIcon type="image" size={20} className="shrink-0" />
       {failed ? "Image couldn’t load. Check the URL." : "Add an image URL"}
     </div>
   );

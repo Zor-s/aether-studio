@@ -80,6 +80,8 @@ export default function DocsPage() {
                 <li>Double-click the sample text to type directly on the page. Select words to open the formatting toolbar with <strong>Bold</strong>, <strong>Italic</strong>, and <strong>Link</strong>. Formatting appears as you edit. Click outside the editor or press Ctrl+Enter or Command+Enter to save. Press Escape to cancel the edit.</li>
                 <li>In <strong>Add blocks</strong>, choose <strong>Text</strong> to insert another block.</li>
                 <li>To show a photo, choose <strong>Media</strong> and add <strong>Image</strong>. Paste a public HTTPS image URL. In <strong>{INSPECTOR_TITLES.imageContent}</strong>, you can add <strong>Alt text</strong> and a caption. To make the image clickable, open <strong>{INSPECTOR_TITLES.imageLink}</strong> and enter a destination.</li>
+                <li>Choose <strong>Button</strong> to add a link. Enter a label and destination under <strong>{INSPECTOR_TITLES.buttonContent}</strong>. Use the arrow beside the destination to test the link in a new tab.</li>
+                <li>Choose <strong>Layout → Container</strong> to group blocks. Select the container and add a block, or drag an existing block into it.</li>
               </ol>
               <p className="mt-5 rounded-lg border border-panel-border bg-background px-4 py-3 text-sm">
                 On a tablet or phone with the sidebars hidden, open <strong>Tools</strong>. Choose <strong>Build</strong> to add blocks or <strong>Edit</strong> for settings.
@@ -91,14 +93,14 @@ export default function DocsPage() {
                 <li>With a mouse or pen, drag a block up or down. An outlined preview shows how the block fits at the new position. Release it there to move the block.</li>
                 <li>On a touchscreen, tap the block to select it, then pull its <strong>Drag block</strong> handle.</li>
               </ul>
-              <p className="mt-5">Open <strong>Layers</strong> to select Text or Image blocks, move them up or down, or delete them with the trash button.</p>
+              <p className="mt-5">In <strong>Layers</strong>, choose a block and change its <strong>Parent</strong> to move it into a container or back to the page. Duplicating or deleting a container includes its contents.</p>
             </GuideSection>
 
             <GuideSection id="change-the-look">
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Whole page</dt>
-                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>{INSPECTOR_TITLES.pageLayout}</strong> to set <strong>Content width</strong>, <strong>Page padding</strong>, and <strong>Block gap</strong>. Open <strong>{INSPECTOR_TITLES.pageTheme}</strong> for the page font, text color, and background.</dd>
+                  <dd className="mt-1.5">In <strong>Page settings</strong>, open <strong>{INSPECTOR_TITLES.pageLayout}</strong> to set <strong>Content width</strong> and <strong>Page padding</strong>. <strong>Block gap</strong> appears when the page has at least two top-level blocks. Open <strong>{INSPECTOR_TITLES.pageTheme}</strong> for the page font, text color, and background.</dd>
                 </div>
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Text blocks</dt>
@@ -111,6 +113,14 @@ export default function DocsPage() {
                 <div className="rounded-lg border border-panel-border bg-background p-4">
                   <dt className="font-semibold text-foreground">Image captions</dt>
                   <dd className="mt-1.5">Under <strong>{INSPECTOR_TITLES.imageContent}</strong>, find <strong>Caption</strong>. Its <strong>{INSPECTOR_TITLES.typography}</strong> settings apply only to the caption.</dd>
+                </div>
+                <div className="rounded-lg border border-panel-border bg-background p-4">
+                  <dt className="font-semibold text-foreground">Buttons</dt>
+                  <dd className="mt-1.5">Open <strong>{INSPECTOR_TITLES.typography}</strong> beneath Label to style the text. Use <strong>{INSPECTOR_TITLES.buttonLayout}</strong> to place the button or fill its available width.</dd>
+                </div>
+                <div className="rounded-lg border border-panel-border bg-background p-4">
+                  <dt className="font-semibold text-foreground">Containers</dt>
+                  <dd className="mt-1.5">In <strong>{INSPECTOR_TITLES.containerLayout}</strong>, choose Stack, Row, Grid or Free. Use <strong>{INSPECTOR_TITLES.size}</strong> to set dimensions and limits. In Free mode, drag a child or select it in Layers and edit <strong>{INSPECTOR_TITLES.freePosition}</strong>. Under <strong>When narrow</strong>, choose whether to stack children or keep their layout. Alignment and distribution appear when children have room to move. Hidden settings keep their values.</dd>
                 </div>
               </dl>
               <p className="mt-4">For padding and margins, use <strong>All</strong> for even spacing or <strong>Each</strong> to adjust the top, right, bottom, and left separately.</p>
@@ -127,7 +137,7 @@ export default function DocsPage() {
                 The builder saves your draft in this browser. Return using the same browser and device to pick up where you left off. Clearing your browser’s site data also clears your draft.
               </Question>
               <Question title="What happens when I open an older draft?">
-                The builder restores saved Text and URL Image blocks. Text from inside older layouts appears directly on the page.
+                The builder restores Text, Image, Button and Container blocks. Blocks from retired layouts appear directly on the page.
               </Question>
               <Question title="Why do the Projects cards open the same draft?">
                 The <strong>Projects</strong> screen shows example projects. All <strong>Open builder</strong> links open the same draft saved in your browser.

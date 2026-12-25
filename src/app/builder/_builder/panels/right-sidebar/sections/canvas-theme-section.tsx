@@ -1,5 +1,6 @@
 "use client";
 
+import { PAGE_DEFAULTS } from "@/lib/styles/effective-settings";
 import { SettingsField } from "../settings-panel";
 import type { PageSettings } from "@/types/builder";
 import ColorPicker from "../color-picker";
@@ -17,8 +18,8 @@ export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings,
       <SettingsField label="Font family">
         <FontPicker
           label="Page font"
-          value={pageSettings.fontFamily || ""}
-          defaultLabel="Default (Inter)"
+          value={pageSettings.fontFamily}
+          defaultLabel={`Default (${PAGE_DEFAULTS.fontFamily})`}
           defaultValue="Inter"
           onChange={(fontFamily) => onUpdatePageSettings({ fontFamily })}
         />
@@ -26,7 +27,7 @@ export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings,
       <SettingsField label="Text color">
         <ColorPicker
           label="Default text color"
-          value={pageSettings.textColor || "#01303f"}
+          value={pageSettings.textColor}
           onChange={(textColor) => onUpdatePageSettings({ textColor })}
           themePalette={themePalette}
         />
@@ -34,7 +35,7 @@ export default function CanvasThemeSection({ pageSettings, onUpdatePageSettings,
       <SettingsField label="Background">
         <ColorPicker
           label="Page background"
-          value={pageSettings.backgroundColor || "#ffffff"}
+          value={pageSettings.backgroundColor}
           onChange={(backgroundColor) => onUpdatePageSettings({ backgroundColor })}
           themePalette={themePalette}
         />

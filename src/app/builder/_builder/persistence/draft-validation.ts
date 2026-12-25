@@ -1,6 +1,10 @@
+import { LEGACY_PAGE_GAP } from "@/lib/styles/effective-settings";
+import { PAGE_WIDTH_MAP } from "@/lib/styles/style-maps";
 import type { CanvasElement, PageSettings } from "@/types/builder";
+import { readLayoutStyles } from "@/lib/container-layout";
 import { readTextMarks } from "@/lib/text-marks";
 import { readTextRole, readTypographyStyles } from "@/lib/text-presentation";
+import { getLinkValues } from "@/lib/block-link";
 import { isUrlImage, readImageFields } from "@/lib/image-block";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 
@@ -27,11 +31,13 @@ export function readElements(value: unknown): CanvasElement[] | null {
   return recoverBuilderBlocks(value as CanvasElement[], ids);
 }
 
-function readBaseStyles(styles: CanvasElement["styles"]): CanvasElement["styles"] {
+function readBaseStyles(styles: CanvasElement["styles"], container = false): CanvasElement["styles"] {
   const base = { ...styles } as CanvasElement["styles"] & { mobile?: unknown; tablet?: unknown };
   delete base.mobile;
   delete base.tablet;
-  return base;
+  // Older rows stacked based on page width, even in a narrow parent.
+  if (container && base.direction === "row" && base.responsive === undefined) base.responsive = "page";
+  return readLayoutStyles(base, container);
 }
 
 function readTextBlockStyles(styles: CanvasElement["styles"]): CanvasElement["styles"] {
@@ -45,7 +51,7 @@ function readTextBlockStyles(styles: CanvasElement["styles"]): CanvasElement["st
   return Object.assign(base, typography);
 }
 
-// Flatten in visual order, including supported blocks from orphaned or cyclic layouts.
+// Traverse once in visual order. Only current containers can own children.
 function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): CanvasElement[] {
   const children = new Map<string | undefined, CanvasElement[]>();
   for (const element of elements) {
@@ -58,18 +64,36 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
   const blocks: CanvasElement[] = [];
   const visited = new Set<string>();
   const visit = (roots: CanvasElement[]) => {
-    const stack = roots.slice().reverse();
+    const stack = roots.slice().reverse().map(element => ({ element, parentId: undefined as string | undefined }));
     while (stack.length) {
-      const element = stack.pop()!;
+      const { element, parentId } = stack.pop()!;
       if (visited.has(element.id)) continue;
       visited.add(element.id);
-      if (element.type === TEXT_BLOCK_TYPE) {
+      const position = parentId ? { parentId } : {};
+      let childParent = parentId;
+      if (element.blockVersion === 1 && (element.type === "button" || element.type === "container")) {
+        const { id, type, name } = element;
+        const button = type === "button";
+        const destination = button ? getLinkValues(element) : undefined;
+        const styles = button ? readTextBlockStyles(element.styles) : readBaseStyles(element.styles, true);
+        // New blocks store style tokens as strings. Ignore malformed numeric overrides.
+        for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
+          if (typeof styles[key] !== "string") delete styles[key];
+        }
+        blocks.push({
+          id, type, blockVersion: 1, category: button ? "basic" : "layout",
+          content: button ? element.content : "", styles, ...position,
+          ...(typeof name === "string" ? { name } : {}),
+          ...(destination?.link ? destination : {}),
+        });
+        if (!button) childParent = id;
+      } else if (element.type === TEXT_BLOCK_TYPE) {
         const { id, name, content } = element;
         const styles = readTextBlockStyles(element.styles);
         const textRole = readTextRole(element.textRole);
         const textMarks = readTextMarks(content, element.textMarks);
         blocks.push({
-          id, ...(typeof name === "string" ? { name } : {}), type: TEXT_BLOCK_TYPE, category: "basic", content, styles,
+          ...position, id, ...(typeof name === "string" ? { name } : {}), type: TEXT_BLOCK_TYPE, category: "basic", content, styles,
           ...(textRole ? { textRole } : {}),
           ...(textMarks.length ? { textMarks } : {}),
         });
@@ -85,7 +109,7 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
         });
         const { src, alt, caption, link, linkTarget, linkLabel } = readImageFields(element);
         blocks.push({
-          id, ...(typeof name === "string" ? { name } : {}), type: "image", imageMode: "url", category: "media", content: "", styles,
+          ...position, id, ...(typeof name === "string" ? { name } : {}), type: "image", imageMode: "url", category: "media", content: "", styles,
           ...(src ? { src } : {}), ...(typeof element.alt === "string" ? { alt } : {}),
           ...(typeof element.caption === "string" ? { caption: caption ?? "" } : {}),
           ...(Object.keys(captionTypography).length ? { captionTypography } : {}),
@@ -95,7 +119,7 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
         });
       }
       const nested = children.get(element.id) ?? [];
-      for (let index = nested.length - 1; index >= 0; index--) stack.push(nested[index]);
+      for (let index = nested.length - 1; index >= 0; index--) stack.push({ element: nested[index], parentId: childParent });
     }
   };
 
@@ -107,11 +131,11 @@ function recoverBuilderBlocks(elements: CanvasElement[], ids: Set<string>): Canv
 export function readSettings(value: unknown, defaults: PageSettings): PageSettings | null {
   if (!isRecord(value)) return null;
   // Drafts from before the gap was saved used 24 px.
-  const result = { ...defaults, gap: "space-lg", themePalette: { ...defaults.themePalette } };
+  const result = { ...defaults, gap: LEGACY_PAGE_GAP, themePalette: { ...defaults.themePalette } };
   for (const key of Object.keys(defaults) as (keyof PageSettings)[]) {
     if (key === "themePalette" || value[key] === undefined) continue;
     if (typeof value[key] !== "string") return null;
-    if (key === "widthMode" && !["boxed-md", "boxed-lg", "boxed-xl", "full"].includes(value[key])) return null;
+    if (key === "widthMode" && !Object.hasOwn(PAGE_WIDTH_MAP, value[key])) return null;
     Object.assign(result, { [key]: value[key] });
   }
   if (value.themePalette !== undefined) {

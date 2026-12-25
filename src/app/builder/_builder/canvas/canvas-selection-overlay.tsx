@@ -1,5 +1,6 @@
 "use client";
 
+import BlockIcon from "@/components/icons/block-icon";
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ButtonHTMLAttributes, RefObject } from "react";
@@ -24,6 +25,7 @@ export default function CanvasSelectionOverlay({
   layoutKey, dragHandleProps, element, elements, anchorRef, onMoveElement, onDuplicateElement,
   onDeleteElement, setSelectedElementId, marginDisplay, paddingDisplay,
 }: CanvasSelectionOverlayProps) {
+  const nested = Boolean(element.parentId);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const gripRef = useRef<HTMLButtonElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,19 @@ export default function CanvasSelectionOverlay({
       const bottom = Math.min(window.innerHeight, scrollArea?.bottom ?? window.innerHeight);
       const left = Math.max(0, scrollArea?.left ?? 0);
       const right = Math.min(window.innerWidth, scrollArea?.right ?? window.innerWidth);
-      const visible = rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+      // A selected child may scroll out of a fixed-height ancestor while still
+      // intersecting the outer viewport. Keep the portaled controls with it.
+      let visibleTop = top, visibleBottom = bottom, visibleLeft = left, visibleRight = right;
+      for (let node = anchor.parentElement; node?.hasAttribute("data-canvas-block-id"); node = node.parentElement) {
+        if (node.style.overflow !== "auto") continue;
+        const clip = node.getBoundingClientRect();
+        visibleTop = Math.max(visibleTop, clip.top);
+        visibleBottom = Math.min(visibleBottom, clip.bottom);
+        visibleLeft = Math.max(visibleLeft, clip.left);
+        visibleRight = Math.min(visibleRight, clip.right);
+      }
+      const visible = Math.min(rect.bottom, visibleBottom) > Math.max(rect.top, visibleTop)
+        && Math.min(rect.right, visibleRight) > Math.max(rect.left, visibleLeft);
       toolbar.style.visibility = visible ? "visible" : "hidden";
       if (!visible) return;
       const gap = 4;
@@ -58,9 +72,31 @@ export default function CanvasSelectionOverlay({
         control.style.left = `${Math.max(gutterLeft, Math.min(x, gutterRight - control.offsetWidth))}px`;
         control.style.top = `${Math.max(top, Math.min(y, bottom - control.offsetHeight))}px`;
       };
-      place(grip, rect.left - gap - grip.offsetWidth, (Math.max(top, rect.top) + Math.min(bottom, rect.bottom) - grip.offsetHeight) / 2);
-      place(rail, rect.right + gap, rect.top);
-      place(label, rect.left + 2, rect.top - label.offsetHeight - 2);
+      if (nested) {
+        // Keep the controls together, centered on the visible part of the selection.
+        toolbar.style.maxWidth = `${gutterRight - gutterLeft}px`;
+        const width = toolbar.offsetWidth;
+        const height = toolbar.offsetHeight;
+        const center = (Math.max(visibleLeft, rect.left) + Math.min(visibleRight, rect.right)) / 2;
+        const x = Math.max(gutterLeft, Math.min(center - width / 2, gutterRight - width));
+        const above = rect.top - gap - height;
+        const below = rect.bottom + gap;
+        const fitsBelow = below + height <= bottom;
+        // Prefer the side with room for the toolbar without covering a sibling.
+        const siblings = Array.from(anchor.parentElement?.children ?? [])
+          .filter(node => node !== anchor && node.hasAttribute("data-canvas-block-id"))
+          .map(node => node.getBoundingClientRect())
+          .filter(box => box.left < x + width && box.right > x);
+        const overlaps = (y: number) => siblings.some(box => box.top < y + height && box.bottom > y);
+        const useBelow = rect.top - height < top
+          ? fitsBelow || bottom - rect.bottom > rect.top - top
+          : fitsBelow && (above < top || overlaps(above)) && !overlaps(below);
+        place(toolbar, x, useBelow ? below : above);
+        return;
+      }
+      place(grip, rect.left - gap - grip.offsetWidth, (Math.max(visibleTop, rect.top) + Math.min(visibleBottom, rect.bottom) - grip.offsetHeight) / 2);
+      place(rail, rect.right + gap, Math.max(rect.top, visibleTop));
+      place(label, Math.max(visibleLeft, rect.left) + 2, Math.max(visibleTop, rect.top) - label.offsetHeight - 1);
     };
     const track = () => {
       frame = 0;
@@ -74,6 +110,11 @@ export default function CanvasSelectionOverlay({
       position();
       observer = new ResizeObserver(schedule);
       observer.observe(anchor);
+      for (let parent = anchor.parentElement; parent; parent = parent.parentElement) {
+        observer.observe(parent);
+        if (parent.hasAttribute("data-canvas-scroll")) break;
+      }
+      if (nested) observer.observe(toolbar);
       observer.observe(grip);
       observer.observe(rail);
       observer.observe(label);
@@ -90,21 +131,26 @@ export default function CanvasSelectionOverlay({
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
     };
-  }, [anchorRef, element.id, layoutKey]);
+  }, [anchorRef, element, layoutKey, nested]);
 
   if (typeof document === "undefined") return null;
   const buttonClass = "size-8 inline-flex shrink-0 items-center justify-center rounded-md enabled:hover:bg-accent-soft disabled:opacity-35 pointer-coarse:size-11";
   return createPortal(
-    <div data-editor-controls data-builder-cursors ref={toolbarRef} role="toolbar" aria-label={`${getBlockLabel(element.type)} actions`}
+    <div key={nested ? "nested" : "root"} data-editor-controls data-builder-cursors ref={toolbarRef} role="toolbar" aria-label={`${getBlockLabel(element.type)} actions`}
       style={{ visibility: "hidden" }}
-      className="builder-ui pointer-events-none fixed inset-0 z-(--layer-selection) select-none text-xs text-foreground"
+      className={`builder-ui fixed z-(--layer-selection) select-none text-xs text-foreground ${nested
+        ? "flex w-max flex-wrap items-center justify-center gap-0.5 rounded-lg border border-panel-border bg-panel p-0.5 shadow-md"
+        : "pointer-events-none inset-0"}`}
       onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
-      <span ref={labelRef} className="pointer-events-auto absolute rounded border border-panel-border bg-panel px-1.5 py-0.5 font-semibold" title={`Outside space: ${marginDisplay}. Inside space: ${paddingDisplay}.`}>{getBlockLabel(element.type)}</span>
-      <button ref={gripRef} type="button" data-builder-cursor="grab" {...dragHandleProps} className={`${buttonClass} pointer-events-auto absolute border border-panel-border bg-panel text-text-muted shadow-sm`}>
+      <span ref={labelRef} className={`pointer-events-auto flex items-center gap-1 px-1.5 text-[11px] leading-3 font-semibold ${nested ? "" : "absolute rounded border border-panel-border bg-panel"}`} title={`Outside space: ${marginDisplay}. Inside space: ${paddingDisplay}.`}>
+        <BlockIcon type={element.type} size={14} className="shrink-0" />
+        {getBlockLabel(element.type)}
+      </span>
+      <button ref={gripRef} type="button" data-builder-cursor="grab" {...dragHandleProps} className={`${buttonClass} pointer-events-auto text-text-muted ${nested ? "order-first" : "absolute border border-panel-border bg-panel shadow-sm"}`}>
         <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="currentColor">{[8,16].flatMap(x => [5,12,19].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}</svg>
       </button>
-      <div ref={railRef} className="pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-lg border border-panel-border bg-panel p-0.5 shadow-sm">
-        <div role="group" aria-label="Reorder block" className="flex flex-col items-center rounded-md bg-accent-soft/55">
+      <div ref={railRef} className={nested ? "contents" : "pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-lg border border-panel-border bg-panel p-0.5 shadow-sm"}>
+        <div role="group" aria-label="Reorder block" className={`flex items-center rounded-md bg-accent-soft/55 ${nested ? "" : "flex-col"}`}>
           <button type="button" className={buttonClass} title="Move up" aria-label="Move block up" disabled={siblingIndex <= 0} onClick={() => onMoveElement(element.id, "up")}>
             <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 14 6-6 6 6" /></svg>
           </button>
@@ -112,7 +158,7 @@ export default function CanvasSelectionOverlay({
             <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 10 6 6 6-6" /></svg>
           </button>
         </div>
-        <span className="w-5 border-t border-panel-border" aria-hidden="true" />
+        <span className={nested ? "h-5 border-l border-panel-border" : "w-5 border-t border-panel-border"} aria-hidden="true" />
         <button type="button" className={buttonClass} title="Duplicate" aria-label="Duplicate block" onClick={() => onDuplicateElement(element.id)}>
           <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V3H3v13h5" /></svg>
         </button>

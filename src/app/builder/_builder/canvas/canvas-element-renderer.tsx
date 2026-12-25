@@ -1,17 +1,19 @@
 "use client";
 
+import BlockIcon from "@/components/icons/block-icon";
 import React, { useRef } from "react";
 import { CanvasElement, PageSettings, TextContent } from "@/types/builder";
 import { getTextRuns } from "@/lib/text-marks";
-import { readTextRole } from "@/lib/text-presentation";
-import {
-  getStyleClasses,
-  getStyleProps,
-} from "@/lib/styles/style-utils";
-import { getBlockMarginStyles, getBlockPaddingCSS, getSpacingValues, formatSpacingDisplay } from "@/lib/spacing";
+import { getTextTag } from "@/lib/text-presentation";
+import { getStyleClasses, getStyleProps } from "@/lib/styles/style-utils";
+import { getButtonValues } from "@/lib/styles/effective-settings";
+import { getBlockMargin, getBlockPaddingCSS, getSpacingValues, formatSpacingDisplay } from "@/lib/spacing";
 import { TEXT_BLOCK_TYPE } from "../state/element-factory";
 import { getBlockLabel } from "../state/builder-labels";
 import { isUrlImage } from "@/lib/image-block";
+import layoutStyles from "./container.module.css";
+import { getCanvasBoxStyles, useContainerLayout } from "./use-container-layout";
+import CanvasButton from "./canvas-button";
 import CanvasImage from "./canvas-image";
 import { useCanvasDrag } from "./use-canvas-drag";
 import { useLayoutMotion } from "./use-layout-motion";
@@ -20,6 +22,8 @@ import CanvasOpenSlot from "./canvas-open-slot";
 import InlineTextEditor from "./inline-text-editor";
 
 interface CanvasElementRendererProps {
+  renderChildren?: (free: boolean) => React.ReactNode;
+  freeIndex?: number;
   element: CanvasElement;
   canvasElements: CanvasElement[];
   selectedElementId: string | null;
@@ -37,6 +41,7 @@ interface CanvasElementRendererProps {
 }
 
 export default function CanvasElementRenderer({
+  renderChildren, freeIndex,
   element: el,
   canvasElements,
   selectedElementId,
@@ -62,18 +67,24 @@ export default function CanvasElementRenderer({
   const isText = el.type === TEXT_BLOCK_TYPE;
   const label = getBlockLabel(el.type);
   const resolvedStyles = el.styles;
-  const margin = getSpacingValues(resolvedStyles.margin, "block").sides;
+  const margin = getBlockMargin(el.type, resolvedStyles.margin).sides;
   const isTopEdge = canvasElements[0]?.id === el.id && ["space-none", "space-xs", "space-sm"].includes(margin[0]);
-  const style = isUrlImage(el) ? {} : getStyleProps(el, themePalette);
-  const marginStyles = getBlockMarginStyles(el.type, resolvedStyles, false);
+  const isButton = el.type === "button";
+  const container = el.type === "container";
+  const { effective, free, stacked } = useContainerLayout(anchorRef, el);
+  const style = isButton || isUrlImage(el) ? {} : getStyleProps(effective, themePalette);
+  const blockClass = isText ? getStyleClasses(el) : container && effective.styles.direction === "row" ? layoutStyles.row : "";
+  const marginStyles = getCanvasBoxStyles(el, freeIndex, style.maxWidth);
   const padding = getBlockPaddingCSS(resolvedStyles.padding ?? "");
   const textClass = "min-h-[1lh] whitespace-pre-wrap break-words";
-  const textTag = readTextRole(el.textRole) ?? "p";
+  const textTag = getTextTag(el.textRole);
 
   return (
     <div
       ref={anchorRef}
       data-canvas-block-id={el.id}
+      data-free-layout={free || undefined}
+      data-stacked={stacked || undefined}
       data-canvas-block-type={el.type}
       data-canvas-block-name={el.name || label}
       data-canvas-drag-source={usesDragCard || undefined}
@@ -118,31 +129,31 @@ export default function CanvasElementRenderer({
       style={{
         ...style,
         ...marginStyles,
-        padding,
+        padding: isButton ? undefined : padding,
+        ...(isButton ? { textAlign: getButtonValues(el).position } : {}),
         order: drag.order,
         ...(usesDragCard ? { background: "transparent", borderColor: "transparent", boxShadow: "none", transition: "none" } : {}),
       }}
       data-builder-cursor={editingText ? "text" : "point"}
-      className={`group/item relative min-w-0 transition-colors duration-200 ${isUrlImage(el) ? "" : getStyleClasses(el)} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
+      className={`group/item relative min-w-0 transition-colors duration-200 ${blockClass} ${drag.isSettling ? "canvas-drop-settle" : ""}`}
     >
       {usesDragCard && drag.showSourceSlot && <div data-canvas-placeholder aria-hidden="true" className="canvas-drop-slot" />}
       {drag.showOpenSlot && <CanvasOpenSlot anchorRef={anchorRef} textRef={textRef} canDrop={drag.hasDropTarget} />}
       {drag.dropPlacement && (
-        <div data-editor-controls data-canvas-drop-indicator={drag.dropPlacement} data-drop-axis={drag.dropAxis} aria-hidden="true" />
+        <div className={layoutStyles.inside} data-editor-controls data-canvas-drop-indicator={drag.dropPlacement} data-drop-axis={drag.dropAxis} aria-hidden="true" />
       )}
-      {!isSelected && (
-        <div
-          data-canvas-label
-          aria-hidden="true"
-          className={`absolute ${
-            isTopEdge ? "top-full mt-1.5 left-0" : "-top-8 left-0"
-          } items-center pointer-events-none z-30 select-none px-0.5`}
-        >
-          <div className="bg-panel text-foreground text-xs font-medium rounded-md shadow-sm px-sm py-xs border border-panel-border">
-            {label}
-          </div>
+      <div
+        data-canvas-label
+        aria-hidden="true"
+        className={`absolute ${
+          isTopEdge ? "top-full mt-1.5 left-0" : "-top-8 left-0"
+        } items-center pointer-events-none z-30 select-none px-0.5`}
+      >
+        <div className="flex items-center gap-1 bg-panel text-foreground text-xs font-medium rounded-md shadow-sm px-sm py-xs border border-panel-border">
+          <BlockIcon type={el.type} size={16} className="shrink-0" />
+          {label}
         </div>
-      )}
+      </div>
 
       {/* Selection Overlay */}
       {!drag.isAnyDragging && isSelected && !editingText && (
@@ -161,7 +172,7 @@ export default function CanvasElementRenderer({
         />
       )}
 
-      {!isText ? <CanvasImage element={el} themePalette={themePalette} /> : editingText ? (
+      {container ? renderChildren?.(free) : isButton ? <CanvasButton element={el} themePalette={themePalette} /> : !isText ? <CanvasImage element={el} themePalette={themePalette} /> : editingText ? (
         <InlineTextEditor
           content={el.content}
           textMarks={el.textMarks}
